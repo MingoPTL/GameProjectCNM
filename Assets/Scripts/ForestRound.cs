@@ -25,6 +25,7 @@ namespace ForestSurvival
         float elapsed, spawnAt;
         readonly List<Material> materials = new List<Material>();
         Material bark, foliage, stone, enemyMaterial, tracerMaterial;
+        GameObject[] enemyPrefabs;
         Material[] lootColors;
         bool Night => elapsed >= daySeconds;
         public string PhaseLabel => Night ? "BAN DEM / SONG SOT" : "BAN NGAY / TIM DO TIEP TE";
@@ -64,6 +65,7 @@ namespace ForestSurvival
             foliage = Mat(new Color(.12f, .3f, .15f));
             stone = Mat(new Color(.28f, .32f, .34f));
             enemyMaterial = Mat(new Color(.55f, .08f, .1f));
+            enemyPrefabs = Resources.LoadAll<GameObject>("Monsters");
             tracerMaterial = new Material(Shader.Find("Sprites/Default")); materials.Add(tracerMaterial);
             GameObject terrainRoot = new GameObject("Expanded forest"); terrainRoot.transform.SetParent(transform, false);
             Landscape = terrainRoot.AddComponent<ForestLandscape>();
@@ -112,8 +114,21 @@ namespace ForestSurvival
             player = hero.AddComponent<Survivor>();
             player.Map = hero.AddComponent<SurvivalMap>();
             hero.AddComponent<SurvivalHud>();
-            GameObject mesh = Shape("Player body", PrimitiveType.Capsule, hero.transform.position + Vector3.up * .9f, new Vector3(.65f, .9f, .65f), Mat(new Color(.15f, .6f, .7f)), false);
-            mesh.transform.SetParent(hero.transform, true); mesh.layer = 2; player.body = mesh.GetComponent<Renderer>();
+            GameObject characterPrefab = Resources.Load<GameObject>("Characters/Survivor");
+            GameObject mesh;
+            if (characterPrefab != null)
+            {
+                mesh = Instantiate(characterPrefab, hero.transform, false);
+                mesh.name = "Player model";
+                foreach (Transform child in mesh.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = 2;
+            }
+            else
+            {
+                Debug.LogWarning("Survivor prefab missing; using the prototype body.");
+                mesh = Shape("Player body", PrimitiveType.Capsule, hero.transform.position + Vector3.up * .9f, new Vector3(.65f, .9f, .65f), Mat(new Color(.15f, .6f, .7f)), false);
+                mesh.transform.SetParent(hero.transform, true); mesh.layer = 2;
+            }
+            player.SetBody(mesh);
             Camera camera = new GameObject("Player camera").AddComponent<Camera>();
             camera.transform.SetParent(transform); camera.tag = "MainCamera"; camera.nearClipPlane = .03f;
             camera.clearFlags = CameraClearFlags.SolidColor; camera.fieldOfView = 70;
@@ -122,6 +137,8 @@ namespace ForestSurvival
             lamp.transform.SetParent(camera.transform, false); lamp.type = LightType.Spot;
             lamp.range = 28; lamp.spotAngle = 55; lamp.intensity = 5; lamp.shadows = LightShadows.Soft;
             lamp.enabled = false; player.flashlight = lamp;
+            player.Equipment = hero.AddComponent<SurvivorEquipment>();
+            player.Equipment.Initialize(player, mesh);
             lootColors = new[] { Mat(Color.yellow), Mat(new Color(1, .5f, 0)), Mat(Color.green), Mat(Color.cyan), Mat(Color.magenta) };
             LootItem.Kind[] starterItems = { LootItem.Kind.Gun, LootItem.Kind.Ammo, LootItem.Kind.Food, LootItem.Kind.Battery };
             for (int i = 0; i < starterItems.Length; i++)
@@ -179,11 +196,7 @@ namespace ForestSurvival
             if (player.InventoryOpen || Cursor.lockState != CursorLockMode.Locked) return;
             elapsed += Time.deltaTime;
             UpdateLighting();
-            if (Night && elapsed >= spawnAt)
-            {
-                spawnAt = elapsed + 9f;
-                if (FindObjectsByType<ForestEnemy>(FindObjectsSortMode.None).Length < 12) SpawnEnemy();
-            }
+            UpdateEnemySpawning();
             if (elapsed >= daySeconds + nightSeconds) finished = true;
         }
 
@@ -193,24 +206,55 @@ namespace ForestSurvival
             sun.intensity = Mathf.Lerp(1.1f, .07f, blend);
             RenderSettings.ambientLight = Color.Lerp(new Color(.55f, .6f, .65f), new Color(.045f, .06f, .1f), blend);
             RenderSettings.fogColor = Color.Lerp(new Color(.5f, .65f, .65f), new Color(.015f, .025f, .045f), blend);
-            RenderSettings.fogDensity = Mathf.Lerp(.0035f, .028f, blend);
+            RenderSettings.fogDensity = Mathf.Lerp(.0035f, .035f, blend);
             player.view.backgroundColor = RenderSettings.fogColor;
         }
 
-        void SpawnEnemy()
+        void UpdateEnemySpawning()
+        {
+            if (!Night || elapsed < spawnAt) return;
+            bool full = FindObjectsByType<ForestEnemy>(FindObjectsSortMode.None).Length >= 12;
+            spawnAt = elapsed + (full || SpawnEnemy() ? 9f : 1f);
+        }
+
+        bool SpawnEnemy()
         {
             for (int attempt = 0; attempt < 20; attempt++)
             {
                 Vector2 ring = Random.insideUnitCircle.normalized * Random.Range(16f, 23f);
                 Vector3 p = player.transform.position + new Vector3(ring.x, 0, ring.y);
                 if (Mathf.Abs(p.x) > Landscape.PlayLimit || Mathf.Abs(p.z) > Landscape.PlayLimit || Landscape.Slope(p.x, p.z) > 30) continue;
-                p.y = Landscape.Height(p.x, p.z) + 1.25f;
-                if (Physics.CheckCapsule(p - Vector3.up * .55f, p + Vector3.up * .55f, .5f)) continue;
-                GameObject enemy = Shape("Night creature", PrimitiveType.Capsule, p, Vector3.one, enemyMaterial, false);
+                p.y = Landscape.Height(p.x, p.z) + .1f;
+                // Supporting terrain is expected here; only obstacles should reject a spawn.
+                bool blocked = false;
+                foreach (Collider hit in Physics.OverlapCapsule(p + Vector3.up * .45f,
+                    p + Vector3.up * 1.55f, .5f, ~(1 << 2), QueryTriggerInteraction.Ignore))
+                {
+                    if (hit == Landscape.GroundCollider) continue;
+                    blocked = true; break;
+                }
+                if (blocked) continue;
+                GameObject enemy = new GameObject("Night creature");
+                enemy.transform.SetParent(transform); enemy.transform.position = p;
                 CharacterController controller = enemy.AddComponent<CharacterController>();
-                controller.height = 2; controller.radius = .45f;
-                enemy.AddComponent<ForestEnemy>(); break;
+                controller.height = 2; controller.radius = .45f; controller.center = Vector3.up;
+                if (enemyPrefabs.Length > 0)
+                {
+                    GameObject model = Instantiate(enemyPrefabs[Random.Range(0, enemyPrefabs.Length)], enemy.transform, false);
+                    enemy.name = model.name.Replace("(Clone)", "").Trim();
+                }
+                else
+                {
+                    // Visible fallback if the model pack has not been built in the editor yet.
+                    GameObject fallback = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                    fallback.name = "Fallback body"; fallback.transform.SetParent(enemy.transform, false);
+                    fallback.transform.localPosition = Vector3.up;
+                    fallback.GetComponent<Renderer>().sharedMaterial = enemyMaterial;
+                    Destroy(fallback.GetComponent<Collider>());
+                }
+                enemy.AddComponent<ForestEnemy>(); return true;
             }
+            return false;
         }
 
         public void Tracer(Vector3 from, Vector3 to)

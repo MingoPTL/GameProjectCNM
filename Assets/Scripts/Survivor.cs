@@ -8,6 +8,7 @@ namespace ForestSurvival
         public Camera view;
         public Light flashlight;
         public Renderer body;
+        Renderer[] bodyRenderers;
         public float health = 100f;
         public PlayerInventory Inventory { get; } = new PlayerInventory();
         public int ammo => Inventory.Count(SupplyKind.Ammo);
@@ -18,8 +19,13 @@ namespace ForestSurvival
         public bool InventoryOpen { get; private set; }
         public bool CanAct => health > 0 && !ForestRound.Active.finished;
         public bool IsAiming => CanAct && ForestRound.Active.IsPlaying && !InventoryOpen && Cursor.lockState == CursorLockMode.Locked
-            && hasGun && !Reloading && Input.GetMouseButton(1);
+            && GunEquipped && !Reloading && Input.GetMouseButton(1);
         public bool hasGun;
+        bool gunHolstered;
+        public bool GunEquipped => hasGun && !gunHolstered;
+        public bool FirstPerson => firstPerson;
+        public Quaternion BodyLookRotation => Quaternion.Euler(pitch, yaw, 0);
+        public SurvivorEquipment Equipment { get; set; }
         public bool hasLight = true;
         public SurvivalMap Map { get; set; }
         public float battery = 100f;
@@ -32,6 +38,7 @@ namespace ForestSurvival
         PlayerAudio sounds;
         float aimBlend;
         float yaw, pitch = 12f, vertical, nextShot, reloadRemaining;
+        float orbitYaw, orbitPitch;
         int magazine;
         bool firstPerson;
         bool blockFireUntilRelease;
@@ -52,9 +59,29 @@ namespace ForestSurvival
             sounds.SetPaused(InventoryOpen || Cursor.lockState != CursorLockMode.Locked);
             if (InventoryOpen || Cursor.lockState != CursorLockMode.Locked) return;
             if (!Input.GetMouseButton(0)) blockFireUntilRelease = false;
+            if (Input.GetKeyDown(KeyCode.Alpha1)) ToggleGun();
+            if (Input.GetKeyDown(KeyCode.V))
+            {
+                firstPerson = !firstPerson;
+                orbitYaw = orbitPitch = 0;
+            }
             float sensitivity = (IsAiming ? 1.05f : 2f) * GamePreferences.Sensitivity;
-            yaw += Input.GetAxis("Mouse X") * sensitivity;
-            pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * sensitivity, -65f, 75f);
+            bool freeLook = !firstPerson && !GunEquipped && Input.GetMouseButton(1);
+            if (freeLook)
+            {
+                orbitYaw = Mathf.DeltaAngle(0, orbitYaw + Input.GetAxis("Mouse X") * sensitivity);
+                orbitPitch = Mathf.Clamp(pitch + orbitPitch - Input.GetAxis("Mouse Y") * sensitivity, -65f, 75f) - pitch;
+            }
+            else
+            {
+                yaw += Input.GetAxis("Mouse X") * sensitivity;
+                pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * sensitivity, -65f, 75f);
+                // Return behind the player without rotating the character to the orbit angle.
+                float returnBlend = 1 - Mathf.Exp(-12f * Time.deltaTime);
+                orbitYaw = Mathf.LerpAngle(orbitYaw, 0, returnBlend);
+                orbitPitch = Mathf.Lerp(orbitPitch, 0, returnBlend);
+                if (GunEquipped) orbitYaw = orbitPitch = 0;
+            }
             transform.rotation = Quaternion.Euler(0, yaw, 0);
             Vector3 move = transform.forward * ((Input.GetKey(KeyCode.W) ? 1 : 0) - (Input.GetKey(KeyCode.S) ? 1 : 0));
             move += transform.right * ((Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.A) ? 1 : 0));
@@ -66,8 +93,7 @@ namespace ForestSurvival
             vertical -= 18f * Time.deltaTime;
             float speed = IsAiming ? 2.4f : Input.GetKey(KeyCode.LeftShift) ? 7f : 4f;
             motor.Move((move.normalized * speed + Vector3.up * vertical) * Time.deltaTime);
-            if (Input.GetKeyDown(KeyCode.V)) firstPerson = !firstPerson;
-            body.enabled = !firstPerson;
+            SetBodyVisible(!firstPerson);
             if (Input.GetKeyDown(KeyCode.F) && hasLight && battery > 0)
             {
                 flashlight.enabled = !flashlight.enabled;
@@ -95,7 +121,7 @@ namespace ForestSurvival
         void LateUpdate()
         {
             if (!CanAct || !ForestRound.Active.IsPlaying || InventoryOpen || Cursor.lockState != CursorLockMode.Locked) return;
-            Quaternion rotation = Quaternion.Euler(pitch, yaw, 0);
+            Quaternion rotation = Quaternion.Euler(Mathf.Clamp(pitch + orbitPitch, -65f, 75f), yaw + orbitYaw, 0);
             Vector3 eye = transform.position + Vector3.up * 1.65f;
             aimBlend = Mathf.MoveTowards(aimBlend, IsAiming ? 1 : 0, Time.deltaTime * 7);
             view.fieldOfView = Mathf.Lerp(70, firstPerson ? 48 : 50, aimBlend);
@@ -104,6 +130,7 @@ namespace ForestSurvival
             if (!firstPerson && Physics.SphereCast(eye, .18f, offset.normalized, out RaycastHit obstruction, offset.magnitude, WorldMask, QueryTriggerInteraction.Ignore))
                 destination = eye + offset.normalized * Mathf.Max(.05f, obstruction.distance - .08f);
             view.transform.SetPositionAndRotation(firstPerson ? eye : destination, rotation);
+            if (Equipment != null) Equipment.Tick(Time.deltaTime);
             prompt = "";
             Ray ray = view.ViewportPointToRay(new Vector3(.5f, .5f));
             selectedLoot = null;
@@ -135,13 +162,13 @@ namespace ForestSurvival
                 prompt = "[E] " + selectedLoot.Label;
                 if (Input.GetKeyDown(KeyCode.E)) { selectedLoot.Collect(this); selectedLoot = null; prompt = ""; }
             }
-            if (!blockFireUntilRelease && Input.GetMouseButton(0) && hasGun && magazine > 0 && !Reloading && Time.time >= nextShot)
+            if (!blockFireUntilRelease && Input.GetMouseButton(0) && GunEquipped && magazine > 0 && !Reloading && Time.time >= nextShot)
             {
                 magazine--; nextShot = Time.time + .25f;
                 sounds.Fire();
                 Vector3 target = ray.GetPoint(100);
                 if (Physics.Raycast(ray, out RaycastHit aim, 100, WorldMask, QueryTriggerInteraction.Ignore)) target = aim.point;
-                Vector3 muzzle = eye + transform.forward * .55f;
+                Vector3 muzzle = Equipment != null ? Equipment.MuzzlePosition : eye + transform.forward * .55f;
                 Vector3 direction = (target - muzzle).normalized;
                 if (Physics.Raycast(muzzle, direction, out RaycastHit impact, 100, WorldMask, QueryTriggerInteraction.Ignore))
                 {
@@ -150,10 +177,28 @@ namespace ForestSurvival
                     if (enemy != null) enemy.TakeHit();
                 }
                 ForestRound.Active.Tracer(muzzle, target);
+                if (Equipment != null) Equipment.OnShot();
             }
         }
 
         public void Damage(float amount) { health = Mathf.Max(0, health - amount); }
+        public void SetBody(GameObject visual)
+        {
+            bodyRenderers = visual.GetComponentsInChildren<Renderer>(true);
+            body = bodyRenderers.Length > 0 ? bodyRenderers[0] : null;
+            SetBodyVisible(!firstPerson);
+        }
+
+        void SetBodyVisible(bool visible)
+        {
+            if (bodyRenderers != null)
+            {
+                foreach (Renderer renderer in bodyRenderers)
+                    if (renderer != null) renderer.enabled = visible;
+            }
+            else if (body != null) body.enabled = visible;
+        }
+
         public void SetMenuPaused(bool paused)
         {
             InventoryOpen = false; blockFireUntilRelease = true;
@@ -173,10 +218,26 @@ namespace ForestSurvival
             sounds.SetPaused(InventoryOpen);
             if (InventoryOpen) { aimBlend = 0; view.fieldOfView = 70; }
         }
+        void ToggleGun()
+        {
+            if (!hasGun) { Notify("Chua co sung."); return; }
+            gunHolstered = !gunHolstered;
+            blockFireUntilRelease = true;
+            if (gunHolstered)
+            {
+                reloadRemaining = 0;
+                sounds.CancelReload();
+                aimBlend = 0;
+                view.fieldOfView = 70;
+            }
+            Notify(gunHolstered ? "Da cat sung — [1] rut sung." : "Da rut sung — [1] cat sung.");
+        }
+
         public void BeginReload()
         {
             if (!CanAct || Reloading) return;
             if (!hasGun) { Notify("Chua co sung."); return; }
+            if (!GunEquipped) { Notify("Nhan [1] de rut sung truoc khi nap dan."); return; }
             if (ammo == 0) { Notify("Het dan du tru."); return; }
             if (magazine >= 12) { Notify("Bang dan da day."); return; }
             reloadRemaining = 1.4f;

@@ -8,6 +8,11 @@ Model Poly Haven, texture, âm thanh, prefab và file `.meta` đã nằm trong r
 
 ## Cập nhật gameplay mới nhất
 
+- **Model nhân vật v01:** nhân vật sinh tồn thay capsule khi Play, có texture và rig cơ bản, trang bị súng/đèn pin và tư thế tay điều khiển bằng code. Mở `Assets/Scenes/ForestPrototype.unity` để thử trong game; nhấn V chuyển góc nhìn. Có scene `Assets/Scenes/SurvivorPreview.unity` để xem model từ phía trước. Prefab nằm ở `Assets/Resources/Characters/Survivor.prefab`; chỉ cần menu **Forest Survival → Rebuild Survivor Model Prefab** nếu muốn tạo lại từ FBX.
+- **Cất/rút súng:** nhấn phím 1. Khi cất súng ở góc nhìn thứ ba, giữ chuột phải để xoay camera quanh nhân vật.
+- **Quái ban đêm:** mỗi lần spawn chọn ngẫu nhiên BloodsacCrawler, MycoCrawler hoặc Giant Mutant. Đã sửa kiểm tra vật cản để mặt đất không chặn spawn. Có animation Idle/Run; MycoCrawler dùng Run thay clip tấn công riêng. Nguồn model và tình trạng giấy phép nằm trong `ASSET_CREDITS.md`.
+- **Không khí và phản hồi:** tầm nhìn ban đêm giảm khoảng 20% bằng sương mù; nhặt đồ thành công có âm thanh xác nhận nhẹ.
+
 - **Nhà tại spawn:** nhà nhỏ có giường, tủ kính khóa và mảnh chìa của Round 1. Nhà được tạo tự động khi Play, không cần chỉnh scene hoặc tải thêm model.
 - **Hai cách thắng Round 1:** tìm chìa dưới giường → mở tủ kính → lấy mảnh chìa để thắng ngay; hoặc sinh tồn hết đêm tới sáng. Xem [hướng dẫn căn nhà](#căn-nhà-và-mảnh-chìa-khóa) để thử từng bước.
 - **Minimap:** góc trên bên phải hiển thị hướng và đồ tiếp tế trong 50 m. Đã bỏ bản đồ lớn và phím M. Chìa nhiệm vụ không hiện trên minimap, cần tìm trong nhà.
@@ -229,6 +234,12 @@ Chỉ cần dừng Play, chờ Unity biên dịch rồi Play lại để sinh ma
 Chưa thực hiện: round 2 sniper, round 3, câu đố nâng cao, model/animation hoàn chỉnh, âm thanh môi trường/quái, lưu tiến độ lượt chơi và build Windows. HUD tạm dùng tiếng Việt không dấu để tránh phụ thuộc font. Quái dùng né vật cản cục bộ, chưa có tìm đường NavMesh và có thể mắc ở bố cục phức tạp. Camera và vũ khí hiện phục vụ thử gameplay, chưa có model súng hay animation ngắm bắn.
 
 ## Tình trạng kiểm tra
+
+Quái ban đêm (10/10/2026): kiểm tra Unity Play Mode đạt 45/45 lượt spawn tại ba khu vực trên bản đồ, xuất hiện đủ ba model. Đã kiểm tra không spawn ban ngày, thời gian chờ giữa các lần spawn và giới hạn 12 quái. Chỉnh sương mù và âm thanh nhặt đồ đã kiểm tra mã nguồn; cần nghe/nhìn thử trong Game view.
+
+Trang bị nhân vật (10/10/2026): đã thêm súng lục Quaternius và đèn pin Poly Haven (CC0), dùng cùng model cho đồ nhặt và đồ cầm. Có bộ tay riêng ở góc nhìn thứ nhất, IK tay ở góc nhìn thứ ba, tư thế ngắm, khép ngón tay, nhịp bước, giật súng và động tác nạp đạn cơ bản. Sửa UV0 của model Survivor để texture mặt/quần áo hiển thị đúng trong Unity. Animation nạp đạn hiện là động tác tay/súng, chưa có tháo lắp băng đạn chi tiết.
+
+Đã biên dịch toàn bộ scripts bằng Unity 6000.0.63f1 trong project kiểm tra riêng; xác nhận tỉ lệ model, bone, tầm với IK, trạng thái chưa nhặt súng và 8 tổ hợp FPS/TPS × ngắm/cầm × bật/tắt đèn, cùng ảnh pose nạp đạn. Đã kiểm tra liên kết GUID của prefab/material sau khi đưa về project chính. Chưa chơi thử trực tiếp toàn bộ màn rừng với bản trang bị này. Test: Play `ForestPrototype` → Chơi mới → E nhặt súng → R nạp → chuột trái bắn / chuột phải ngắm → F bật đèn → V đổi góc nhìn. Thử thêm Tab/Esc khi đang nạp. Nguồn và giấy phép ở `Assets/Art/Equipment/ASSET_CREDITS.md`.
 
 Căn nhà: đã biên dịch C# với thư viện Unity 6000.0.63f1, kiểm tra trạng thái câu đố qua toàn bộ 6.561 chuỗi gồm 8 thao tác (đạt 269.001 kiểm tra), và xác minh metadata không lỗi/cảnh báo. Chưa kiểm tra hình ảnh, camera và tương tác trong Play Mode. Kiểm tra bằng tay: thử mở tủ khi chưa có chìa; tìm dưới giường; mở tủ; lấy mảnh để thắng ngay; chơi lại và sống tới sáng để kiểm tra nhánh thắng còn lại.
 

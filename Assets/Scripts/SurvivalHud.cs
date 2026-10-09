@@ -94,7 +94,7 @@ namespace ForestSurvival
             Label(new Rect(40, 33, 290, 24), "ROUND 01   /   " + round.PhaseLabel, small, green);
             int seconds = Mathf.CeilToInt(round.SecondsLeft);
             Label(new Rect(40, 54, 290, 28), (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00") + "   |   Song qua dem nay");
-            Label(new Rect(24, 98, 570, 28), "CHUOT PHAI  NGAM   |   TAB  TUI DO   |   F  DEN PIN", small, muted);
+            Label(new Rect(24, 98, 660, 28), "1  CAT/RUT SUNG   |   CHUOT PHAI  NGAM   |   TAB  TUI DO   |   F  DEN PIN", small, muted);
             Label(new Rect(24, 126, 530, 24), "THANG: Lay manh chia trong nha HOAC song toi sang.", small, green);
             CabinProgress quest = round.Cabin.Progress;
             Label(new Rect(24, 150, 530, 24), quest.Unlocked ? "Tu da mo: lay manh chia ben trong [E]." : quest.HasKey ? "Da co chia khoa tu kinh. Den tu va nhan E." : "Kham pha can nha gan diem xuat phat [E].", small, muted);
@@ -118,7 +118,7 @@ namespace ForestSurvival
             Bar(new Rect(466, y + 43, 146, 8), player.hasLight ? player.battery / 100 : 0, Accent(SupplyKind.Battery));
             Label(new Rect(466, y + 66, 150, 25), "B  Thay pin  x" + player.Inventory.Count(SupplyKind.Battery), small);
             Fill(new Rect(width - 284, y, 260, 100), panel);
-            Label(new Rect(width - 268, y + 10, 228, 20), player.hasGun ? "SUNG LUC  /  12 VIEN" : "CHUA TRANG BI SUNG", small, muted);
+            Label(new Rect(width - 268, y + 10, 228, 20), player.hasGun ? (player.GunEquipped ? "SUNG LUC  /  12 VIEN" : "DA CAT SUNG  /  [1] RUT") : "CHUA TRANG BI SUNG", small, muted);
             Label(new Rect(width - 270, y + 31, 220, 50), player.hasGun ? player.Magazine.ToString("00") + " / " + player.ammo.ToString("00") : "-- / --", number);
             if (player.Reloading) Bar(new Rect(width - 268, y + 86, 228, 4), player.ReloadProgress, Accent(SupplyKind.Ammo));
             else Label(new Rect(width - 145, y + 77, 105, 20), "R  Nap dan", small, muted);

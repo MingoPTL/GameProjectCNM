@@ -15,6 +15,7 @@ namespace ForestSurvival
         public int TreesPlaced { get; private set; }
         public int GrassPlaced { get; private set; }
         public ForestNature Nature { get; private set; }
+        public Collider GroundCollider { get; private set; }
         float[,] heights;
         readonly List<Mesh> ownedMeshes = new List<Mesh>();
         readonly List<Vector2> trees = new List<Vector2>();
@@ -90,7 +91,9 @@ namespace ForestSurvival
             GameObject floor = new GameObject("Hills, valley and mountain rim"); floor.transform.SetParent(transform, false);
             floor.AddComponent<MeshFilter>().sharedMesh = terrain;
             floor.AddComponent<MeshRenderer>().sharedMaterials = new[] { ground, dirt, rock };
-            floor.AddComponent<MeshCollider>().sharedMesh = terrain;
+            var groundCollider = floor.AddComponent<MeshCollider>();
+            groundCollider.sharedMesh = terrain;
+            GroundCollider = groundCollider;
             for (int side = 0; side < 4; side++)
             {
                 GameObject boundary = new GameObject("Outer mountain boundary"); boundary.transform.SetParent(transform, false);

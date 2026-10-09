@@ -19,6 +19,17 @@ namespace ForestSurvival
 
         public void BuildVisual(Material material)
         {
+            if (kind == Kind.Gun || kind == Kind.Flashlight)
+            {
+                GameObject prefab = Resources.Load<GameObject>("Equipment/" + (kind == Kind.Gun ? "Pistol" : "Flashlight"));
+                if (prefab != null)
+                {
+                    var visual = Instantiate(prefab, transform, false);
+                    visual.transform.localScale = Vector3.one * 2;
+                    foreach (Transform child in visual.GetComponentsInChildren<Transform>()) child.gameObject.layer = 2;
+                    return;
+                }
+            }
             Color dark = new Color(.12f, .15f, .18f);
             switch (kind)
             {
@@ -87,6 +98,8 @@ namespace ForestSurvival
                     break;
             }
             collected = true; Items.Remove(this);
+            var sounds = player.GetComponent<PlayerAudio>();
+            if (sounds != null) sounds.Pickup();
             player.Notify("DA NHAT: " + ItemName + " x" + Amount + (kind == Kind.Gun ? " — R: nap dan" : kind == Kind.Flashlight ? " — F: bat den" : kind == Kind.Food ? " — H: hoi mau" : kind == Kind.Battery ? " — B: thay pin" : ""));
             Destroy(gameObject);
         }

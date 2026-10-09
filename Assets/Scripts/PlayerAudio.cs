@@ -7,13 +7,14 @@ namespace ForestSurvival
     {
         [Range(0, 1)] public float effectsVolume = .7f;
         AudioSource actions, weapon, reload;
-        AudioClip switchOn, switchOff, shot, reloadClip;
+        AudioClip switchOn, switchOff, shot, reloadClip, pickup;
         bool paused;
         void Awake()
         {
             actions = Source(); weapon = Source(); reload = Source();
             switchOn = Load("FlashlightOn"); switchOff = Load("FlashlightOff");
             shot = Load("PistolShot"); reloadClip = Load("Reload");
+            pickup = Load("Pickup");
         }
         AudioSource Source()
         {
@@ -29,6 +30,7 @@ namespace ForestSurvival
         }
         public void Switch(bool on) { AudioClip clip = on ? switchOn : switchOff; if (clip != null) actions.PlayOneShot(clip, effectsVolume * .65f); }
         public void Fire() { if (shot != null) weapon.PlayOneShot(shot, effectsVolume); }
+        public void Pickup() { if (pickup != null) actions.PlayOneShot(pickup, effectsVolume * .6f); }
         public void Reload(float duration)
         {
             if (reloadClip == null) return;
@@ -44,5 +46,6 @@ namespace ForestSurvival
             else { actions.UnPause(); weapon.UnPause(); reload.UnPause(); }
         }
         public void StopAll() { actions.Stop(); weapon.Stop(); reload.Stop(); }
+        public void CancelReload() { reload.Stop(); }
     }
 }
