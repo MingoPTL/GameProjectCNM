@@ -105,6 +105,7 @@ namespace ForestSurvival
             CharacterController motor = hero.AddComponent<CharacterController>();
             motor.height = 1.8f; motor.radius = .35f; motor.center = Vector3.up * .9f;
             player = hero.AddComponent<Survivor>();
+            player.Map = hero.AddComponent<SurvivalMap>();
             hero.AddComponent<SurvivalHud>();
             GameObject mesh = Shape("Player body", PrimitiveType.Capsule, hero.transform.position + Vector3.up * .9f, new Vector3(.65f, .9f, .65f), Mat(new Color(.15f, .6f, .7f)), false);
             mesh.transform.SetParent(hero.transform, true); mesh.layer = 2; player.body = mesh.GetComponent<Renderer>();
@@ -117,7 +118,9 @@ namespace ForestSurvival
             lamp.range = 28; lamp.spotAngle = 55; lamp.intensity = 5; lamp.shadows = LightShadows.Soft;
             lamp.enabled = false; player.flashlight = lamp;
             lootColors = new[] { Mat(Color.yellow), Mat(new Color(1, .5f, 0)), Mat(Color.green), Mat(Color.cyan), Mat(Color.magenta) };
-            for (int i = 0; i < 5; i++) PlaceLoot((LootItem.Kind)i, new Vector3((i - 2) * 1.5f, .45f, 1), lootColors[i]);
+            LootItem.Kind[] starterItems = { LootItem.Kind.Gun, LootItem.Kind.Ammo, LootItem.Kind.Food, LootItem.Kind.Battery };
+            for (int i = 0; i < starterItems.Length; i++)
+                PlaceLoot(starterItems[i], new Vector3((i - 1.5f) * 1.5f, .45f, 1), lootColors[(int)starterItems[i]]);
             Physics.SyncTransforms();
             int placed = 0;
             for (int attempt = 0; attempt < 600 && placed < 110; attempt++)
@@ -126,7 +129,8 @@ namespace ForestSurvival
                 if (new Vector2(x, z).magnitude < 10 || Landscape.Slope(x, z) > 25) continue;
                 Vector3 p = new Vector3(x, Landscape.Height(x, z) + .48f, z);
                 if (Physics.CheckSphere(p, .38f, ~(1 << 2))) continue;
-                int kind = Random.Range(1, 5); PlaceLoot((LootItem.Kind)kind, p, lootColors[kind]);
+                LootItem.Kind[] supplies = { LootItem.Kind.Ammo, LootItem.Kind.Food, LootItem.Kind.Battery };
+                LootItem.Kind kind = supplies[Random.Range(0, supplies.Length)]; PlaceLoot(kind, p, lootColors[(int)kind]);
                 placed++;
             }
         }

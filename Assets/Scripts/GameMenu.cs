@@ -7,7 +7,7 @@ namespace ForestSurvival
     [DefaultExecutionOrder(-100)]
     public class GameMenu : MonoBehaviour
     {
-        enum Page { Title, Playing, Pause, Settings, ConfirmReturn, Result }
+        enum Page { Title, Playing, Pause, Settings, ConfirmReturn, Result, Map }
         Page page = Page.Title, settingsParent;
         ForestRound round;
         static bool startAfterReload;
@@ -39,6 +39,12 @@ namespace ForestSurvival
         void Update()
         {
             if (IsPlaying && !round.player.CanAct) { Show(Page.Result); return; }
+            if (Input.GetKeyDown(KeyCode.M))
+            {
+                if (IsPlaying && !round.player.InventoryOpen) Show(Page.Map);
+                else if (page == Page.Map) Resume();
+                return;
+            }
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 if (IsPlaying)
@@ -46,7 +52,7 @@ namespace ForestSurvival
                     if (round.player.InventoryOpen) round.player.SetInventory(false);
                     else Show(Page.Pause);
                 }
-                else if (page == Page.Pause) Resume();
+                else if (page == Page.Pause || page == Page.Map) Resume();
                 else if (page == Page.Settings) CloseSettings();
                 else if (page == Page.ConfirmReturn) Show(Page.Pause);
                 return;
@@ -150,11 +156,23 @@ namespace ForestSurvival
             try
             {
                 Fill(new Rect(0, 0, width, height), new Color(.015f, .035f, .025f, .6f));
-                if (page == Page.Title) DrawTitle();
+                if (page == Page.Map) DrawMap();
+                else if (page == Page.Title) DrawTitle();
                 else if (page == Page.Settings) DrawSettings();
                 else DrawPauseOrResult();
             }
             finally { GUI.matrix = previous; }
+        }
+
+        void DrawMap()
+        {
+            float x = (width - 740) / 2, y = (height - 656) / 2;
+            Fill(new Rect(x, y, 740, 656), ink);
+            Label(new Rect(x + 24, y + 18, 420, 42), "BAN DO KHU RUNG", title);
+            if (Button(new Rect(x + 520, y + 18, 196, 42), "DONG [M / Esc]")) { Resume(); return; }
+            round.player.Map.Draw(new Rect(x + 120, y + 76, 500, 500), true);
+            Label(new Rect(x + 24, y + 586, 692, 28), "S: Sung   D: Dan   H: Thuc an hoi mau   P: Pin   |   Mui ten: ban", small, accent);
+            Label(new Rect(x + 24, y + 616, 692, 24), "N: Bac  E: Dong  S: Nam  W: Tay  |  Chi hien do trong 50 m. Game tam dung.", small, muted);
         }
 
         void DrawTitle()

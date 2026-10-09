@@ -136,17 +136,21 @@ Nguồn asset: [ASSET_CREDITS.md](ASSET_CREDITS.md), [AUDIO_CREDITS.md](AUDIO_CR
 
 ### Điều khiển
 
+- **Minimap** ở góc trên bên phải: Bắc ở phía trên, mũi tên trắng chỉ vị trí/hướng nhìn. Hiện súng (S), đạn (D), thức ăn hồi máu (H), pin (P) trong bán kính 50 m theo mặt đất, kể cả đồ bị cây/đá che. Nhặt hoặc bỏ đồ sẽ cập nhật marker tương ứng. Bản đồ nền thể hiện độ cao và đường mòn, không vẽ từng cây/đá.
+- **M**: mở bản đồ lớn toàn khu rừng và tạm dừng game. Nhấn M, Esc hoặc nút Đóng để tiếp tục. Bản đồ lớn cũng chỉ đánh dấu đồ trong 50 m; đóng túi đồ trước khi mở bản đồ.
+- Nhân vật **có sẵn đèn pin với 100% năng lượng**, ban đầu tắt. Không sinh vật phẩm đèn pin trên map nữa; tìm pin dự phòng để nạp lại.
+
 - WASD: di chuyển; Shift: chạy; Space: nhảy; chuột: xoay nhìn.
 - V: chuyển thứ ba/thứ nhất.
 - E: nhìn vào đồ và nhặt khi đứng gần.
 - Chuột trái: bắn; R: nạp đạn, mất 1,4 giây. Nhặt súng xong cần nạp đạn.
 - Giữ chuột phải: ngắm khi có súng (cả góc thứ nhất và thứ ba). FOV thu từ 70 xuống 48/50, camera góc thứ ba tiến gần vai, độ nhạy chuột giảm và tốc độ đi còn 2,4 m/s. Thả chuột phải trở lại bình thường; đang nạp đạn không ngắm được. Đây là ngắm bằng camera/tâm ngắm, chưa có animation tay hay thước ngắm trên model súng.
-- F: bật/tắt đèn khi đã nhặt; H: dùng một thức ăn để hồi 35 HP.
+- F: bật/tắt đèn có sẵn; H: dùng một thức ăn để hồi 35 HP.
 - B: dùng một pin dự phòng để nạp 50% năng lượng đèn; pin nhặt vào túi, không tự dùng ngay.
 - Tab: mở/đóng túi đồ; Esc đóng túi nếu đang mở. Khi mở túi, quái, thời gian round và quá trình nạp đạn tạm dừng.
 - Esc: tạm dừng/tiếp tục; Enter: chơi lại sau khi thắng/thua.
 
-Năm vật phẩm trước mặt vị trí xuất phát có hình riêng: súng lục, hộp đạn với các viên đạn phía trên, túi thức ăn xanh có dấu cộng, đèn pin và pin hình trụ. Trong phạm vi 10 m, vật phẩm không bị che sẽ hiện tên và khoảng cách. Đến gần dưới 2,8 m và hướng camera về vật phẩm: món gần nhất hiện `[E] NHAT`. Không cần đặt chính xác tâm ngắm vào vật thể nhỏ. Nhấn E sẽ hiện thông báo `DA NHAT`, vật phẩm biến mất và tài nguyên tương ứng tăng. Các đồ tiếp tế khác nằm trong rừng.
+Bốn vật phẩm trước mặt vị trí xuất phát có hình riêng: súng lục, hộp đạn với các viên đạn phía trên, túi thức ăn xanh có dấu cộng và pin hình trụ. Đèn pin đã được trang bị sẵn. Trong phạm vi 10 m, vật phẩm không bị che sẽ hiện tên và khoảng cách. Đến gần dưới 2,8 m và hướng camera về vật phẩm: món gần nhất hiện `[E] NHAT`. Không cần đặt chính xác tâm ngắm vào vật thể nhỏ. Nhấn E sẽ hiện thông báo `DA NHAT`, vật phẩm biến mất và tài nguyên tương ứng tăng. Các đồ tiếp tế khác nằm trong rừng.
 
 Ban ngày dài 180 giây, ban đêm 120 giây. Quái xuất hiện mỗi 9 giây vào ban đêm, tối đa 12 con đang sống. Ba phát trúng hạ một con. Sống hết đêm để thắng prototype. Có thể chỉnh `Day Seconds` và `Night Seconds` trên đối tượng **Forest Prototype** trước khi Play; đặt 15 và 30 để kiểm tra nhanh.
 
@@ -194,7 +198,7 @@ Map mặc định hiện là **320 × 320 m** (trước đây 110 × 110 m), g�
 
 - 1.500 cây phối từ bốn mẫu, dương xỉ và 24.000 vị trí gieo cụm cỏ (loại bỏ vị trí trên đường mòn, dốc cao và khu nhặt đồ).
 - Cây lớn, đá và đồi chặn tầm nhìn/đường đạn; cỏ và bụi nhỏ chỉ che hình ảnh, không chặn di chuyển hoặc đạn. AI sniper chưa được triển khai, nên chưa có cơ chế AI mất dấu trong bụi.
-- Đồ nhặt và quái lấy độ cao từ đúng tam giác của mặt đất; đồ tiếp tế rải khắp vùng chơi, tối đa 110 món ngoài năm món khởi đầu.
+- Đồ nhặt và quái lấy độ cao từ đúng tam giác của mặt đất; đồ tiếp tế rải khắp vùng chơi, tối đa 110 món ngoài bốn món khởi đầu.
 - Cây dùng LOD và hình cắt nền ở xa; cỏ gộp theo vùng 20 m, không đổ bóng. Chưa đo FPS trên máy người chơi.
 - Trên đối tượng **Forest Prototype**, chỉnh `Map Size`, `Tree Count`, `Grass Count` trước khi Play. Nếu máy chậm, thử `Tree Count = 900`, `Grass Count = 12000`.
 
@@ -220,7 +224,7 @@ Khi có Editor, kiểm tra lần lượt:
 
 1. Tạo scene, Console không có lỗi compile; Play có map và nhân vật.
 2. WASD/chuột, V ở gần cây/đá và sát ranh giới; camera không xuyên vật cản.
-3. Nhặt đủ năm loại đồ, nạp đạn, bắn; đạn giảm, thức ăn chỉ dùng khi mất máu.
+3. Nhặt đủ bốn loại đồ và thử đèn pin có sẵn, nạp đạn, bắn; đạn giảm, thức ăn chỉ dùng khi mất máu.
 4. Đổi thời gian ngày/đêm để test nhanh; ban đêm tối hơn, quái xuất hiện ngoài khoảng cách gần.
 5. Bắn hạ quái; quái gây sát thương khi tiếp cận; vật cản chặn đạn.
 6. Kiểm tra hết máu, sống hết đêm và Enter chơi lại; kiểm tra Esc dừng đếm thời gian.

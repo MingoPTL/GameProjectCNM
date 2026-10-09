@@ -19,7 +19,9 @@ namespace ForestSurvival
         public bool CanAct => health > 0 && !ForestRound.Active.finished;
         public bool IsAiming => CanAct && ForestRound.Active.IsPlaying && !InventoryOpen && Cursor.lockState == CursorLockMode.Locked
             && hasGun && !Reloading && Input.GetMouseButton(1);
-        public bool hasGun, hasLight;
+        public bool hasGun;
+        public bool hasLight = true;
+        public SurvivalMap Map { get; set; }
         public float battery = 100f;
         public string prompt = "";
         public LootItem selectedLoot;

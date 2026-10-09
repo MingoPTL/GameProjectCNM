@@ -94,7 +94,12 @@ namespace ForestSurvival
             Label(new Rect(40, 33, 290, 24), "ROUND 01   /   " + round.PhaseLabel, small, green);
             int seconds = Mathf.CeilToInt(round.SecondsLeft);
             Label(new Rect(40, 54, 290, 28), (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00") + "   |   Song qua dem nay");
-            Label(new Rect(width - 390, 28, 366, 28), "CHUOT PHAI  NGAM   |   TAB  TUI DO   |   ESC", small, muted);
+            Label(new Rect(24, 98, 570, 28), "CHUOT PHAI  NGAM   |   TAB  TUI DO   |   F  DEN PIN   |   M  BAN DO", small, muted);
+            Rect mapPanel = new Rect(width - 250, 24, 226, 266);
+            Fill(mapPanel, panel);
+            Label(new Rect(mapPanel.x + 10, mapPanel.y + 6, 210, 20), "BAN DO   [M]   /   DO GAN 50 m", small, green);
+            player.Map.Draw(new Rect(mapPanel.x + 10, mapPanel.y + 32, 206, 206), false);
+            Label(new Rect(mapPanel.x + 8, mapPanel.y + 241, 212, 22), "S: Sung  D: Dan  H: Mau  P: Pin", small, muted);
             float y = height - 166;
             Fill(new Rect(24, y, 270, 100), panel);
             Label(new Rect(40, y + 12, 140, 20), "SINH LUC", small, muted);
