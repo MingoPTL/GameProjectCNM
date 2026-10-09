@@ -111,7 +111,7 @@ namespace ForestSurvival
                     z = anchor.y + Mathf.Sin(angle) * distance;
                 }
                 Vector2 p = new Vector2(x, z);
-                if (Mathf.Abs(x) > PlayLimit || Mathf.Abs(z) > PlayLimit || p.magnitude < (Nature.Available ? 9 : 12) || IsTrail(x, z) || Slope(x, z) > 31) continue;
+                if (Mathf.Abs(x) > PlayLimit || Mathf.Abs(z) > PlayLimit || p.magnitude < (Nature.Available ? 9 : 12) || SpawnCabin.InFootprint(x, z, 2f) || IsTrail(x, z) || Slope(x, z) > 31) continue;
                 float density = Mathf.PerlinNoise(x * .025f + 120, z * .025f + 140);
                 if (Random.value > Mathf.Lerp(.45f, 1, density)) continue;
                 bool crowded = false;
@@ -142,7 +142,7 @@ namespace ForestSurvival
             {
                 float x = Random.Range(-PlayLimit, PlayLimit), z = Random.Range(-PlayLimit, PlayLimit);
                 if (Nature.Available && Random.value < .3f) { x = Random.Range(-45f, 45f); z = Random.Range(-45f, 45f); }
-                if (new Vector2(x, z).magnitude < 6 || IsTrail(x, z) || Slope(x, z) > 32) continue;
+                if (new Vector2(x, z).magnitude < 6 || SpawnCabin.InFootprint(x, z, 2f) || IsTrail(x, z) || Slope(x, z) > 32) continue;
                 Vector3 foot = new Vector3(x, Height(x, z), z);
                 if (Nature.Available) { Nature.Fern(foot); continue; }
                 float h = Random.Range(.65f, 1.6f);
@@ -153,7 +153,7 @@ namespace ForestSurvival
             {
                 float x = Random.Range(-PlayLimit, PlayLimit), z = Random.Range(-PlayLimit, PlayLimit);
                 if (Nature.Available && Random.value < .3f) { x = Random.Range(-45f, 45f); z = Random.Range(-45f, 45f); }
-                if (new Vector2(x, z).magnitude < 5 || IsTrail(x, z) || Slope(x, z) > 32) continue;
+                if (new Vector2(x, z).magnitude < 5 || SpawnCabin.InFootprint(x, z, 2f) || IsTrail(x, z) || Slope(x, z) > 32) continue;
                 Vector3 foot = new Vector3(x, Height(x, z), z);
                 if (Nature.Available)
                 {
@@ -162,7 +162,7 @@ namespace ForestSurvival
                     {
                         Vector2 offset = Random.insideUnitCircle * .65f;
                         float tx = x + offset.x, tz = z + offset.y;
-                        if (new Vector2(tx, tz).magnitude < 5 || IsTrail(tx, tz) || Slope(tx, tz) > 32) continue;
+                        if (new Vector2(tx, tz).magnitude < 5 || SpawnCabin.InFootprint(tx, tz, 2f) || IsTrail(tx, tz) || Slope(tx, tz) > 32) continue;
                         Nature.Grass(new Vector3(tx, Height(tx, tz), tz)); GrassPlaced++;
                     }
                     continue;

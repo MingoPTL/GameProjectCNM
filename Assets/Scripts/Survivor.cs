@@ -107,9 +107,23 @@ namespace ForestSurvival
             prompt = "";
             Ray ray = view.ViewportPointToRay(new Vector3(.5f, .5f));
             selectedLoot = null;
+            bool cabinSelected = false;
+            if (Physics.Raycast(ray, out RaycastHit interactionHit, 8, WorldMask, QueryTriggerInteraction.Collide))
+            {
+                CabinInteractable target = interactionHit.collider.GetComponentInParent<CabinInteractable>();
+                if (target != null && Vector3.Distance(eye, interactionHit.point) <= 3f &&
+                    (!Physics.Linecast(eye, interactionHit.point, out RaycastHit blocker, WorldMask, QueryTriggerInteraction.Collide) ||
+                     blocker.collider.GetComponentInParent<CabinInteractable>() == target))
+                {
+                    prompt = target.Prompt;
+                    cabinSelected = true;
+                    if (Input.GetKeyDown(KeyCode.E)) { target.Interact(this); prompt = ""; return; }
+                }
+            }
             float nearest = 2.8f;
             foreach (LootItem loot in LootItem.Items)
             {
+                if (cabinSelected) break;
                 float distance = Vector3.Distance(transform.position, loot.transform.position);
                 if (distance < nearest && loot.VisibleTo(this))
                 {

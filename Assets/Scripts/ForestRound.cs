@@ -15,6 +15,8 @@ namespace ForestSurvival
         [Range(50, 600)] public int rockCount = 300;
         public int RocksPlaced { get; private set; }
         public ForestLandscape Landscape { get; private set; }
+        public SpawnCabin Cabin { get; private set; }
+        public bool WonWithFragment { get; private set; }
         public Survivor player;
         public bool finished;
         public GameMenu Menu { get; private set; }
@@ -68,6 +70,8 @@ namespace ForestSurvival
             Landscape.Generate(mapSize, treeCount, grassCount, Mat(new Color(.25f, .32f, .16f)),
                 Mat(new Color(.3f, .24f, .15f)), stone, bark, foliage, Mat(new Color(.32f, .43f, .17f)));
             Physics.SyncTransforms();
+            GameObject cabinRoot = new GameObject("Spawn cabin"); cabinRoot.transform.SetParent(transform, false);
+            Cabin = cabinRoot.AddComponent<SpawnCabin>(); Cabin.Build(Landscape.Height(0, 5));
             var rockPositions = new List<Vector3>();
             for (int i = 0; i < rockCount * 16 && RocksPlaced < rockCount; i++)
             {
@@ -75,6 +79,7 @@ namespace ForestSurvival
                 if (Random.value < .25f) { x = Random.Range(-50f, 50f); z = Random.Range(-50f, 50f); }
                 if (new Vector2(x, z).magnitude < 10 || ForestLandscape.IsTrail(x, z) || Landscape.Slope(x, z) > 30) continue;
                 float size = Random.Range(1f, 4.5f);
+                if (SpawnCabin.InFootprint(x, z, size * 1.5f)) continue;
                 Vector3 p = new Vector3(x, Landscape.Height(x, z) + size * .22f, z);
                 bool crowded = false;
                 foreach (Vector3 existing in rockPositions)
@@ -159,6 +164,13 @@ namespace ForestSurvival
                 return true;
             }
             return false;
+        }
+
+        public void WinWithFragment()
+        {
+            if (finished || player.health <= 0 || !Cabin.Progress.FragmentRecovered) return;
+            WonWithFragment = true;
+            finished = true;
         }
 
         void Update()

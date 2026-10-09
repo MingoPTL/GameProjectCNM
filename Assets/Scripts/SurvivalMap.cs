@@ -29,7 +29,7 @@ namespace ForestSurvival
             terrain.SetPixels(pixels); terrain.Apply(false, true);
         }
 
-        public void Draw(Rect rect, bool full)
+        public void Draw(Rect rect)
         {
             ForestLandscape landscape = ForestRound.Active.Landscape;
             if (terrain == null) BuildTerrain(landscape);
@@ -39,8 +39,8 @@ namespace ForestSurvival
                 marker.normal.textColor = Color.white;
                 compass = new GUIStyle(marker) { fontSize = 14 };
             }
-            float radius = full ? landscape.Size / 2 : ItemRadius;
-            Vector2 center = full ? Vector2.zero : new Vector2(
+            float radius = ItemRadius;
+            Vector2 center = new Vector2(
                 Mathf.Clamp(player.transform.position.x, -landscape.Size / 2 + radius, landscape.Size / 2 - radius),
                 Mathf.Clamp(player.transform.position.z, -landscape.Size / 2 + radius, landscape.Size / 2 - radius));
             Rect uv = new Rect((center.x - radius) / landscape.Size + .5f, (center.y - radius) / landscape.Size + .5f,

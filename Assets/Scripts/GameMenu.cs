@@ -7,7 +7,7 @@ namespace ForestSurvival
     [DefaultExecutionOrder(-100)]
     public class GameMenu : MonoBehaviour
     {
-        enum Page { Title, Playing, Pause, Settings, ConfirmReturn, Result, Map }
+        enum Page { Title, Playing, Pause, Settings, ConfirmReturn, Result }
         Page page = Page.Title, settingsParent;
         ForestRound round;
         static bool startAfterReload;
@@ -39,12 +39,6 @@ namespace ForestSurvival
         void Update()
         {
             if (IsPlaying && !round.player.CanAct) { Show(Page.Result); return; }
-            if (Input.GetKeyDown(KeyCode.M))
-            {
-                if (IsPlaying && !round.player.InventoryOpen) Show(Page.Map);
-                else if (page == Page.Map) Resume();
-                return;
-            }
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 if (IsPlaying)
@@ -52,7 +46,7 @@ namespace ForestSurvival
                     if (round.player.InventoryOpen) round.player.SetInventory(false);
                     else Show(Page.Pause);
                 }
-                else if (page == Page.Pause || page == Page.Map) Resume();
+                else if (page == Page.Pause) Resume();
                 else if (page == Page.Settings) CloseSettings();
                 else if (page == Page.ConfirmReturn) Show(Page.Pause);
                 return;
@@ -156,23 +150,11 @@ namespace ForestSurvival
             try
             {
                 Fill(new Rect(0, 0, width, height), new Color(.015f, .035f, .025f, .6f));
-                if (page == Page.Map) DrawMap();
-                else if (page == Page.Title) DrawTitle();
+                if (page == Page.Title) DrawTitle();
                 else if (page == Page.Settings) DrawSettings();
                 else DrawPauseOrResult();
             }
             finally { GUI.matrix = previous; }
-        }
-
-        void DrawMap()
-        {
-            float x = (width - 740) / 2, y = (height - 656) / 2;
-            Fill(new Rect(x, y, 740, 656), ink);
-            Label(new Rect(x + 24, y + 18, 420, 42), "BAN DO KHU RUNG", title);
-            if (Button(new Rect(x + 520, y + 18, 196, 42), "DONG [M / Esc]")) { Resume(); return; }
-            round.player.Map.Draw(new Rect(x + 120, y + 76, 500, 500), true);
-            Label(new Rect(x + 24, y + 586, 692, 28), "S: Sung   D: Dan   H: Thuc an hoi mau   P: Pin   |   Mui ten: ban", small, accent);
-            Label(new Rect(x + 24, y + 616, 692, 24), "N: Bac  E: Dong  S: Nam  W: Tay  |  Chi hien do trong 50 m. Game tam dung.", small, muted);
         }
 
         void DrawTitle()
@@ -182,7 +164,7 @@ namespace ForestSurvival
             Fill(new Rect(80, top + 114, 48, 4), accent);
             Label(new Rect(80, top + 134, 430, 28), "MOT KHU RUNG. MOT DEM SINH TON.", small, accent);
             Label(new Rect(74, top + 170, 470, 170), "FOREST\nSURVIVAL", heading);
-            Label(new Rect(80, top + 350, 400, 60), "Tim do tiep te truoc khi troi toi.\nSong sot cho den binh minh.", text, muted);
+            Label(new Rect(80, top + 350, 400, 60), "Tim manh chia khoa trong can nha.\nHoac song sot cho den binh minh.", text, muted);
             if (Button(new Rect(80, top + 434, 380, 54), "CHOI MOI   >", true)) { Resume(); return; }
             if (Button(new Rect(80, top + 502, 380, 50), "CAI DAT")) { OpenSettings(); return; }
             if (Button(new Rect(80, top + 566, 380, 50), "THOAT")) Quit();
@@ -190,7 +172,7 @@ namespace ForestSurvival
             float x = width - 450;
             Fill(new Rect(x, top + 320, 370, 246), ink);
             Label(new Rect(x + 26, top + 343, 320, 24), "ROUND 01  /  DEM DAU TIEN", small, accent);
-            Label(new Rect(x + 26, top + 386, 318, 80), "Ban ngay: kham pha, nhat sung, dan va thuc an. Ban dem: giu khoang cach va bao toan sinh luc.");
+            Label(new Rect(x + 26, top + 386, 318, 80), "Lay manh chia trong tu kinh de thang som. Neu chua lay duoc, tim do tiep te va song toi sang.");
             Fill(new Rect(x + 26, top + 480, 318, 1), new Color(.25f, .34f, .28f));
             Label(new Rect(x + 26, top + 498, 318, 54), "WASD  Di chuyen    E  Nhat do\nTAB  Tui do             ESC  Tam dung", small, muted);
             Label(new Rect(80, height - 43, 700, 24), "PROTOTYPE   /   ROUND 01", small, muted);
@@ -226,8 +208,8 @@ namespace ForestSurvival
                 return;
             }
             bool result = page == Page.Result;
-            Label(new Rect(x + 36, y + 32, 448, 56), result ? round.finished ? "DA SONG QUA DEM!" : "BAN DA BI HA GUC" : "TAM DUNG", title);
-            Label(new Rect(x + 36, y + 105, 448, 60), result ? "Thu mot luot moi va chuan bi tot hon cho dem toi." : "Khu rung se cho ban.\nTiep tuc khi ban san sang.", text, muted);
+            Label(new Rect(x + 36, y + 32, 448, 56), result ? round.finished ? (round.WonWithFragment ? "DA LAY MANH CHIA!" : "DA SONG QUA DEM!") : "BAN DA BI HA GUC" : "TAM DUNG", title);
+            Label(new Rect(x + 36, y + 105, 448, 60), result ? (round.finished ? "HOAN THANH ROUND 1" : "Thu mot luot moi va chuan bi tot hon cho dem toi.") : "Khu rung se cho ban.\nTiep tuc khi ban san sang.", text, muted);
             if (Button(new Rect(x + 36, y + 194, 448, 54), result ? "CHOI LAI   [Enter]" : "TIEP TUC   [Esc]", true))
             { if (result) Reload(true); else Resume(); return; }
             if (Button(new Rect(x + 36, y + 264, 448, 54), "CAI DAT")) { OpenSettings(); return; }

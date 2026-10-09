@@ -134,10 +134,19 @@ Nguồn asset: [ASSET_CREDITS.md](ASSET_CREDITS.md), [AUDIO_CREDITS.md](AUDIO_CR
 - Khi thắng/thua có **CHOI LAI / CAI DAT / VE MENU CHINH**. Enter chơi lại trực tiếp với nhân vật và lượt mới.
 - Trong menu, đồng hồ round, quái, nhân vật và thao tác nạp đạn dừng lại. Tab chỉ mở túi đồ khi đang chơi; Esc trong túi đóng túi trước.
 
+### Căn nhà và mảnh chìa khóa
+
+Căn nhà nhỏ nằm ngay phía trước điểm xuất phát. Vào qua cửa mở, giường ở bên trái và tủ kính ở phía sau bên phải.
+
+1. Đứng gần giường, đặt tâm ngắm vào giường rồi nhấn **E** để tìm chìa khóa dưới giường.
+2. Đến tủ kính, nhìn vào tủ và nhấn **E** để dùng chìa mở cửa. Chưa có chìa thì tủ vẫn khóa.
+3. Nhìn vào mảnh chìa màu xanh bên trong tủ đã mở, nhấn **E** để lấy: **thắng Round 1 ngay**.
+
+Nếu chưa lấy được mảnh chìa, vẫn có thể thắng bằng cách sống tới sáng. Chìa mở tủ là vật phẩm nhiệm vụ riêng, không chiếm ô túi; chơi lại sẽ đặt lại toàn bộ câu đố. Tương tác trong phạm vi 3 m, không xuyên tường. Chỉ giữ minimap, phím M không còn mở bản đồ lớn.
+
 ### Điều khiển
 
 - **Minimap** ở góc trên bên phải: Bắc ở phía trên, mũi tên trắng chỉ vị trí/hướng nhìn. Hiện súng (S), đạn (D), thức ăn hồi máu (H), pin (P) trong bán kính 50 m theo mặt đất, kể cả đồ bị cây/đá che. Nhặt hoặc bỏ đồ sẽ cập nhật marker tương ứng. Bản đồ nền thể hiện độ cao và đường mòn, không vẽ từng cây/đá.
-- **M**: mở bản đồ lớn toàn khu rừng và tạm dừng game. Nhấn M, Esc hoặc nút Đóng để tiếp tục. Bản đồ lớn cũng chỉ đánh dấu đồ trong 50 m; đóng túi đồ trước khi mở bản đồ.
 - Nhân vật **có sẵn đèn pin với 100% năng lượng**, ban đầu tắt. Không sinh vật phẩm đèn pin trên map nữa; tìm pin dự phòng để nạp lại.
 
 - WASD: di chuyển; Shift: chạy; Space: nhảy; chuột: xoay nhìn.
@@ -152,7 +161,7 @@ Nguồn asset: [ASSET_CREDITS.md](ASSET_CREDITS.md), [AUDIO_CREDITS.md](AUDIO_CR
 
 Bốn vật phẩm trước mặt vị trí xuất phát có hình riêng: súng lục, hộp đạn với các viên đạn phía trên, túi thức ăn xanh có dấu cộng và pin hình trụ. Đèn pin đã được trang bị sẵn. Trong phạm vi 10 m, vật phẩm không bị che sẽ hiện tên và khoảng cách. Đến gần dưới 2,8 m và hướng camera về vật phẩm: món gần nhất hiện `[E] NHAT`. Không cần đặt chính xác tâm ngắm vào vật thể nhỏ. Nhấn E sẽ hiện thông báo `DA NHAT`, vật phẩm biến mất và tài nguyên tương ứng tăng. Các đồ tiếp tế khác nằm trong rừng.
 
-Ban ngày dài 180 giây, ban đêm 120 giây. Quái xuất hiện mỗi 9 giây vào ban đêm, tối đa 12 con đang sống. Ba phát trúng hạ một con. Sống hết đêm để thắng prototype. Có thể chỉnh `Day Seconds` và `Night Seconds` trên đối tượng **Forest Prototype** trước khi Play; đặt 15 và 30 để kiểm tra nhanh.
+Ban ngày dài 180 giây, ban đêm 120 giây. Quái xuất hiện mỗi 9 giây vào ban đêm, tối đa 12 con đang sống. Ba phát trúng hạ một con. Lấy mảnh chìa trong tủ kính hoặc sống hết đêm để thắng Round 1. Có thể chỉnh `Day Seconds` và `Night Seconds` trên đối tượng **Forest Prototype** trước khi Play; đặt 15 và 30 để kiểm tra nhanh.
 
 ## Đã viết / chưa thực hiện
 
@@ -206,9 +215,12 @@ Chỉ cần dừng Play, chờ Unity biên dịch rồi Play lại để sinh ma
 
 Đã viết: map rừng sinh theo seed cố định, ranh giới núi, cây/đá, điều khiển nhân vật, camera tránh vật cản, nhặt và sử dụng đồ, súng raycast, đèn pin, chuyển ngày/đêm, quái đuổi/đánh, HUD, thắng/thua/chơi lại.
 
-Chưa thực hiện: round 2 sniper, round 3, câu đố, model/animation hoàn chỉnh, âm thanh môi trường/quái, lưu tiến độ lượt chơi và build Windows. HUD tạm dùng tiếng Việt không dấu để tránh phụ thuộc font. Quái dùng né vật cản cục bộ, chưa có tìm đường NavMesh và có thể mắc ở bố cục phức tạp. Camera và vũ khí hiện phục vụ thử gameplay, chưa có model súng hay animation ngắm bắn.
+Chưa thực hiện: round 2 sniper, round 3, câu đố nâng cao, model/animation hoàn chỉnh, âm thanh môi trường/quái, lưu tiến độ lượt chơi và build Windows. HUD tạm dùng tiếng Việt không dấu để tránh phụ thuộc font. Quái dùng né vật cản cục bộ, chưa có tìm đường NavMesh và có thể mắc ở bố cục phức tạp. Camera và vũ khí hiện phục vụ thử gameplay, chưa có model súng hay animation ngắm bắn.
 
 ## Tình trạng kiểm tra
+
+Căn nhà: đã biên dịch C# với thư viện Unity 6000.0.63f1, kiểm tra trạng thái câu đố qua toàn bộ 6.561 chuỗi gồm 8 thao tác (đạt 269.001 kiểm tra), và xác minh metadata không lỗi/cảnh báo. Chưa kiểm tra hình ảnh, camera và tương tác trong Play Mode. Kiểm tra bằng tay: thử mở tủ khi chưa có chìa; tìm dưới giường; mở tủ; lấy mảnh để thắng ngay; chơi lại và sống tới sáng để kiểm tra nhánh thắng còn lại.
+
 
 Menu: biên dịch thành công cho cả nhánh Editor và Player bằng compiler/thư viện Unity 6000.0.63f1. Bài smoke test Play Mode trên bản sao project đạt 16 kiểm tra: menu đầu giữ thời gian/máu, lưu và nạp cài đặt, áp dụng âm lượng, bắt đầu/tạm dừng, quay lại từ cài đặt, hủy về menu, màn hình thua, về menu mới và chơi lại đặt lại nhân vật. Kiểm tra project: 0 lỗi, 0 cảnh báo. Bài smoke test chạy không đồ họa; vẫn cần kiểm tra bố cục, thao tác chuột và nghe âm thanh trong Game view.
 
