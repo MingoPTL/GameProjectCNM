@@ -41,10 +41,17 @@ namespace ForestSurvival
         public void Tree(Vector3 foot)
         {
             // LoadAll order is not guaranteed, so select by semantic name for distribution.
-            bool young = Random.value < .22f;
-            string name = young ? (Random.value < .5f ? "YoungPine" : "YoungFir") : (Random.value < .5f ? "Pine" : "Fir");
+            // Layer low, full crowns beneath the taller canopy to break eye-level sight lines.
+            bool young = Random.value < .42f;
+            string name = young ? (Random.value < .25f ? "YoungPine" : "YoungFir") : (Random.value < .25f ? "Pine" : "Fir");
             foreach (GameObject prefab in trees) if (prefab.name == name)
-            { Place(prefab, foot, young ? Random.Range(2.5f, 6f) : Random.Range(12f, 20f), Random.Range(0, 360)); break; }
+            {
+                GameObject tree = Place(prefab, foot, young ? Random.Range(3.5f, 8f) : Random.Range(14f, 22f), Random.Range(0, 360));
+                float crownWidth = young ? Random.Range(1.4f, 1.8f) : Random.Range(1.55f, 1.95f);
+                Vector3 scale = tree.transform.localScale;
+                tree.transform.localScale = new Vector3(scale.x * crownWidth, scale.y, scale.z * crownWidth);
+                break;
+            }
         }
         public void Grass(Vector3 foot)
         {

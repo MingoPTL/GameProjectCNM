@@ -102,8 +102,16 @@ namespace ForestSurvival
             for (int attempt = 0; attempt < treeCount * 12 && TreesPlaced < treeCount; attempt++)
             {
                 float x = Random.Range(-PlayLimit, PlayLimit), z = Random.Range(-PlayLimit, PlayLimit);
+                if (Nature.Available && trees.Count > 0 && Random.value < .5f)
+                {
+                    // Small groves let crowns overlap while retaining walkable gaps between trunks.
+                    Vector2 anchor = trees[Random.Range(0, trees.Count)];
+                    float angle = Random.Range(0, Mathf.PI * 2), distance = Random.Range(3.2f, 8f);
+                    x = anchor.x + Mathf.Cos(angle) * distance;
+                    z = anchor.y + Mathf.Sin(angle) * distance;
+                }
                 Vector2 p = new Vector2(x, z);
-                if (p.magnitude < 12 || IsTrail(x, z) || Slope(x, z) > 31) continue;
+                if (Mathf.Abs(x) > PlayLimit || Mathf.Abs(z) > PlayLimit || p.magnitude < (Nature.Available ? 9 : 12) || IsTrail(x, z) || Slope(x, z) > 31) continue;
                 float density = Mathf.PerlinNoise(x * .025f + 120, z * .025f + 140);
                 if (Random.value > Mathf.Lerp(.45f, 1, density)) continue;
                 bool crowded = false;

@@ -186,6 +186,8 @@ Mật độ mới dùng `Tree Count = 1500` (đã bỏ giới hạn thử nghi�
 
 Cây có 3 mức LOD, gồm hình cắt nền ở xa. Cỏ gộp thành các vùng 20 m với hai mức chi tiết và tắt khi đủ xa; không tạo một GameObject riêng cho từng cụm. Cỏ/dương xỉ không cản di chuyển. Đá và thân cây có collider. Có thể chỉnh Tree Count, Grass Count, Rock Count trên Forest Prototype trước khi Play. Dừng Play rồi Play lại để sinh lại map.
 
+Rừng ưu tiên tán lá đan xen: khoảng 75% cây là linh sam, 42% là tầng cây thấp cao 3,5–8 m, cây lớn cao 14–22 m. Model được tăng bề ngang khoảng 1,4–1,95 lần và trồng thành các cụm; thân cây vẫn cách nhau ít nhất 3 m, chừa đường mòn và vùng xuất phát. Lá che khuất hình ảnh; chưa có cơ chế AI nhận biết việc ẩn trong tán lá. Thay đổi này dùng lại asset hiện có, không tải thêm model.
+
 Đã tạo prefab/vật liệu trong Unity 6000.0.63f1, biên dịch mã và kiểm tra metadata. Người dùng đã xem bản mật độ ban đầu và yêu cầu tăng; bản tăng mật độ chưa đo FPS hay chạy lại kiểm tra đồ họa tự động.
 
 Map mặc định hiện là **320 × 320 m** (trước đây 110 × 110 m), gồm vùng núi ở rìa, hai vùng đồi, thung lũng và hai đường mòn uốn lượn đi qua khu xuất phát. Khu vực xuất phát vẫn bằng phẳng để tập nhặt đồ.
