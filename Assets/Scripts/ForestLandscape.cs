@@ -14,6 +14,7 @@ namespace ForestSurvival
         public float PlayLimit => Size * .5f - 24f;
         public int TreesPlaced { get; private set; }
         public int GrassPlaced { get; private set; }
+        public ForestNature Nature { get; private set; }
         float[,] heights;
         readonly List<Mesh> ownedMeshes = new List<Mesh>();
         readonly List<Vector2> trees = new List<Vector2>();
@@ -60,13 +61,20 @@ namespace ForestSurvival
         public void Generate(float size, int treeCount, int grassCount, Material ground, Material dirt, Material rock, Material bark, Material leaves, Material grass)
         {
             Size = Mathf.Clamp(size, 180, 500);
+            Nature = new ForestNature(transform);
+            if (Nature.Available)
+            {
+                ground = Nature.Ground; rock = Nature.Rock;
+            }
             heights = new float[Resolution + 1, Resolution + 1];
             var vertices = new Vector3[(Resolution + 1) * (Resolution + 1)];
+            var uv = new Vector2[vertices.Length];
             for (int z = 0; z <= Resolution; z++) for (int x = 0; x <= Resolution; x++)
             {
                 float px = (x / (float)Resolution - .5f) * Size, pz = (z / (float)Resolution - .5f) * Size;
                 heights[x, z] = RawHeight(px, pz);
                 vertices[z * (Resolution + 1) + x] = new Vector3(px, heights[x, z], pz);
+                uv[z * (Resolution + 1) + x] = new Vector2(px / 6f, pz / 6f);
             }
             var triangles = new[] { new List<int>(), new List<int>(), new List<int>() };
             for (int z = 0; z < Resolution; z++) for (int x = 0; x < Resolution; x++)
@@ -76,7 +84,7 @@ namespace ForestSurvival
                 int type = Slope(p.x, p.z) > 38 ? 2 : IsTrail(p.x, p.z) || Mathf.PerlinNoise(p.x * .06f + 5, p.z * .06f + 5) > .65f ? 1 : 0;
                 triangles[type].AddRange(new[] { a, c, b, b, c, d });
             }
-            Mesh terrain = new Mesh { name = "Rolling forest terrain", vertices = vertices, subMeshCount = 3 };
+            Mesh terrain = new Mesh { name = "Rolling forest terrain", vertices = vertices, uv = uv, subMeshCount = 3 };
             for (int i = 0; i < 3; i++) terrain.SetTriangles(triangles[i], i);
             terrain.RecalculateNormals(); terrain.RecalculateBounds(); ownedMeshes.Add(terrain);
             GameObject floor = new GameObject("Hills, valley and mountain rim"); floor.transform.SetParent(transform, false);
@@ -103,6 +111,7 @@ namespace ForestSurvival
                 if (crowded) continue;
                 trees.Add(p); TreesPlaced++;
                 Vector3 foot = new Vector3(x, Height(x, z) - .12f, z);
+                if (Nature.Available) { Nature.Tree(foot); continue; }
                 float height = Random.Range(7f, 13f), radius = Random.Range(.35f, .65f);
                 int chunk = Chunk(x, z);
                 trunks[chunk].Frustum(foot, height, radius, radius * .45f, 7);
@@ -121,11 +130,13 @@ namespace ForestSurvival
                 CapsuleCollider collider = trunk.AddComponent<CapsuleCollider>(); collider.radius = radius;
                 collider.height = height; collider.center = Vector3.up * (height * .5f);
             }
-            for (int i = 0; i < 1400; i++)
+            for (int i = 0; i < (Nature.Available ? 2200 : 1400); i++)
             {
                 float x = Random.Range(-PlayLimit, PlayLimit), z = Random.Range(-PlayLimit, PlayLimit);
-                if (new Vector2(x, z).magnitude < 12 || IsTrail(x, z) || Slope(x, z) > 32) continue;
+                if (Nature.Available && Random.value < .3f) { x = Random.Range(-45f, 45f); z = Random.Range(-45f, 45f); }
+                if (new Vector2(x, z).magnitude < 6 || IsTrail(x, z) || Slope(x, z) > 32) continue;
                 Vector3 foot = new Vector3(x, Height(x, z), z);
+                if (Nature.Available) { Nature.Fern(foot); continue; }
                 float h = Random.Range(.65f, 1.6f);
                 crowns[Chunk(x, z)].Frustum(foot, h * .6f, .3f, h * .8f, 6);
                 crowns[Chunk(x, z)].Frustum(foot + Vector3.up * h * .6f, h * .4f, h * .8f, .05f, 6);
@@ -133,8 +144,21 @@ namespace ForestSurvival
             for (int i = 0; i < grassCount; i++)
             {
                 float x = Random.Range(-PlayLimit, PlayLimit), z = Random.Range(-PlayLimit, PlayLimit);
-                if (new Vector2(x, z).magnitude < 8 || IsTrail(x, z) || Slope(x, z) > 32) continue;
+                if (Nature.Available && Random.value < .3f) { x = Random.Range(-45f, 45f); z = Random.Range(-45f, 45f); }
+                if (new Vector2(x, z).magnitude < 5 || IsTrail(x, z) || Slope(x, z) > 32) continue;
                 Vector3 foot = new Vector3(x, Height(x, z), z);
+                if (Nature.Available)
+                {
+                    // A cluster has real tufts, each placed on the slope independently.
+                    for (int tuft = 0; tuft < 3; tuft++)
+                    {
+                        Vector2 offset = Random.insideUnitCircle * .65f;
+                        float tx = x + offset.x, tz = z + offset.y;
+                        if (new Vector2(tx, tz).magnitude < 5 || IsTrail(tx, tz) || Slope(tx, tz) > 32) continue;
+                        Nature.Grass(new Vector3(tx, Height(tx, tz), tz)); GrassPlaced++;
+                    }
+                    continue;
+                }
                 grasses[Chunk(x, z)].Grass(foot, Random.Range(.3f, .85f), Random.Range(0, 360)); GrassPlaced++;
             }
             for (int i = 0; i < Chunks * Chunks; i++)
@@ -142,6 +166,17 @@ namespace ForestSurvival
                 Bake(trunks[i], "Trunks " + i, bark, true);
                 Bake(crowns[i], "Leaves and bushes " + i, leaves, true);
                 Bake(grasses[i], "Grass " + i, grass, false);
+            }
+            if (Nature.Available)
+            {
+                Nature.BakeGrass(ownedMeshes);
+                for (int side = 0; side < 4; side++) for (int i = -2; i <= 2; i++)
+                {
+                    Quaternion rotation = Quaternion.Euler(0, side * 90, 0);
+                    Vector3 p = rotation * new Vector3(i * Size / 6, 0, Size * .5f - 12);
+                    p.y = Height(p.x, p.z) - 8;
+                    Nature.Cliff(p, Random.Range(22f, 32f), side * 90 + Random.Range(-12f, 12f));
+                }
             }
         }
 

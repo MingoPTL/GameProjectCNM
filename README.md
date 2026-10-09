@@ -102,12 +102,22 @@ Mọi thay đổi chỉ tồn tại trong lượt chơi; chưa lưu túi đồ k
 
 ### Map rừng mở rộng
 
+#### Bản thử Poly Haven
+
+Đã thay cây, đá, cỏ và bụi bằng bộ mẫu Poly Haven: 4 mẫu cây, 3 mẫu đá rêu, 2 cụm cỏ, dương xỉ, vách núi và texture nền rừng 1K. Nguồn và giấy phép: [ASSET_CREDITS.md](ASSET_CREDITS.md). Asset đã có sẵn trong repo; chỉ cần pull và mở Unity, không phải tải thêm.
+
+Mật độ mới dùng `Tree Count = 1500` (đã bỏ giới hạn thử nghiệm 650), `Grass Count = 24000` vị trí gieo, mỗi vị trí tối đa 3 cụm nhỏ; 2.200 vị trí gieo dương xỉ và mục tiêu `Rock Count = 300`. Vị trí dốc, đường mòn hoặc quá chật bị bỏ qua nên số lượng thực tế có thể thấp hơn. Tăng mật độ cỏ, dương xỉ và đá quanh khu xuất phát, vẫn chừa khoảng trống nhặt đồ và đường mòn.
+
+Cây có 3 mức LOD, gồm hình cắt nền ở xa. Cỏ gộp thành các vùng 20 m với hai mức chi tiết và tắt khi đủ xa; không tạo một GameObject riêng cho từng cụm. Cỏ/dương xỉ không cản di chuyển. Đá và thân cây có collider. Có thể chỉnh Tree Count, Grass Count, Rock Count trên Forest Prototype trước khi Play. Dừng Play rồi Play lại để sinh lại map.
+
+Đã tạo prefab/vật liệu trong Unity 6000.0.63f1, biên dịch mã và kiểm tra metadata. Người dùng đã xem bản mật độ ban đầu và yêu cầu tăng; bản tăng mật độ chưa đo FPS hay chạy lại kiểm tra đồ họa tự động.
+
 Map mặc định hiện là **320 × 320 m** (trước đây 110 × 110 m), gồm vùng núi ở rìa, hai vùng đồi, thung lũng và hai đường mòn uốn lượn đi qua khu xuất phát. Khu vực xuất phát vẫn bằng phẳng để tập nhặt đồ.
 
-- 1.500 cây với hai kiểu tán, bụi thấp và khoảng 24.000 vị trí gieo cỏ (loại bỏ vị trí trên đường mòn, dốc cao và khu xuất phát).
+- 1.500 cây phối từ bốn mẫu, dương xỉ và 24.000 vị trí gieo cụm cỏ (loại bỏ vị trí trên đường mòn, dốc cao và khu nhặt đồ).
 - Cây lớn, đá và đồi chặn tầm nhìn/đường đạn; cỏ và bụi nhỏ chỉ che hình ảnh, không chặn di chuyển hoặc đạn. AI sniper chưa được triển khai, nên chưa có cơ chế AI mất dấu trong bụi.
 - Đồ nhặt và quái lấy độ cao từ đúng tam giác của mặt đất; đồ tiếp tế rải khắp vùng chơi, tối đa 110 món ngoài năm món khởi đầu.
-- Hình cây/cỏ được gộp theo 64 ô để giảm số renderer; cỏ không đổ bóng. Chưa đo FPS trên máy người chơi.
+- Cây dùng LOD và hình cắt nền ở xa; cỏ gộp theo vùng 20 m, không đổ bóng. Chưa đo FPS trên máy người chơi.
 - Trên đối tượng **Forest Prototype**, chỉnh `Map Size`, `Tree Count`, `Grass Count` trước khi Play. Nếu máy chậm, thử `Tree Count = 900`, `Grass Count = 12000`.
 
 Chỉ cần dừng Play, chờ Unity biên dịch rồi Play lại để sinh map mới. Không cần tạo lại scene.

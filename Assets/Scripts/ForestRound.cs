@@ -12,6 +12,8 @@ namespace ForestSurvival
         [Range(180, 500)] public float mapSize = 320;
         [Range(300, 2500)] public int treeCount = 1500;
         [Range(2000, 40000)] public int grassCount = 24000;
+        [Range(50, 600)] public int rockCount = 300;
+        public int RocksPlaced { get; private set; }
         public ForestLandscape Landscape { get; private set; }
         public Survivor player;
         public bool finished;
@@ -66,13 +68,28 @@ namespace ForestSurvival
             Landscape.Generate(mapSize, treeCount, grassCount, Mat(new Color(.25f, .32f, .16f)),
                 Mat(new Color(.3f, .24f, .15f)), stone, bark, foliage, Mat(new Color(.32f, .43f, .17f)));
             Physics.SyncTransforms();
-            for (int i = 0; i < 130; i++)
+            var rockPositions = new List<Vector3>();
+            for (int i = 0; i < rockCount * 16 && RocksPlaced < rockCount; i++)
             {
                 float x = Random.Range(-Landscape.PlayLimit, Landscape.PlayLimit), z = Random.Range(-Landscape.PlayLimit, Landscape.PlayLimit);
-                if (new Vector2(x, z).magnitude < 15 || ForestLandscape.IsTrail(x, z) || Landscape.Slope(x, z) > 30) continue;
-                float size = Random.Range(2f, 5f);
+                if (Random.value < .25f) { x = Random.Range(-50f, 50f); z = Random.Range(-50f, 50f); }
+                if (new Vector2(x, z).magnitude < 10 || ForestLandscape.IsTrail(x, z) || Landscape.Slope(x, z) > 30) continue;
+                float size = Random.Range(1f, 4.5f);
                 Vector3 p = new Vector3(x, Landscape.Height(x, z) + size * .22f, z);
+                bool crowded = false;
+                foreach (Vector3 existing in rockPositions)
+                    if (new Vector2(existing.x - x, existing.y - z).magnitude < (existing.z + size) * 1.2f) { crowded = true; break; }
+                if (crowded) continue;
+                // Keep the entire rock clear of the path, not only its origin.
+                if (ForestLandscape.IsTrail(x + size, z) || ForestLandscape.IsTrail(x - size, z) ||
+                    ForestLandscape.IsTrail(x, z + size) || ForestLandscape.IsTrail(x, z - size)) continue;
                 if (Physics.CheckSphere(p + Vector3.up * 2, size * .6f, ~(1 << 2))) continue;
+                rockPositions.Add(new Vector3(x, z, size)); RocksPlaced++;
+                if (Landscape.Nature.Available)
+                {
+                    Landscape.Nature.RockAt(new Vector3(x, Landscape.Height(x, z) - .15f, z), size * .65f);
+                    continue;
+                }
                 GameObject rock = Shape("Rock cover", PrimitiveType.Sphere, p, new Vector3(size * 1.2f, size, size * .85f), stone);
                 rock.transform.rotation = Quaternion.Euler(Random.Range(-12, 12), Random.Range(0, 360), Random.Range(-12, 12));
             }
