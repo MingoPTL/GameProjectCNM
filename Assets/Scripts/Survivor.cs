@@ -17,7 +17,7 @@ namespace ForestSurvival
         public float ReloadProgress => Reloading ? 1 - reloadRemaining / 1.4f : 0;
         public bool InventoryOpen { get; private set; }
         public bool CanAct => health > 0 && !ForestRound.Active.finished;
-        public bool IsAiming => CanAct && !InventoryOpen && Cursor.lockState == CursorLockMode.Locked
+        public bool IsAiming => CanAct && ForestRound.Active.IsPlaying && !InventoryOpen && Cursor.lockState == CursorLockMode.Locked
             && hasGun && !Reloading && Input.GetMouseButton(1);
         public bool hasGun, hasLight;
         public float battery = 100f;
@@ -39,26 +39,18 @@ namespace ForestSurvival
         {
             motor = GetComponent<CharacterController>();
             sounds = gameObject.AddComponent<PlayerAudio>();
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
+            SetMenuPaused(!ForestRound.Active.IsPlaying);
         }
 
         void Update()
         {
             if (!CanAct) { InventoryOpen = false; sounds.StopAll(); aimBlend = 0; view.fieldOfView = 70; return; }
+            if (!ForestRound.Active.IsPlaying) return;
             if (Input.GetKeyDown(KeyCode.Tab)) { SetInventory(!InventoryOpen); return; }
-            if (Input.GetKeyDown(KeyCode.Escape))
-            {
-                if (InventoryOpen) { SetInventory(false); return; }
-                Cursor.lockState = Cursor.lockState == CursorLockMode.Locked ? CursorLockMode.None : CursorLockMode.Locked;
-                Cursor.visible = Cursor.lockState != CursorLockMode.Locked;
-                blockFireUntilRelease = true;
-                sounds.SetPaused(Cursor.lockState != CursorLockMode.Locked);
-            }
             sounds.SetPaused(InventoryOpen || Cursor.lockState != CursorLockMode.Locked);
             if (InventoryOpen || Cursor.lockState != CursorLockMode.Locked) return;
             if (!Input.GetMouseButton(0)) blockFireUntilRelease = false;
-            float sensitivity = IsAiming ? 1.05f : 2f;
+            float sensitivity = (IsAiming ? 1.05f : 2f) * GamePreferences.Sensitivity;
             yaw += Input.GetAxis("Mouse X") * sensitivity;
             pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * sensitivity, -65f, 75f);
             transform.rotation = Quaternion.Euler(0, yaw, 0);
@@ -100,7 +92,7 @@ namespace ForestSurvival
 
         void LateUpdate()
         {
-            if (!CanAct || InventoryOpen || Cursor.lockState != CursorLockMode.Locked) return;
+            if (!CanAct || !ForestRound.Active.IsPlaying || InventoryOpen || Cursor.lockState != CursorLockMode.Locked) return;
             Quaternion rotation = Quaternion.Euler(pitch, yaw, 0);
             Vector3 eye = transform.position + Vector3.up * 1.65f;
             aimBlend = Mathf.MoveTowards(aimBlend, IsAiming ? 1 : 0, Time.deltaTime * 7);
@@ -146,8 +138,18 @@ namespace ForestSurvival
         }
 
         public void Damage(float amount) { health = Mathf.Max(0, health - amount); }
+        public void SetMenuPaused(bool paused)
+        {
+            InventoryOpen = false; blockFireUntilRelease = true;
+            prompt = ""; selectedLoot = null;
+            Cursor.lockState = paused ? CursorLockMode.None : CursorLockMode.Locked;
+            Cursor.visible = paused;
+            if (sounds != null) sounds.SetPaused(paused);
+            aimBlend = 0; view.fieldOfView = 70;
+        }
         public void SetInventory(bool open)
         {
+            if (!ForestRound.Active.IsPlaying) return;
             InventoryOpen = open && CanAct; blockFireUntilRelease = true;
             prompt = ""; selectedLoot = null;
             Cursor.lockState = InventoryOpen ? CursorLockMode.None : CursorLockMode.Locked;

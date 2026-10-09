@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace ForestSurvival
 {
@@ -16,6 +15,8 @@ namespace ForestSurvival
         public ForestLandscape Landscape { get; private set; }
         public Survivor player;
         public bool finished;
+        public GameMenu Menu { get; private set; }
+        public bool IsPlaying => Menu != null && Menu.IsPlaying;
         Light sun;
         float elapsed, spawnAt;
         readonly List<Material> materials = new List<Material>();
@@ -33,6 +34,8 @@ namespace ForestSurvival
             Random.InitState(1206);
             BuildWorld();
             Random.state = previous;
+            UpdateLighting();
+            Menu = gameObject.AddComponent<GameMenu>();
         }
 
         Material Mat(Color color)
@@ -139,26 +142,26 @@ namespace ForestSurvival
 
         void Update()
         {
-            if (finished || player.health <= 0)
-            {
-                Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
-                if (Input.GetKeyDown(KeyCode.Return)) SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-                return;
-            }
+            if (!IsPlaying || finished || player.health <= 0) return;
             if (player.InventoryOpen || Cursor.lockState != CursorLockMode.Locked) return;
             elapsed += Time.deltaTime;
-            float blend = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(daySeconds - 12, daySeconds + 4, elapsed));
-            sun.intensity = Mathf.Lerp(1.1f, .07f, blend);
-            RenderSettings.ambientLight = Color.Lerp(new Color(.55f, .6f, .65f), new Color(.045f, .06f, .1f), blend);
-            RenderSettings.fogColor = Color.Lerp(new Color(.5f, .65f, .65f), new Color(.015f, .025f, .045f), blend);
-            RenderSettings.fogDensity = Mathf.Lerp(.0035f, .028f, blend);
-            player.view.backgroundColor = RenderSettings.fogColor;
+            UpdateLighting();
             if (Night && elapsed >= spawnAt)
             {
                 spawnAt = elapsed + 9f;
                 if (FindObjectsByType<ForestEnemy>(FindObjectsSortMode.None).Length < 12) SpawnEnemy();
             }
             if (elapsed >= daySeconds + nightSeconds) finished = true;
+        }
+
+        void UpdateLighting()
+        {
+            float blend = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(daySeconds - 12, daySeconds + 4, elapsed));
+            sun.intensity = Mathf.Lerp(1.1f, .07f, blend);
+            RenderSettings.ambientLight = Color.Lerp(new Color(.55f, .6f, .65f), new Color(.045f, .06f, .1f), blend);
+            RenderSettings.fogColor = Color.Lerp(new Color(.5f, .65f, .65f), new Color(.015f, .025f, .045f), blend);
+            RenderSettings.fogDensity = Mathf.Lerp(.0035f, .028f, blend);
+            player.view.backgroundColor = RenderSettings.fogColor;
         }
 
         void SpawnEnemy()

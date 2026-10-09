@@ -12,7 +12,7 @@ namespace ForestSurvival
         void Start() { motor = GetComponent<CharacterController>(); player = ForestRound.Active.player; }
         void Update()
         {
-            if (ForestRound.Active.finished || player.health <= 0 || player.InventoryOpen || Cursor.lockState != CursorLockMode.Locked) return;
+            if (!ForestRound.Active.IsPlaying || ForestRound.Active.finished || player.health <= 0 || player.InventoryOpen || Cursor.lockState != CursorLockMode.Locked) return;
             Vector3 delta = player.transform.position - transform.position;
             delta.y = 0;
             Vector3 direction = delta.normalized;

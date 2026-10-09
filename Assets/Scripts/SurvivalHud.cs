@@ -64,6 +64,7 @@ namespace ForestSurvival
         void OnGUI()
         {
             if (player == null || ForestRound.Active == null) return;
+            if (!ForestRound.Active.IsPlaying) { dragging = -1; return; }
             Styles();
             scale = Mathf.Max(.1f, Mathf.Min(Screen.width / 1280f, Screen.height / 720f));
             width = Screen.width / scale; height = Screen.height / scale;
@@ -76,7 +77,6 @@ namespace ForestSurvival
                 {
                     dragging = -1;
                     if (player.CanAct && Cursor.lockState == CursorLockMode.Locked) DrawWorldLabels();
-                    else DrawPause();
                 }
                 if (Time.unscaledTime < player.notificationUntil)
                 {
@@ -198,13 +198,6 @@ namespace ForestSurvival
             Label(new Rect(x + 24, y + 438, 550, 28), "TRANG BI:  " + (player.hasGun ? "Sung luc" : "Chua co sung") + "   /   " + (player.hasLight ? "Den pin" : "Chua co den pin"), small, green);
             Label(new Rect(x + 24, y + 470, 550, 50), "Sung va den pin nam o o trang bi rieng.\nH: hoi mau  |  B: thay pin  |  Do bo xuong dat co the nhat lai.", small, muted);
             if (GUI.Button(new Rect(detailX, y + 450, 302, 40), "GOP CHONG VA SAP XEP", button)) { player.Inventory.Sort(); selected = -1; dragging = -1; }
-        }
-        void DrawPause()
-        {
-            bool over = !player.CanAct;
-            Rect rect = new Rect(width / 2 - 220, height / 2 - 75, 440, 150); Fill(rect, panel);
-            Label(new Rect(rect.x + 24, rect.y + 20, 390, 40), over ? ForestRound.Active.finished ? "DA SONG QUA DEM!" : "BAN DA BI HA GUC" : "TAM DUNG", title);
-            Label(new Rect(rect.x + 24, rect.y + 77, 390, 50), over ? "Enter: Choi lai" : "Esc: Tiep tuc  |  Tab: Mo tui do", text, muted);
         }
     }
 }

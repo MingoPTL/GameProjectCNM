@@ -16,7 +16,7 @@ Repo: https://github.com/MingoPTL/GameProjectCNM
    ```
 
 3. Trong Unity Hub chọn **Add project from disk**, chọn thư mục `GameProjectCNM` vừa clone. Chờ Unity import và tải package; lần đầu cần kết nối mạng.
-4. Mở `Assets/Scenes/ForestPrototype.unity`, nhấn Play. Nếu chưa có scene, dùng menu **Forest Survival → Create Round 1 Scene**.
+4. Mở `Assets/Scenes/ForestPrototype.unity`, nhấn Play rồi chọn **CHOI MOI** trên menu chính. Nếu chưa có scene, dùng menu **Forest Survival → Create Round 1 Scene**.
 
 Trước khi bắt đầu sửa, lưu công việc và đóng Unity rồi chạy `git pull --ff-only`. Mỗi người tạo nhánh riêng cho phần mình làm:
 
@@ -43,11 +43,22 @@ Luôn commit file `.meta` đi cùng tài nguyên và các thư mục `Assets`, `
 2. Trong Unity Hub, chọn **Add / Add project from disk**, trỏ đến thư mục chứa README này (`ForestSurvival`). Không chọn thư mục `Assets`.
 3. Mở project, chờ Unity tạo các thiết lập còn thiếu và nhập tài nguyên.
 4. Chọn menu **Forest Survival → Create Round 1 Scene**. Công cụ tạo và lưu `Assets/Scenes/ForestPrototype.unity`, đưa scene vào danh sách build. Nếu scene đã có, công cụ mở lại scene.
-5. Nhấn **Play**, bấm vào cửa sổ Game nếu cần nhận input. Map được sinh khi Play; scene ở chế độ chỉnh sửa chỉ có đối tượng điều khiển.
+5. Nhấn **Play** để hiện menu chính, chọn **CHOI MOI** để bắt đầu lượt. Map được sinh khi Play và làm nền menu; thời gian lượt chơi chỉ bắt đầu sau khi chọn Chơi mới. Scene ở chế độ chỉnh sửa chỉ có đối tượng điều khiển.
 
 Project dùng renderer Built-in và Input Manager để giữ ít phụ thuộc. Nếu Unity báo lỗi về Active Input Handling, vào **Edit → Project Settings → Player → Other Settings → Active Input Handling**, chọn **Input Manager (Old)** hoặc **Both**, rồi khởi động lại Editor khi được yêu cầu. Không chuyển project sang URP trước khi đổi shader/material tương ứng.
 
 ## Chơi thử Round 1
+
+### Menu và cài đặt
+
+- Menu chính có **CHOI MOI / CAI DAT / THOAT**, nền là khu rừng của lượt chơi. Nút Thoát đóng bản game đã build; trong Editor, nút này dừng Play Mode.
+- **CAI DAT** chỉnh âm lượng tổng (0–100%) và độ nhạy chuột (0,25–3 lần); áp dụng ngay. **MAC DINH** trả về âm lượng 100% và độ nhạy 1 lần. **LUU & QUAY LAI** hoặc Esc lưu cài đặt trên máy bằng PlayerPrefs, giữ lại sau khi mở game lại và không đưa vào Git.
+- Esc trong game mở **TIEP TUC / CAI DAT / VE MENU CHINH**. Mở cài đặt từ màn hình tạm dừng rồi quay lại sẽ vẫn tạm dừng. Chuyển sang cửa sổ khác cũng tạm dừng game.
+- Về menu giữa lượt cần xác nhận; lượt hiện tại bị bỏ và chưa có lưu tiến độ. Hủy xác nhận sẽ giữ nguyên lượt chơi.
+- Khi thắng/thua có **CHOI LAI / CAI DAT / VE MENU CHINH**. Enter chơi lại trực tiếp với nhân vật và lượt mới.
+- Trong menu, đồng hồ round, quái, nhân vật và thao tác nạp đạn dừng lại. Tab chỉ mở túi đồ khi đang chơi; Esc trong túi đóng túi trước.
+
+### Điều khiển
 
 - WASD: di chuyển; Shift: chạy; Space: nhảy; chuột: xoay nhìn.
 - V: chuyển thứ ba/thứ nhất.
@@ -103,9 +114,13 @@ Chỉ cần dừng Play, chờ Unity biên dịch rồi Play lại để sinh ma
 
 Đã viết: map rừng sinh theo seed cố định, ranh giới núi, cây/đá, điều khiển nhân vật, camera tránh vật cản, nhặt và sử dụng đồ, súng raycast, đèn pin, chuyển ngày/đêm, quái đuổi/đánh, HUD, thắng/thua/chơi lại.
 
-Chưa thực hiện: round 2 sniper, round 3, câu đố, model/animation hoàn chỉnh, âm thanh môi trường/quái, lưu tiến độ, menu chính và build Windows. HUD tạm dùng tiếng Việt không dấu để tránh phụ thuộc font. Quái dùng né vật cản cục bộ, chưa có tìm đường NavMesh và có thể mắc ở bố cục phức tạp. Camera và vũ khí hiện phục vụ thử gameplay, chưa có model súng hay animation ngắm bắn.
+Chưa thực hiện: round 2 sniper, round 3, câu đố, model/animation hoàn chỉnh, âm thanh môi trường/quái, lưu tiến độ lượt chơi và build Windows. HUD tạm dùng tiếng Việt không dấu để tránh phụ thuộc font. Quái dùng né vật cản cục bộ, chưa có tìm đường NavMesh và có thể mắc ở bố cục phức tạp. Camera và vũ khí hiện phục vụ thử gameplay, chưa có model súng hay animation ngắm bắn.
 
 ## Tình trạng kiểm tra
+
+Menu: biên dịch thành công cho cả nhánh Editor và Player bằng compiler/thư viện Unity 6000.0.63f1. Bài smoke test Play Mode trên bản sao project đạt 16 kiểm tra: menu đầu giữ thời gian/máu, lưu và nạp cài đặt, áp dụng âm lượng, bắt đầu/tạm dừng, quay lại từ cài đặt, hủy về menu, màn hình thua, về menu mới và chơi lại đặt lại nhân vật. Kiểm tra project: 0 lỗi, 0 cảnh báo. Bài smoke test chạy không đồ họa; vẫn cần kiểm tra bố cục, thao tác chuột và nghe âm thanh trong Game view.
+
+Kiểm tra menu bằng tay: nhấn Play → Chơi mới → nhặt súng/đạn và bắt đầu nạp → Esc → đổi cài đặt → quay lại → Tiếp tục; xác nhận đồng hồ/nạp đạn chỉ chạy tiếp khi chơi. Thử Tab rồi Esc, Alt-Tab, hủy/xác nhận Về menu, chơi lại khi thắng/thua và nút Thoát. Mở Play Mode lần sau để kiểm tra cài đặt được giữ lại.
 
 Đã tìm thấy Unity Editor 6000.0.63f1 trong thư mục cài riêng. Bản map mở rộng đã biên dịch C# thành công bằng compiler và thư viện của Editor đó. Bài smoke test chạy trên bản sao project bị chặn ở bước Unity Licensing (không kết nối được Licensing Client), vì vậy chưa xác nhận chạy thử map mới hoặc kiểm tra hình ảnh/FPS trong Play Mode. Người dùng đã xác nhận nhặt đồ hoạt động ở phiên bản trước khi mở rộng map.
 
