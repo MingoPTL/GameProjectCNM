@@ -6,6 +6,16 @@ Prototype mã nguồn Unity cho game sinh tồn 3D, góc nhìn thứ ba và chuy
 
 Model Poly Haven, texture, âm thanh, prefab và file `.meta` đã nằm trong repo. **Không cần tải asset riêng, cài Blender hay chạy công cụ tạo prefab.** Bản thử hiện có menu chính, cài đặt âm lượng/chuột, rừng Poly Haven và Round 1. Chưa lưu tiến độ lượt chơi.
 
+## Cập nhật gameplay mới nhất
+
+- **Nhà tại spawn:** nhà nhỏ có giường, tủ kính khóa và mảnh chìa của Round 1. Nhà được tạo tự động khi Play, không cần chỉnh scene hoặc tải thêm model.
+- **Hai cách thắng Round 1:** tìm chìa dưới giường → mở tủ kính → lấy mảnh chìa để thắng ngay; hoặc sinh tồn hết đêm tới sáng. Xem [hướng dẫn căn nhà](#căn-nhà-và-mảnh-chìa-khóa) để thử từng bước.
+- **Minimap:** góc trên bên phải hiển thị hướng và đồ tiếp tế trong 50 m. Đã bỏ bản đồ lớn và phím M. Chìa nhiệm vụ không hiện trên minimap, cần tìm trong nhà.
+- **Đèn pin có sẵn:** bắt đầu với 100% năng lượng, nhấn F để bật; chỉ cần tìm pin dự phòng và nhấn B để nạp.
+- **Chơi lại:** đặt lại chìa dưới giường, khóa tủ và mảnh chìa. Hiện chưa tự chuyển sang Round 2, chưa lưu tiến độ lượt chơi.
+
+**Cho thành viên đã clone:** dừng Play, lưu công việc và cập nhật `main` theo mục bên dưới, rồi mở lại scene `Assets/Scenes/ForestPrototype.unity` và Play. Không cần Add project lại trong Unity Hub. Bản này đã kiểm tra biên dịch và logic câu đố; hình ảnh và tương tác căn nhà vẫn cần chơi thử trong Unity.
+
 ## Mục lục
 
 - [Mở project lần đầu](#mở-project-lần-đầu)
@@ -14,6 +24,7 @@ Model Poly Haven, texture, âm thanh, prefab và file `.meta` đã nằm trong r
 - [Thư mục quan trọng](#thư-mục-quan-trọng)
 - [Lỗi thường gặp](#lỗi-thường-gặp)
 - [Chơi thử Round 1](#chơi-thử-round-1)
+- [Căn nhà và mảnh chìa khóa](#căn-nhà-và-mảnh-chìa-khóa)
 - [Đã viết / chưa thực hiện](#đã-viết--chưa-thực-hiện)
 - [Tình trạng kiểm tra](#tình-trạng-kiểm-tra)
 
