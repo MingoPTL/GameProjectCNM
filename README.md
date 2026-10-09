@@ -1,1 +1,129 @@
-# GameProjectCNM
+# Forest Survival — bản khởi đầu
+
+Prototype mã nguồn Unity cho game sinh tồn 3D, góc nhìn thứ ba và chuyển sang thứ nhất. Tên Forest Survival là tên tạm. Chưa phải game hoàn chỉnh hoặc bản build chơi ngay.
+
+## Mở project
+
+### Làm việc chung qua GitHub
+
+Repo: https://github.com/MingoPTL/GameProjectCNM
+
+1. Cài Git và Unity Editor **6000.0.63f1** qua Unity Hub để cả nhóm dùng cùng phiên bản.
+2. Clone project:
+
+   ```sh
+   git clone https://github.com/MingoPTL/GameProjectCNM.git
+   ```
+
+3. Trong Unity Hub chọn **Add project from disk**, chọn thư mục `GameProjectCNM` vừa clone. Chờ Unity import và tải package; lần đầu cần kết nối mạng.
+4. Mở `Assets/Scenes/ForestPrototype.unity`, nhấn Play. Nếu chưa có scene, dùng menu **Forest Survival → Create Round 1 Scene**.
+
+Trước khi bắt đầu sửa, lưu công việc và đóng Unity rồi chạy `git pull --ff-only`. Mỗi người tạo nhánh riêng cho phần mình làm:
+
+```sh
+git switch main
+git pull --ff-only
+git switch -c ten-ban/ten-tinh-nang
+```
+
+Sau khi sửa, lưu scene/project, thoát Play Mode rồi kiểm tra và gửi thay đổi:
+
+```sh
+git status
+git add Assets Packages ProjectSettings
+git commit -m "Mo ta thay doi"
+git push -u origin HEAD
+```
+
+Nếu sửa tài liệu hoặc cấu hình Git, thêm các file đó vào commit bằng `git add <ten-file>`. Trên GitHub tạo Pull Request vào `main`; sau khi merge, cả nhóm pull `main` để nhận bản mới. Cần tài khoản GitHub được chủ repo mời vào **Settings → Collaborators** và chấp nhận lời mời để push. Clone/pull repo riêng tư cũng cần được cấp quyền. Khi Git yêu cầu xác thực, đăng nhập qua trình duyệt/Git Credential Manager.
+
+Luôn commit file `.meta` đi cùng tài nguyên và các thư mục `Assets`, `Packages`, `ProjectSettings`. Project đã bật **Visible Meta Files** và **Force Text**. Cache `Library`, log và cấu hình riêng của máy được bỏ qua, Unity tự tạo lại khi mở. Tránh hai người sửa cùng scene/prefab đồng thời; chia scene/prefab theo công việc và thống nhất trước khi sửa chung. Nếu Git báo conflict, giải quyết và kiểm tra trong Unity trước khi commit; không dùng force push để ghi đè công việc của người khác.
+
+1. Cài Unity Editor qua Unity Hub. Project ghi phiên bản `6000.0.63f1` (Unity 6); nếu dùng bản Unity 6 khác, Hub có thể yêu cầu chuyển phiên bản. Chọn hỗ trợ Windows Build nếu muốn xuất game Windows.
+2. Trong Unity Hub, chọn **Add / Add project from disk**, trỏ đến thư mục chứa README này (`ForestSurvival`). Không chọn thư mục `Assets`.
+3. Mở project, chờ Unity tạo các thiết lập còn thiếu và nhập tài nguyên.
+4. Chọn menu **Forest Survival → Create Round 1 Scene**. Công cụ tạo và lưu `Assets/Scenes/ForestPrototype.unity`, đưa scene vào danh sách build. Nếu scene đã có, công cụ mở lại scene.
+5. Nhấn **Play**, bấm vào cửa sổ Game nếu cần nhận input. Map được sinh khi Play; scene ở chế độ chỉnh sửa chỉ có đối tượng điều khiển.
+
+Project dùng renderer Built-in và Input Manager để giữ ít phụ thuộc. Nếu Unity báo lỗi về Active Input Handling, vào **Edit → Project Settings → Player → Other Settings → Active Input Handling**, chọn **Input Manager (Old)** hoặc **Both**, rồi khởi động lại Editor khi được yêu cầu. Không chuyển project sang URP trước khi đổi shader/material tương ứng.
+
+## Chơi thử Round 1
+
+- WASD: di chuyển; Shift: chạy; Space: nhảy; chuột: xoay nhìn.
+- V: chuyển thứ ba/thứ nhất.
+- E: nhìn vào đồ và nhặt khi đứng gần.
+- Chuột trái: bắn; R: nạp đạn, mất 1,4 giây. Nhặt súng xong cần nạp đạn.
+- Giữ chuột phải: ngắm khi có súng (cả góc thứ nhất và thứ ba). FOV thu từ 70 xuống 48/50, camera góc thứ ba tiến gần vai, độ nhạy chuột giảm và tốc độ đi còn 2,4 m/s. Thả chuột phải trở lại bình thường; đang nạp đạn không ngắm được. Đây là ngắm bằng camera/tâm ngắm, chưa có animation tay hay thước ngắm trên model súng.
+- F: bật/tắt đèn khi đã nhặt; H: dùng một thức ăn để hồi 35 HP.
+- B: dùng một pin dự phòng để nạp 50% năng lượng đèn; pin nhặt vào túi, không tự dùng ngay.
+- Tab: mở/đóng túi đồ; Esc đóng túi nếu đang mở. Khi mở túi, quái, thời gian round và quá trình nạp đạn tạm dừng.
+- Esc: tạm dừng/tiếp tục; Enter: chơi lại sau khi thắng/thua.
+
+Năm vật phẩm trước mặt vị trí xuất phát có hình riêng: súng lục, hộp đạn với các viên đạn phía trên, túi thức ăn xanh có dấu cộng, đèn pin và pin hình trụ. Trong phạm vi 10 m, vật phẩm không bị che sẽ hiện tên và khoảng cách. Đến gần dưới 2,8 m và hướng camera về vật phẩm: món gần nhất hiện `[E] NHAT`. Không cần đặt chính xác tâm ngắm vào vật thể nhỏ. Nhấn E sẽ hiện thông báo `DA NHAT`, vật phẩm biến mất và tài nguyên tương ứng tăng. Các đồ tiếp tế khác nằm trong rừng.
+
+Ban ngày dài 180 giây, ban đêm 120 giây. Quái xuất hiện mỗi 9 giây vào ban đêm, tối đa 12 con đang sống. Ba phát trúng hạ một con. Sống hết đêm để thắng prototype. Có thể chỉnh `Day Seconds` và `Night Seconds` trên đối tượng **Forest Prototype** trước khi Play; đặt 15 và 30 để kiểm tra nhanh.
+
+## Đã viết / chưa thực hiện
+
+### Âm thanh thao tác
+
+Đã tích hợp clip tải từ mạng: bật/tắt đèn (Kenney), nạp đạn (SpringySpringo), bắn súng (kurt). Nguồn và giấy phép CC0 được ghi trong [AUDIO_CREDITS.md](AUDIO_CREDITS.md). File game nằm ở `Assets/Resources/Audio`, tự nạp khi Play; không cần kéo thả clip vào scene.
+
+Tiếng súng được tách thành một phát riêng dài 0,39 giây. Tiếng nạp đạn chỉnh tốc độ phát cho khớp 1,4 giây. Âm thanh thao tác tạm dừng cùng túi đồ/Esc, tiếp tục khi trở lại và dừng khi kết thúc lượt chơi. Chỉnh `Effects Volume` ở component **Player Audio** trên Survivor lúc Play để thử âm lượng (thay đổi trong Play chưa được lưu).
+
+Đã biên dịch code âm thanh/ngắm với compiler Unity và kiểm tra định dạng, thời lượng, mức đỉnh của file WAV cùng header OGG. Chưa nghe/kiểm tra đồng bộ trực tiếp trong Play Mode. Nếu không nghe tiếng, kiểm tra nút **Mute Audio** của Game view và âm lượng hệ thống. Âm thanh môi trường/quái chưa được triển khai.
+
+### HUD và túi đồ
+
+HUD mới: thanh máu và HP, số vật phẩm hồi máu, năng lượng đèn/số pin dự phòng, đạn đang nạp trong súng / đạn dự trữ, thanh tiến trình nạp đạn. Thời gian round ở góc trên. HUD tự co theo kích thước cửa sổ Game.
+
+Túi có 12 ô. Đạn gộp tối đa 48 viên/ô, thức ăn và pin tối đa 5 món/ô. Súng và đèn là trang bị cố định riêng, chưa có đổi hoặc bỏ trang bị trong bản này.
+
+- Chọn ô để xem mô tả; dùng thức ăn hoặc pin bằng nút **DUNG 1**.
+- Kéo từ ô này sang ô khác để đổi vị trí; cùng loại thì gộp đến giới hạn chồng.
+- **TACH DOI CHONG**: chuyển nửa số lượng sang một ô trống.
+- **GOP CHONG VA SAP XEP**: gom đồ theo loại, thu gọn ô trống.
+- **BO 1 / BO CA CHONG**: đặt đồ xuống khoảng đất hợp lệ trước mặt, có thể nhặt lại đúng số lượng. Nếu không tìm thấy chỗ đặt, món đồ vẫn ở trong túi.
+- **NAP DAN** trong túi sẽ đóng túi để quá trình nạp tiếp tục. Khi đang nạp, không bỏ đạn dự trữ; có thể chờ nạp xong.
+- Túi đầy sẽ từ chối cả lượt nhặt và giữ nguyên món đồ ngoài map. Máu/pin đầy thì không tiêu hao vật phẩm hồi phục.
+
+Mọi thay đổi chỉ tồn tại trong lượt chơi; chưa lưu túi đồ khi thoát game hoặc chơi lại.
+
+### Map rừng mở rộng
+
+Map mặc định hiện là **320 × 320 m** (trước đây 110 × 110 m), gồm vùng núi ở rìa, hai vùng đồi, thung lũng và hai đường mòn uốn lượn đi qua khu xuất phát. Khu vực xuất phát vẫn bằng phẳng để tập nhặt đồ.
+
+- 1.500 cây với hai kiểu tán, bụi thấp và khoảng 24.000 vị trí gieo cỏ (loại bỏ vị trí trên đường mòn, dốc cao và khu xuất phát).
+- Cây lớn, đá và đồi chặn tầm nhìn/đường đạn; cỏ và bụi nhỏ chỉ che hình ảnh, không chặn di chuyển hoặc đạn. AI sniper chưa được triển khai, nên chưa có cơ chế AI mất dấu trong bụi.
+- Đồ nhặt và quái lấy độ cao từ đúng tam giác của mặt đất; đồ tiếp tế rải khắp vùng chơi, tối đa 110 món ngoài năm món khởi đầu.
+- Hình cây/cỏ được gộp theo 64 ô để giảm số renderer; cỏ không đổ bóng. Chưa đo FPS trên máy người chơi.
+- Trên đối tượng **Forest Prototype**, chỉnh `Map Size`, `Tree Count`, `Grass Count` trước khi Play. Nếu máy chậm, thử `Tree Count = 900`, `Grass Count = 12000`.
+
+Chỉ cần dừng Play, chờ Unity biên dịch rồi Play lại để sinh map mới. Không cần tạo lại scene.
+
+Đã viết: map rừng sinh theo seed cố định, ranh giới núi, cây/đá, điều khiển nhân vật, camera tránh vật cản, nhặt và sử dụng đồ, súng raycast, đèn pin, chuyển ngày/đêm, quái đuổi/đánh, HUD, thắng/thua/chơi lại.
+
+Chưa thực hiện: round 2 sniper, round 3, câu đố, model/animation hoàn chỉnh, âm thanh môi trường/quái, lưu tiến độ, menu chính và build Windows. HUD tạm dùng tiếng Việt không dấu để tránh phụ thuộc font. Quái dùng né vật cản cục bộ, chưa có tìm đường NavMesh và có thể mắc ở bố cục phức tạp. Camera và vũ khí hiện phục vụ thử gameplay, chưa có model súng hay animation ngắm bắn.
+
+## Tình trạng kiểm tra
+
+Đã tìm thấy Unity Editor 6000.0.63f1 trong thư mục cài riêng. Bản map mở rộng đã biên dịch C# thành công bằng compiler và thư viện của Editor đó. Bài smoke test chạy trên bản sao project bị chặn ở bước Unity Licensing (không kết nối được Licensing Client), vì vậy chưa xác nhận chạy thử map mới hoặc kiểm tra hình ảnh/FPS trong Play Mode. Người dùng đã xác nhận nhặt đồ hoạt động ở phiên bản trước khi mở rộng map.
+
+Đã chạy `unity projects verify`: 0 lỗi, 0 cảnh báo về metadata, GUID, dấu xung đột và manifest. Kiểm tra này không thay thế biên dịch hoặc chơi thử.
+
+HUD/inventory: biên dịch C# thành công với thư viện Unity 6000.0.63f1. Kiểm tra model túi đồ độc lập đạt 302.813 assertions qua 20.000 thao tác ngẫu nhiên, gồm giới hạn chồng, từ chối khi đầy, bảo toàn số lượng khi gộp/tách/đổi chỗ/sắp xếp/tiêu hao và trả lại lượng đã bỏ. Chưa kiểm tra bố cục GUI, kéo thả chuột hoặc thả/nhặt vật thể trong Play Mode cho bản HUD này.
+
+Khi có Editor, kiểm tra lần lượt:
+
+1. Tạo scene, Console không có lỗi compile; Play có map và nhân vật.
+2. WASD/chuột, V ở gần cây/đá và sát ranh giới; camera không xuyên vật cản.
+3. Nhặt đủ năm loại đồ, nạp đạn, bắn; đạn giảm, thức ăn chỉ dùng khi mất máu.
+4. Đổi thời gian ngày/đêm để test nhanh; ban đêm tối hơn, quái xuất hiện ngoài khoảng cách gần.
+5. Bắn hạ quái; quái gây sát thương khi tiếp cận; vật cản chặn đạn.
+6. Kiểm tra hết máu, sống hết đêm và Enter chơi lại; kiểm tra Esc dừng đếm thời gian.
+
+## Tài liệu kỹ thuật tham chiếu
+
+- [Unity Input](https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/input)
+- [Unity CharacterController](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/CharacterController.html)
+- [Unity EditorSceneManager](https://docs.unity.cn/6000.0/Documentation/ScriptReference/SceneManagement.EditorSceneManager.html)

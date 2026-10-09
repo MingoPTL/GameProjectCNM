@@ -1,0 +1,195 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace ForestSurvival
+{
+    public class ForestRound : MonoBehaviour
+    {
+        public static ForestRound Active;
+        [Min(10)] public float daySeconds = 180;
+        [Min(10)] public float nightSeconds = 120;
+        [Header("Forest map")]
+        [Range(180, 500)] public float mapSize = 320;
+        [Range(300, 2500)] public int treeCount = 1500;
+        [Range(2000, 40000)] public int grassCount = 24000;
+        public ForestLandscape Landscape { get; private set; }
+        public Survivor player;
+        public bool finished;
+        Light sun;
+        float elapsed, spawnAt;
+        readonly List<Material> materials = new List<Material>();
+        Material bark, foliage, stone, enemyMaterial, tracerMaterial;
+        Material[] lootColors;
+        bool Night => elapsed >= daySeconds;
+        public string PhaseLabel => Night ? "BAN DEM / SONG SOT" : "BAN NGAY / TIM DO TIEP TE";
+        public float SecondsLeft => Mathf.Max(0, (Night ? daySeconds + nightSeconds : daySeconds) - elapsed);
+
+        void Awake()
+        {
+            Active = this;
+            // Keep procedural placement reproducible without changing other systems' random state.
+            Random.State previous = Random.state;
+            Random.InitState(1206);
+            BuildWorld();
+            Random.state = previous;
+        }
+
+        Material Mat(Color color)
+        {
+            Material result = new Material(Shader.Find("Standard"));
+            result.color = color; materials.Add(result); return result;
+        }
+
+        GameObject Shape(string label, PrimitiveType type, Vector3 position, Vector3 scale, Material material, bool solid = true)
+        {
+            GameObject obj = GameObject.CreatePrimitive(type);
+            obj.name = label; obj.transform.SetParent(transform);
+            obj.transform.position = position; obj.transform.localScale = scale;
+            obj.GetComponent<Renderer>().sharedMaterial = material;
+            if (!solid) { obj.GetComponent<Collider>().enabled = false; Destroy(obj.GetComponent<Collider>()); }
+            return obj;
+        }
+
+        void BuildWorld()
+        {
+            bark = Mat(new Color(.22f, .12f, .07f));
+            foliage = Mat(new Color(.12f, .3f, .15f));
+            stone = Mat(new Color(.28f, .32f, .34f));
+            enemyMaterial = Mat(new Color(.55f, .08f, .1f));
+            tracerMaterial = new Material(Shader.Find("Sprites/Default")); materials.Add(tracerMaterial);
+            GameObject terrainRoot = new GameObject("Expanded forest"); terrainRoot.transform.SetParent(transform, false);
+            Landscape = terrainRoot.AddComponent<ForestLandscape>();
+            Landscape.Generate(mapSize, treeCount, grassCount, Mat(new Color(.25f, .32f, .16f)),
+                Mat(new Color(.3f, .24f, .15f)), stone, bark, foliage, Mat(new Color(.32f, .43f, .17f)));
+            Physics.SyncTransforms();
+            for (int i = 0; i < 130; i++)
+            {
+                float x = Random.Range(-Landscape.PlayLimit, Landscape.PlayLimit), z = Random.Range(-Landscape.PlayLimit, Landscape.PlayLimit);
+                if (new Vector2(x, z).magnitude < 15 || ForestLandscape.IsTrail(x, z) || Landscape.Slope(x, z) > 30) continue;
+                float size = Random.Range(2f, 5f);
+                Vector3 p = new Vector3(x, Landscape.Height(x, z) + size * .22f, z);
+                if (Physics.CheckSphere(p + Vector3.up * 2, size * .6f, ~(1 << 2))) continue;
+                GameObject rock = Shape("Rock cover", PrimitiveType.Sphere, p, new Vector3(size * 1.2f, size, size * .85f), stone);
+                rock.transform.rotation = Quaternion.Euler(Random.Range(-12, 12), Random.Range(0, 360), Random.Range(-12, 12));
+            }
+            sun = new GameObject("Sun").AddComponent<Light>();
+            sun.transform.SetParent(transform); sun.type = LightType.Directional;
+            sun.transform.rotation = Quaternion.Euler(45, -35, 0); sun.shadows = LightShadows.Soft;
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.skybox = null;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+
+            GameObject hero = new GameObject("Survivor"); hero.transform.SetParent(transform);
+            hero.layer = 2; hero.transform.position = new Vector3(0, Landscape.Height(0, -3) + .1f, -3);
+            CharacterController motor = hero.AddComponent<CharacterController>();
+            motor.height = 1.8f; motor.radius = .35f; motor.center = Vector3.up * .9f;
+            player = hero.AddComponent<Survivor>();
+            hero.AddComponent<SurvivalHud>();
+            GameObject mesh = Shape("Player body", PrimitiveType.Capsule, hero.transform.position + Vector3.up * .9f, new Vector3(.65f, .9f, .65f), Mat(new Color(.15f, .6f, .7f)), false);
+            mesh.transform.SetParent(hero.transform, true); mesh.layer = 2; player.body = mesh.GetComponent<Renderer>();
+            Camera camera = new GameObject("Player camera").AddComponent<Camera>();
+            camera.transform.SetParent(transform); camera.tag = "MainCamera"; camera.nearClipPlane = .03f;
+            camera.clearFlags = CameraClearFlags.SolidColor; camera.fieldOfView = 70;
+            camera.gameObject.AddComponent<AudioListener>(); player.view = camera;
+            Light lamp = new GameObject("Flashlight").AddComponent<Light>();
+            lamp.transform.SetParent(camera.transform, false); lamp.type = LightType.Spot;
+            lamp.range = 28; lamp.spotAngle = 55; lamp.intensity = 5; lamp.shadows = LightShadows.Soft;
+            lamp.enabled = false; player.flashlight = lamp;
+            lootColors = new[] { Mat(Color.yellow), Mat(new Color(1, .5f, 0)), Mat(Color.green), Mat(Color.cyan), Mat(Color.magenta) };
+            for (int i = 0; i < 5; i++) PlaceLoot((LootItem.Kind)i, new Vector3((i - 2) * 1.5f, .45f, 1), lootColors[i]);
+            Physics.SyncTransforms();
+            int placed = 0;
+            for (int attempt = 0; attempt < 600 && placed < 110; attempt++)
+            {
+                float x = Random.Range(-Landscape.PlayLimit + 3, Landscape.PlayLimit - 3), z = Random.Range(-Landscape.PlayLimit + 3, Landscape.PlayLimit - 3);
+                if (new Vector2(x, z).magnitude < 10 || Landscape.Slope(x, z) > 25) continue;
+                Vector3 p = new Vector3(x, Landscape.Height(x, z) + .48f, z);
+                if (Physics.CheckSphere(p, .38f, ~(1 << 2))) continue;
+                int kind = Random.Range(1, 5); PlaceLoot((LootItem.Kind)kind, p, lootColors[kind]);
+                placed++;
+            }
+        }
+
+        LootItem PlaceLoot(LootItem.Kind kind, Vector3 p, Material material)
+        {
+            GameObject item = new GameObject(kind.ToString());
+            item.transform.SetParent(transform); item.transform.position = p;
+            LootItem loot = item.AddComponent<LootItem>(); loot.kind = kind;
+            loot.BuildVisual(material);
+            return loot;
+        }
+
+        public bool DropSupply(SupplyKind kind, int count)
+        {
+            if (count <= 0) return false;
+            for (int attempt = 0; attempt < 8; attempt++)
+            {
+                Vector3 direction = Quaternion.Euler(0, (attempt / 2 + 1) * (attempt % 2 == 0 ? 20 : -20), 0) * player.transform.forward;
+                Vector3 p = player.transform.position + direction * 1.5f;
+                if (Mathf.Abs(p.x) > Landscape.PlayLimit || Mathf.Abs(p.z) > Landscape.PlayLimit || Landscape.Slope(p.x, p.z) > 30) continue;
+                p.y = Landscape.Height(p.x, p.z) + .48f;
+                if (Physics.CheckSphere(p, .38f, ~(1 << 2)) || Physics.Linecast(player.transform.position + Vector3.up, p, ~(1 << 2))) continue;
+                LootItem.Kind lootKind = kind == SupplyKind.Ammo ? LootItem.Kind.Ammo : kind == SupplyKind.Food ? LootItem.Kind.Food : LootItem.Kind.Battery;
+                PlaceLoot(lootKind, p, lootColors[(int)lootKind]).amount = count;
+                return true;
+            }
+            return false;
+        }
+
+        void Update()
+        {
+            if (finished || player.health <= 0)
+            {
+                Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
+                if (Input.GetKeyDown(KeyCode.Return)) SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+                return;
+            }
+            if (player.InventoryOpen || Cursor.lockState != CursorLockMode.Locked) return;
+            elapsed += Time.deltaTime;
+            float blend = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(daySeconds - 12, daySeconds + 4, elapsed));
+            sun.intensity = Mathf.Lerp(1.1f, .07f, blend);
+            RenderSettings.ambientLight = Color.Lerp(new Color(.55f, .6f, .65f), new Color(.045f, .06f, .1f), blend);
+            RenderSettings.fogColor = Color.Lerp(new Color(.5f, .65f, .65f), new Color(.015f, .025f, .045f), blend);
+            RenderSettings.fogDensity = Mathf.Lerp(.0035f, .028f, blend);
+            player.view.backgroundColor = RenderSettings.fogColor;
+            if (Night && elapsed >= spawnAt)
+            {
+                spawnAt = elapsed + 9f;
+                if (FindObjectsByType<ForestEnemy>(FindObjectsSortMode.None).Length < 12) SpawnEnemy();
+            }
+            if (elapsed >= daySeconds + nightSeconds) finished = true;
+        }
+
+        void SpawnEnemy()
+        {
+            for (int attempt = 0; attempt < 20; attempt++)
+            {
+                Vector2 ring = Random.insideUnitCircle.normalized * Random.Range(16f, 23f);
+                Vector3 p = player.transform.position + new Vector3(ring.x, 0, ring.y);
+                if (Mathf.Abs(p.x) > Landscape.PlayLimit || Mathf.Abs(p.z) > Landscape.PlayLimit || Landscape.Slope(p.x, p.z) > 30) continue;
+                p.y = Landscape.Height(p.x, p.z) + 1.25f;
+                if (Physics.CheckCapsule(p - Vector3.up * .55f, p + Vector3.up * .55f, .5f)) continue;
+                GameObject enemy = Shape("Night creature", PrimitiveType.Capsule, p, Vector3.one, enemyMaterial, false);
+                CharacterController controller = enemy.AddComponent<CharacterController>();
+                controller.height = 2; controller.radius = .45f;
+                enemy.AddComponent<ForestEnemy>(); break;
+            }
+        }
+
+        public void Tracer(Vector3 from, Vector3 to)
+        {
+            GameObject obj = new GameObject("Shot trail"); obj.transform.SetParent(transform);
+            LineRenderer line = obj.AddComponent<LineRenderer>(); line.sharedMaterial = tracerMaterial;
+            line.startColor = line.endColor = Color.yellow; line.startWidth = .035f; line.endWidth = .01f;
+            line.positionCount = 2; line.SetPosition(0, from); line.SetPosition(1, to); Destroy(obj, .07f);
+        }
+
+        void OnDestroy()
+        {
+            foreach (Material material in materials) if (material != null) Destroy(material);
+            Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
+            if (Active == this) Active = null;
+        }
+    }
+}

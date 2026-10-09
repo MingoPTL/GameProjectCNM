@@ -1,0 +1,94 @@
+using UnityEngine;
+using System.Collections.Generic;
+
+namespace ForestSurvival
+{
+    public class LootItem : MonoBehaviour
+    {
+        public enum Kind { Gun, Ammo, Food, Flashlight, Battery }
+        public Kind kind;
+        // Zero selects the default world pickup amount; dropped stacks carry an exact amount.
+        public int amount;
+        public bool grantsStarterAmmo = true;
+        public int Amount => amount > 0 ? amount : kind == Kind.Ammo ? 24 : 1;
+        public static readonly List<LootItem> Items = new List<LootItem>();
+        bool collected;
+        public string ItemName => new[] { "SUNG LUC", "HOP DAN", "TUI THUC AN", "DEN PIN", "PIN DU PHONG" }[(int)kind];
+        void OnEnable() { Items.Add(this); }
+        void OnDisable() { Items.Remove(this); }
+
+        public void BuildVisual(Material material)
+        {
+            Color dark = new Color(.12f, .15f, .18f);
+            switch (kind)
+            {
+                case Kind.Gun:
+                    Part(PrimitiveType.Cube, new Vector3(0, .12f, 0), new Vector3(.8f, .19f, .17f), dark, material);
+                    Part(PrimitiveType.Cube, new Vector3(-.23f, -.1f, 0), new Vector3(.19f, .4f, .16f), new Color(.45f, .25f, .1f), material);
+                    Part(PrimitiveType.Cube, new Vector3(.18f, .23f, 0), new Vector3(.09f, .05f, .08f), Color.gray, material);
+                    break;
+                case Kind.Ammo:
+                    Part(PrimitiveType.Cube, Vector3.zero, new Vector3(.55f, .3f, .3f), new Color(.3f, .4f, .15f), material);
+                    for (int i = 0; i < 3; i++)
+                        Part(PrimitiveType.Capsule, new Vector3((i - 1) * .14f, .23f, 0), new Vector3(.09f, .16f, .09f), new Color(1, .7f, .15f), material);
+                    break;
+                case Kind.Food:
+                    Part(PrimitiveType.Cube, Vector3.zero, new Vector3(.5f, .55f, .22f), new Color(.25f, .65f, .3f), material);
+                    Part(PrimitiveType.Cube, new Vector3(0, .3f, 0), new Vector3(.53f, .06f, .25f), dark, material);
+                    Part(PrimitiveType.Cube, new Vector3(0, 0, -.12f), new Vector3(.32f, .12f, .02f), Color.white, material);
+                    Part(PrimitiveType.Cube, new Vector3(0, 0, -.13f), new Vector3(.12f, .32f, .02f), Color.white, material);
+                    break;
+                case Kind.Flashlight:
+                    Part(PrimitiveType.Cylinder, Vector3.zero, new Vector3(.18f, .25f, .18f), dark, material);
+                    Part(PrimitiveType.Cylinder, new Vector3(0, .25f, 0), new Vector3(.32f, .1f, .32f), Color.gray, material);
+                    Part(PrimitiveType.Cylinder, new Vector3(0, .36f, 0), new Vector3(.27f, .015f, .27f), Color.cyan, material);
+                    break;
+                case Kind.Battery:
+                    Part(PrimitiveType.Cylinder, Vector3.zero, new Vector3(.25f, .25f, .25f), new Color(.85f, .55f, .1f), material);
+                    Part(PrimitiveType.Cylinder, new Vector3(0, .18f, 0), new Vector3(.26f, .08f, .26f), dark, material);
+                    Part(PrimitiveType.Cylinder, new Vector3(0, .29f, 0), new Vector3(.1f, .03f, .1f), Color.gray, material);
+                    break;
+            }
+        }
+
+        void Part(PrimitiveType type, Vector3 position, Vector3 size, Color color, Material material)
+        {
+            GameObject part = GameObject.CreatePrimitive(type);
+            part.transform.SetParent(transform, false);
+            part.transform.localPosition = position; part.transform.localScale = size;
+            Collider collider = part.GetComponent<Collider>(); collider.enabled = false; Destroy(collider);
+            Renderer renderer = part.GetComponent<Renderer>(); renderer.sharedMaterial = material;
+            var properties = new MaterialPropertyBlock(); properties.SetColor("_Color", color); renderer.SetPropertyBlock(properties);
+        }
+
+        public bool VisibleTo(Survivor player)
+        {
+            Vector3 point = player.view.WorldToViewportPoint(transform.position);
+            if (point.z <= 0 || point.x < 0 || point.x > 1 || point.y < 0 || point.y > 1) return false;
+            return !Physics.Linecast(player.view.transform.position, transform.position, ~(1 << 2), QueryTriggerInteraction.Ignore)
+                && !Physics.Linecast(player.transform.position + Vector3.up, transform.position, ~(1 << 2), QueryTriggerInteraction.Ignore);
+        }
+        public string Label => "Nhat " + ItemName + (kind == Kind.Gun || kind == Kind.Flashlight ? "" : " x" + Amount);
+        public void Collect(Survivor player)
+        {
+            if (collected) return;
+            switch (kind)
+            {
+                case Kind.Gun:
+                    if (player.hasGun) { player.Notify("Ban da trang bi sung."); return; }
+                    if (grantsStarterAmmo && !player.Inventory.TryAdd(SupplyKind.Ammo, 24)) { player.Notify("Tui day — can cho cho 24 vien dan kem sung."); return; }
+                    player.hasGun = true; break;
+                case Kind.Flashlight:
+                    if (player.hasLight) { player.Notify("Ban da trang bi den pin."); return; }
+                    player.hasLight = true; break;
+                default:
+                    SupplyKind supply = kind == Kind.Ammo ? SupplyKind.Ammo : kind == Kind.Food ? SupplyKind.Food : SupplyKind.Battery;
+                    if (!player.Inventory.TryAdd(supply, Amount)) { player.Notify("TUI DO DAY — nhan Tab de sap xep hoac bo bot do."); return; }
+                    break;
+            }
+            collected = true; Items.Remove(this);
+            player.Notify("DA NHAT: " + ItemName + " x" + Amount + (kind == Kind.Gun ? " — R: nap dan" : kind == Kind.Flashlight ? " — F: bat den" : kind == Kind.Food ? " — H: hoi mau" : kind == Kind.Battery ? " — B: thay pin" : ""));
+            Destroy(gameObject);
+        }
+    }
+}
