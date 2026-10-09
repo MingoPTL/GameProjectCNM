@@ -2,50 +2,126 @@
 
 Prototype mã nguồn Unity cho game sinh tồn 3D, góc nhìn thứ ba và chuyển sang thứ nhất. Tên Forest Survival là tên tạm. Chưa phải game hoàn chỉnh hoặc bản build chơi ngay.
 
-## Mở project
+**Repo:** [MingoPTL/GameProjectCNM](https://github.com/MingoPTL/GameProjectCNM) · **Nhánh chung:** `main` · **Unity:** `6000.0.63f1`
 
-### Làm việc chung qua GitHub
+Model Poly Haven, texture, âm thanh, prefab và file `.meta` đã nằm trong repo. **Không cần tải asset riêng, cài Blender hay chạy công cụ tạo prefab.** Bản thử hiện có menu chính, cài đặt âm lượng/chuột, rừng Poly Haven và Round 1. Chưa lưu tiến độ lượt chơi.
 
-Repo: https://github.com/MingoPTL/GameProjectCNM
+## Mục lục
 
-1. Cài Git và Unity Editor **6000.0.63f1** qua Unity Hub để cả nhóm dùng cùng phiên bản.
-2. Clone project:
+- [Mở project lần đầu](#mở-project-lần-đầu)
+- [Cập nhật bản mới nếu đã clone](#cập-nhật-bản-mới-nếu-đã-clone)
+- [Làm việc chung và push thay đổi](#làm-việc-chung-và-push-thay-đổi)
+- [Thư mục quan trọng](#thư-mục-quan-trọng)
+- [Lỗi thường gặp](#lỗi-thường-gặp)
+- [Chơi thử Round 1](#chơi-thử-round-1)
+- [Đã viết / chưa thực hiện](#đã-viết--chưa-thực-hiện)
+- [Tình trạng kiểm tra](#tình-trạng-kiểm-tra)
+
+## Mở project lần đầu
+
+1. Cài **Git**, **Unity Hub** và Unity Editor **6000.0.63f1**. Cả nhóm dùng đúng phiên bản này để tránh thay đổi asset/cấu hình do nâng phiên bản. Chỉ cần thêm module Windows Build Support nếu muốn xuất bản game Windows.
+2. Mở Terminal, PowerShell hoặc Git Bash ở thư mục muốn chứa project, rồi chạy:
 
    ```sh
    git clone https://github.com/MingoPTL/GameProjectCNM.git
+   cd GameProjectCNM
    ```
 
-3. Trong Unity Hub chọn **Add project from disk**, chọn thư mục `GameProjectCNM` vừa clone. Chờ Unity import và tải package; lần đầu cần kết nối mạng.
-4. Mở `Assets/Scenes/ForestPrototype.unity`, nhấn Play rồi chọn **CHOI MOI** trên menu chính. Nếu chưa có scene, dùng menu **Forest Survival → Create Round 1 Scene**.
+3. Trong Unity Hub chọn **Add → Add project from disk**, chọn thư mục `GameProjectCNM` vừa clone — thư mục chứa `Assets`, `Packages`, `ProjectSettings` và README này. **Không chọn riêng thư mục `Assets`, không tạo project mới.**
+4. Mở project bằng **6000.0.63f1**, chờ Unity import asset và biên dịch xong. Lần đầu cần mạng để Unity tải package; thư mục `Library` sẽ tự được tạo trên máy.
+5. Trong cửa sổ Project của Unity, mở **Assets → Scenes → ForestPrototype** (`ForestPrototype.unity`).
+6. Nhấn **Play** trên thanh công cụ, chờ sinh map, rồi chọn **CHOI MOI** trong cửa sổ Game. Bấm vào cửa sổ Game để điều khiển nếu cần.
 
-Trước khi bắt đầu sửa, lưu công việc và đóng Unity rồi chạy `git pull --ff-only`. Mỗi người tạo nhánh riêng cho phần mình làm:
+Map được sinh khi Play; scene ở chế độ chỉnh sửa chỉ có đối tượng điều khiển **Forest Prototype** là bình thường. Nếu chưa có scene, dùng menu **Forest Survival → Create Round 1 Scene**. Nếu Unity yêu cầu kích hoạt giấy phép, hoàn tất đăng nhập/kích hoạt trong Hub trước khi mở Editor.
 
-```sh
-git switch main
-git pull --ff-only
-git switch -c ten-ban/ten-tinh-nang
-```
+## Cập nhật bản mới nếu đã clone
 
-Sau khi sửa, lưu scene/project, thoát Play Mode rồi kiểm tra và gửi thay đổi:
+Không cần clone lại hoặc Add project lại trong Hub. Lưu công việc, dừng Play và đóng Editor. Mở terminal **trong thư mục repo**:
 
 ```sh
 git status
+```
+
+Nếu có thay đổi đang làm, commit trên nhánh của mình trước khi chuyển nhánh. Khi working tree sạch, lấy bản mới của nhóm:
+
+```sh
+git switch main
+git pull --ff-only origin main
+```
+
+Mở lại project từ Unity Hub, chờ import/compile rồi Play. Nếu chỉ sửa mật độ cây/cỏ trong Inspector, dừng Play rồi Play lại để sinh map mới; thay đổi Inspector trong Play thường không được giữ khi dừng.
+
+## Làm việc chung và push thay đổi
+
+### Quyền truy cập và thiết lập một lần
+
+Chủ repo vào **Settings → Collaborators → Add people**, mời tài khoản GitHub của thành viên. Thành viên phải chấp nhận lời mời để push. Repo riêng tư cũng cần quyền để clone/pull. Khi Git yêu cầu xác thực, đăng nhập qua trình duyệt/Git Credential Manager.
+
+Nếu máy chưa có danh tính Git, chạy hai lệnh sau trong repo, thay thông tin mẫu bằng thông tin của mình. Có thể dùng email `noreply` từ cài đặt GitHub:
+
+```sh
+git config user.name "Ten cua ban"
+git config user.email "email-cua-ban@example.com"
+```
+
+### Bắt đầu một phần việc mới
+
+Khi working tree sạch, cập nhật `main` rồi tạo nhánh riêng; thay tên nhánh ví dụ bên dưới bằng tên phù hợp:
+
+```sh
+git switch main
+git pull --ff-only origin main
+git switch -c ten-ban/ten-tinh-nang
+```
+
+Nếu tiếp tục nhánh đã có, dùng `git switch ten-ban/ten-tinh-nang` (không thêm `-c`). Thống nhất người phụ trách trước khi cùng sửa scene/prefab để giảm xung đột.
+
+### Lưu và gửi thay đổi
+
+Lưu scene/project, thoát Play Mode và kiểm tra Console. Sau đó chạy:
+
+```sh
+git status
+git diff
 git add Assets Packages ProjectSettings
+git diff --cached --stat
 git commit -m "Mo ta thay doi"
 git push -u origin HEAD
 ```
 
-Nếu sửa tài liệu hoặc cấu hình Git, thêm các file đó vào commit bằng `git add <ten-file>`. Trên GitHub tạo Pull Request vào `main`; sau khi merge, cả nhóm pull `main` để nhận bản mới. Cần tài khoản GitHub được chủ repo mời vào **Settings → Collaborators** và chấp nhận lời mời để push. Clone/pull repo riêng tư cũng cần được cấp quyền. Khi Git yêu cầu xác thực, đăng nhập qua trình duyệt/Git Credential Manager.
+Nếu sửa tài liệu, thêm file tương ứng trước khi commit, ví dụ `git add README.md`. Mở repo trên GitHub, chọn **Compare & pull request**, đặt nhánh đích là **main**, ghi rõ đã sửa gì và đã thử gì. Sau khi được kiểm tra và merge, thành viên khác pull `main` để nhận thay đổi. **Push lên nhánh cá nhân chưa làm thay đổi `main`.**
 
-Luôn commit file `.meta` đi cùng tài nguyên và các thư mục `Assets`, `Packages`, `ProjectSettings`. Project đã bật **Visible Meta Files** và **Force Text**. Cache `Library`, log và cấu hình riêng của máy được bỏ qua, Unity tự tạo lại khi mở. Tránh hai người sửa cùng scene/prefab đồng thời; chia scene/prefab theo công việc và thống nhất trước khi sửa chung. Nếu Git báo conflict, giải quyết và kiểm tra trong Unity trước khi commit; không dùng force push để ghi đè công việc của người khác.
+Luôn commit `.meta` cùng asset; di chuyển/đổi tên asset trong Unity để giữ liên kết. Project đã bật **Visible Meta Files** và **Force Text**. `Library`, `Logs`, `Temp`, `UserSettings` và thư mục build được `.gitignore` bỏ qua. Nếu pull báo conflict hoặc không thể fast-forward, giữ lại công việc hiện tại và xử lý cùng người sửa file đó; không dùng force push hay xóa file để bỏ qua lỗi.
 
-1. Cài Unity Editor qua Unity Hub. Project ghi phiên bản `6000.0.63f1` (Unity 6); nếu dùng bản Unity 6 khác, Hub có thể yêu cầu chuyển phiên bản. Chọn hỗ trợ Windows Build nếu muốn xuất game Windows.
-2. Trong Unity Hub, chọn **Add / Add project from disk**, trỏ đến thư mục chứa README này (`ForestSurvival`). Không chọn thư mục `Assets`.
-3. Mở project, chờ Unity tạo các thiết lập còn thiếu và nhập tài nguyên.
-4. Chọn menu **Forest Survival → Create Round 1 Scene**. Công cụ tạo và lưu `Assets/Scenes/ForestPrototype.unity`, đưa scene vào danh sách build. Nếu scene đã có, công cụ mở lại scene.
-5. Nhấn **Play** để hiện menu chính, chọn **CHOI MOI** để bắt đầu lượt. Map được sinh khi Play và làm nền menu; thời gian lượt chơi chỉ bắt đầu sau khi chọn Chơi mới. Scene ở chế độ chỉnh sửa chỉ có đối tượng điều khiển.
+## Thư mục quan trọng
 
-Project dùng renderer Built-in và Input Manager để giữ ít phụ thuộc. Nếu Unity báo lỗi về Active Input Handling, vào **Edit → Project Settings → Player → Other Settings → Active Input Handling**, chọn **Input Manager (Old)** hoặc **Both**, rồi khởi động lại Editor khi được yêu cầu. Không chuyển project sang URP trước khi đổi shader/material tương ứng.
+| Đường dẫn | Nội dung |
+| --- | --- |
+| `Assets/Scenes/ForestPrototype.unity` | Scene để mở và chạy game |
+| `Assets/Scripts` | Gameplay, menu, túi đồ và sinh map |
+| `Assets/Art/PolyHaven` | Model, texture, vật liệu và hình cây ở xa |
+| `Assets/Resources/Nature` | Prefab thiên nhiên dùng khi sinh map |
+| `Assets/Resources/Audio` | Âm thanh gameplay |
+| `Assets/Editor` | Công cụ hỗ trợ trong Editor; không cần chạy khi clone |
+| `Packages`, `ProjectSettings` | Package và cấu hình chung, cần commit |
+| `Library` | Cache Unity tạo riêng trên từng máy, không commit |
+
+Nguồn asset: [ASSET_CREDITS.md](ASSET_CREDITS.md), [AUDIO_CREDITS.md](AUDIO_CREDITS.md). Thiết kế game: [GAME_DESIGN.md](GAME_DESIGN.md).
+
+## Lỗi thường gặp
+
+| Hiện tượng | Cách xử lý |
+| --- | --- |
+| Hub không nhận project | Chọn thư mục chứa đủ `Assets`, `Packages`, `ProjectSettings`; kiểm tra đã cài đúng Editor |
+| Scene trống khi chưa Play | Bình thường: map được sinh lúc Play; mở đúng `ForestPrototype.unity` |
+| Chưa thấy bản mới | Kiểm tra đang ở `main`, pull trong đúng thư mục repo, chờ compile rồi dừng/Play lại |
+| Bấm Play không được hoặc có lỗi đỏ | Chờ import hoàn tất, mở Console xem lỗi đầu tiên; gửi nội dung lỗi cho nhóm |
+| Asset màu hồng | Project dùng **Built-in renderer**; kiểm tra shader trong Console, không chuyển sang URP/HDRP khi chưa chuyển vật liệu |
+| Lỗi Active Input Handling | Vào **Edit → Project Settings → Player → Other Settings → Active Input Handling**, chọn **Input Manager (Old)** hoặc **Both**, khởi động lại khi được yêu cầu |
+| Không nghe âm thanh | Kiểm tra âm lượng trong Cài đặt, nút **Mute Audio** của Game view và âm lượng máy |
+| Máy chạy chậm | Trước Play, chọn **Forest Prototype**, thử `Tree Count = 900`, `Grass Count = 12000`, `Rock Count = 150`; mật độ thấp hơn giúp giảm tải, chưa có số FPS chuẩn |
+| Push báo không có quyền | Kiểm tra tài khoản đăng nhập và lời mời Collaborators đã được chấp nhận |
+| Commit báo thiếu tên/email | Thiết lập `git config user.name` và `git config user.email` như hướng dẫn trên |
 
 ## Chơi thử Round 1
 
