@@ -23,9 +23,9 @@ namespace ForestSurvival
             {
                 this.space = space;
                 Transform[] bones = model.GetComponentsInChildren<Transform>(true);
-                upper = bones.FirstOrDefault(t => t.name == "UpperArm." + suffix);
-                lower = bones.FirstOrDefault(t => t.name == "LowerArm." + suffix);
-                hand = bones.FirstOrDefault(t => t.name == "Hand." + suffix);
+                upper = bones.FirstOrDefault(t => t.name == "UpperArm." + suffix || t.name == "up_arm_" + suffix);
+                lower = bones.FirstOrDefault(t => t.name == "LowerArm." + suffix || t.name == "low_arm_" + suffix);
+                hand = bones.FirstOrDefault(t => t.name == "Hand." + suffix || t.name == "hand_" + suffix);
                 if (upper == null || lower == null || hand == null) return;
                 upperRest = upper.localRotation; lowerRest = lower.localRotation;
                 handRest = Quaternion.Inverse(space.rotation) * hand.rotation;
@@ -112,20 +112,20 @@ namespace ForestSurvival
             Vector3 viewPosition = Vector3.Lerp(new Vector3(.17f, -.15f, .34f), new Vector3(0, -.08f, .34f), aiming);
             viewPosition += new Vector3(reload * .05f, bob - reload * .14f, -recoil * .035f);
             viewGun.SetPositionAndRotation(player.view.transform.TransformPoint(viewPosition), gunRotation);
-            Vector3 shoulderAnchor = transform.position + Vector3.up * 1.43f;
+            Vector3 shoulderAnchor = transform.position + Vector3.up * (1.43f - .55f * player.CrouchAmount);
             Vector3 gunPosition = shoulderAnchor + direction * Vector3.Lerp(new Vector3(.22f, -.07f + bob, .36f), new Vector3(.12f, .045f, .41f), aiming);
             gunPosition += direction * new Vector3(reload*.04f, -reload*.16f, -recoil*.035f);
             worldGun.SetPositionAndRotation(gunPosition, gunRotation);
             viewLamp.SetPositionAndRotation(player.view.transform.TransformPoint(new Vector3(-.18f, -.10f + bob, .34f)), direction);
             worldLamp.SetPositionAndRotation(lamp ? shoulderAnchor + direction * new Vector3(-.23f, -.12f + bob, .31f)
-                : transform.TransformPoint(new Vector3(-.18f, .93f, .035f)), lamp ? direction : transform.rotation);
+                : transform.TransformPoint(new Vector3(-.18f, .93f - .55f * player.CrouchAmount, .035f)), lamp ? direction : transform.rotation);
             Transform activeGun = firstPerson ? viewGun : worldGun;
             Transform activeLamp = firstPerson ? viewLamp : worldLamp;
             Arm right = firstPerson ? viewRight : worldRight, left = firstPerson ? viewLeft : worldLeft;
             if (gun) right.Pose(activeGun.position, gunRotation, 1);
-            else right.Pose(firstPerson ? player.view.transform.TransformPoint(new Vector3(.32f, -.55f, .10f)) : transform.TransformPoint(new Vector3(.25f, 1.02f, .1f)), transform.rotation, 1);
+            else if (firstPerson) right.Pose(player.view.transform.TransformPoint(new Vector3(.32f, -.55f, .10f)), transform.rotation, 1);
             Vector3 support = activeGun.TransformPoint(new Vector3(-.055f, -.025f - reload*.12f, .025f));
-            left.Pose(lamp ? activeLamp.position : gun ? support : firstPerson ? player.view.transform.TransformPoint(new Vector3(-.32f, -.55f, .1f)) : transform.TransformPoint(new Vector3(-.25f, 1.02f, .1f)), lamp ? direction : gunRotation, -1);
+            if (lamp || gun || firstPerson) left.Pose(lamp ? activeLamp.position : gun ? support : firstPerson ? player.view.transform.TransformPoint(new Vector3(-.32f, -.55f, .1f)) : transform.TransformPoint(new Vector3(-.25f, 1.02f, .1f)), lamp ? direction : gunRotation, -1);
             Transform lens = activeLamp.Find("Lens");
             player.flashlight.transform.SetPositionAndRotation(lens.position, direction);
             flash.gameObject.SetActive(gun && flashTime > 0);
@@ -143,3 +143,5 @@ namespace ForestSurvival
         static void Release(Object value) { if (Application.isPlaying) Destroy(value); else DestroyImmediate(value); }
     }
 }
+
+

@@ -33,8 +33,10 @@ namespace ForestSurvival.Editor
                 RenderSettings.fog = false;
                 player.hasGun = true;
                 equipment.UpdatePose(0, false, false, 0, 0);
-                foreach (string bone in new[] {"UpperArm.R", "LowerArm.R", "Hand.R", "UpperArm.L", "LowerArm.L", "Hand.L"})
-                    if (!model.GetComponentsInChildren<Transform>().Any(t => t.name == bone)) throw new Exception("Missing rig bone: " + bone);
+                foreach (string side in new[] { "R", "L" })
+                foreach (var names in new[] { new[] { "UpperArm.", "up_arm_" }, new[] { "LowerArm.", "low_arm_" }, new[] { "Hand.", "hand_" } })
+                    if (!model.GetComponentsInChildren<Transform>().Any(t => t.name == names[0] + side || t.name == names[1] + side))
+                        throw new Exception("Missing rig bone: " + names[0] + side);
                 Transform gun = root.transform.Find("Pistol"), lamp = root.transform.Find("Flashlight");
                 Bounds bounds = gun.GetComponentInChildren<Renderer>().bounds;
                 if (bounds.size.magnitude > .6f || bounds.size.magnitude < .1f) throw new Exception("Gun scale invalid " + bounds.size);
@@ -52,7 +54,7 @@ namespace ForestSurvival.Editor
                     Transform viewGun = camera.transform.Find("Pistol");
                     if (viewGun.gameObject.activeSelf != fps) throw new Exception("First person visibility mismatch");
                     Transform skeleton = fps ? camera.transform.Find("FirstPersonArms") : model.transform;
-                    Transform right = skeleton.GetComponentsInChildren<Transform>().First(t => t.name == "Hand.R");
+                    Transform right = skeleton.GetComponentsInChildren<Transform>().First(t => t.name == "Hand.R" || t.name == "hand_R");
                     float error = Vector3.Distance(right.position, fps ? viewGun.position : gun.position);
                     Debug.Log("POSE wrist error " + fps + " " + aiming + " " + error);
                     if (error > .09f) throw new Exception("Unreachable weapon grip: " + error);

@@ -16,6 +16,11 @@ namespace ForestSurvival.Editor
         [MenuItem("Forest Survival/Rebuild Survivor Model Prefab")]
         public static void Build()
         {
+            SoldierModelSetup.Build();
+        }
+
+        public static void BuildLegacy()
+        {
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             var importer = AssetImporter.GetAtPath(ModelPath) as ModelImporter;
             if (importer == null) throw new InvalidOperationException("Missing survivor FBX.");

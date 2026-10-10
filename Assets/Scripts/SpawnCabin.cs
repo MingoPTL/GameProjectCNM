@@ -7,9 +7,8 @@ namespace ForestSurvival
     /// <summary>
     /// Spawns the player cabin near the start location. Uses the CGTrader concrete house model
     /// if the prefab exists, otherwise falls back to the procedural box house.
-    /// Interior contains: bed, desk with drawer, bookshelf, gun cabinet (locked), and decorations.
-    /// The key is hidden in one of three random spots; finding it unlocks the gun cabinet
-    /// which spawns lootable items (gun, ammo, flashlight battery) and a key fragment.
+    /// Interior contains a gun cabinet for supplies and a separate victory cabinet.
+    /// Each cabinet has its own key; opening the victory cabinet ends the round.
     /// </summary>
     public class SpawnCabin : MonoBehaviour
     {
@@ -17,8 +16,10 @@ namespace ForestSurvival
         readonly List<Material> materials = new List<Material>();
 
         Transform cabinetDoor;
+        Transform winCabinetDoor;
         CabinInteractable cabinetInteractable;
         GameObject hiddenKey;
+        GameObject hiddenWinKey;
 
         // Loot items spawned inside the cabinet when opened.
         readonly List<GameObject> cabinetLoot = new List<GameObject>();
@@ -218,6 +219,15 @@ namespace ForestSurvival
                 hiddenKey = BuildKeyVisual(bookshelf.transform, new Vector3(.35f, .85f, .15f), gold);
             }
 
+            // A second key is hidden under a loose floorboard near the entrance.
+            GameObject floorboard = new GameObject("Loose floorboard - victory key");
+            floorboard.transform.SetParent(transform, false);
+            floorboard.transform.localPosition = new Vector3(-2.0f, .07f, -2.4f);
+            Target(floorboard, CabinInteractable.Target.WinKey);
+            Box(floorboard.transform, "Loose plank", new Vector3(0, .06f, 0), new Vector3(.75f, .1f, .65f), wood);
+            Box(floorboard.transform, "Brass marker", new Vector3(.25f, .115f, -.22f), new Vector3(.12f, .01f, .12f), gold, false);
+            hiddenWinKey = BuildKeyVisual(floorboard.transform, new Vector3(0, .005f, .05f), gold);
+
             // ─── GUN CABINET (right side, back wall) ─────────────────────
             GameObject cabinet = new GameObject("Locked gun cabinet");
             cabinet.transform.SetParent(transform, false);
@@ -249,6 +259,23 @@ namespace ForestSurvival
             // Interior gun rack outline.
             Material gunSilhouette = Mat(new Color(.08f, .08f, .1f));
             Box(cabinet.transform, "Gun rack outline", new Vector3(0, 1.5f, .15f), new Vector3(.7f, .22f, .16f), gunSilhouette, false);
+
+            // Separate locked cabinet holding the fragment that wins the round.
+            GameObject winCabinet = new GameObject("Locked victory cabinet");
+            winCabinet.transform.SetParent(transform, false);
+            winCabinet.transform.localPosition = new Vector3(-2.4f, .07f, 2.5f);
+            Target(winCabinet, CabinInteractable.Target.WinCabinet);
+            Box(winCabinet.transform, "Back", new Vector3(0, .9f, .25f), new Vector3(1.2f, 1.7f, .1f), wood);
+            foreach (float side in new[] { -.6f, .6f })
+                Box(winCabinet.transform, "Side", new Vector3(side, .9f, 0), new Vector3(.08f, 1.7f, .6f), trim);
+            Box(winCabinet.transform, "Base", new Vector3(0, .1f, 0), new Vector3(1.2f, .15f, .6f), trim);
+            Box(winCabinet.transform, "Top", new Vector3(0, 1.75f, 0), new Vector3(1.2f, .12f, .6f), trim);
+            Box(winCabinet.transform, "Key fragment", new Vector3(0, 1.0f, .05f), new Vector3(.18f, .32f, .06f), gold, false);
+            winCabinetDoor = new GameObject("Victory cabinet door hinge").transform;
+            winCabinetDoor.SetParent(winCabinet.transform, false);
+            winCabinetDoor.localPosition = new Vector3(-.6f, 0, -.35f);
+            Box(winCabinetDoor, "Wood door", new Vector3(.6f, .9f, 0), new Vector3(1.16f, 1.65f, .06f), wood);
+            Box(winCabinetDoor, "Gold lock", new Vector3(1.02f, .9f, -.04f), new Vector3(.14f, .18f, .05f), gold);
 
             // ─── CHAIR at the desk ───────────────────────────────────────
             GameObject chair = new GameObject("Chair");
@@ -374,6 +401,29 @@ namespace ForestSurvival
                     break;
 
                 case CabinInteractable.Target.Fragment:
+                    break;
+
+                case CabinInteractable.Target.WinKey:
+                    if (Progress.PickWinKey())
+                    {
+                        if (hiddenWinKey != null) hiddenWinKey.SetActive(false);
+                        player.Notify("Tim thay chia khoa tu manh chia duoi tam san!");
+                    }
+                    else player.Notify("Tam san khong con gi.");
+                    break;
+
+                case CabinInteractable.Target.WinCabinet:
+                    if (!Progress.HasWinKey)
+                    {
+                        player.Notify("Tu manh chia bi khoa. Hay kiem tra tam san long gan cua vao.");
+                        break;
+                    }
+                    if (Progress.TakeFragment())
+                    {
+                        winCabinetDoor.localRotation = Quaternion.Euler(0, 105, 0);
+                        Physics.SyncTransforms();
+                        ForestRound.Active.WinWithFragment();
+                    }
                     break;
             }
         }

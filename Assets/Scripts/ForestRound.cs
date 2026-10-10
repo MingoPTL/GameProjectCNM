@@ -22,6 +22,7 @@ namespace ForestSurvival
         public GameMenu Menu { get; private set; }
         public bool IsPlaying => Menu != null && Menu.IsPlaying;
         Light sun;
+        CelestialSky sky;
         float elapsed, spawnAt;
         readonly List<Material> materials = new List<Material>();
         Material bark, foliage, stone, enemyMaterial, tracerMaterial;
@@ -39,6 +40,8 @@ namespace ForestSurvival
             Random.InitState(1206);
             BuildWorld();
             Random.state = previous;
+            sky = gameObject.AddComponent<CelestialSky>();
+            sky.Initialize(player.view, sun);
             UpdateLighting();
             Menu = gameObject.AddComponent<GameMenu>();
         }
@@ -75,7 +78,7 @@ namespace ForestSurvival
             GameObject cabinRoot = new GameObject("Spawn cabin"); cabinRoot.transform.SetParent(transform, false);
             Cabin = cabinRoot.AddComponent<SpawnCabin>(); Cabin.Build(Landscape.Height(0, 14));
             var rockPositions = new List<Vector3>();
-            for (int i = 0; i < rockCount * 16 && RocksPlaced < rockCount; i++)
+            for (int i = 0; !Landscape.UsesOriginalForest && i < rockCount * 16 && RocksPlaced < rockCount; i++)
             {
                 float x = Random.Range(-Landscape.PlayLimit, Landscape.PlayLimit), z = Random.Range(-Landscape.PlayLimit, Landscape.PlayLimit);
                 if (Random.value < .25f) { x = Random.Range(-50f, 50f); z = Random.Range(-50f, 50f); }
@@ -142,7 +145,7 @@ namespace ForestSurvival
             lootColors = new[] { Mat(Color.yellow), Mat(new Color(1, .5f, 0)), Mat(Color.green), Mat(Color.cyan), Mat(Color.magenta) };
             LootItem.Kind[] starterItems = { LootItem.Kind.Gun, LootItem.Kind.Ammo, LootItem.Kind.Food, LootItem.Kind.Battery };
             for (int i = 0; i < starterItems.Length; i++)
-                PlaceLoot(starterItems[i], new Vector3((i - 1.5f) * 1.5f, .45f, 1), lootColors[(int)starterItems[i]]);
+                PlaceLoot(starterItems[i], new Vector3((i - 1.5f) * 1.5f, Landscape.Height((i - 1.5f) * 1.5f, 1) + .45f, 1), lootColors[(int)starterItems[i]]);
             Physics.SyncTransforms();
             int placed = 0;
             for (int attempt = 0; attempt < 600 && placed < 110; attempt++)
@@ -208,6 +211,7 @@ namespace ForestSurvival
             RenderSettings.fogColor = Color.Lerp(new Color(.5f, .65f, .65f), new Color(.015f, .025f, .045f), blend);
             RenderSettings.fogDensity = Mathf.Lerp(.0035f, .035f, blend);
             player.view.backgroundColor = RenderSettings.fogColor;
+            if (sky != null) sky.SetTime(elapsed, daySeconds, nightSeconds, blend);
         }
 
         void UpdateEnemySpawning()
@@ -238,10 +242,13 @@ namespace ForestSurvival
                 enemy.transform.SetParent(transform); enemy.transform.position = p;
                 CharacterController controller = enemy.AddComponent<CharacterController>();
                 controller.height = 2; controller.radius = .45f; controller.center = Vector3.up;
+                controller.skinWidth = .035f; controller.stepOffset = .35f;
+                Transform enemyVisual;
                 if (enemyPrefabs.Length > 0)
                 {
                     GameObject model = Instantiate(enemyPrefabs[Random.Range(0, enemyPrefabs.Length)], enemy.transform, false);
                     enemy.name = model.name.Replace("(Clone)", "").Trim();
+                    enemyVisual = model.transform;
                 }
                 else
                 {
@@ -251,8 +258,9 @@ namespace ForestSurvival
                     fallback.transform.localPosition = Vector3.up;
                     fallback.GetComponent<Renderer>().sharedMaterial = enemyMaterial;
                     Destroy(fallback.GetComponent<Collider>());
+                    enemyVisual = fallback.transform;
                 }
-                enemy.AddComponent<ForestEnemy>(); return true;
+                enemy.AddComponent<ForestEnemy>().InitializeVisual(enemyVisual); return true;
             }
             return false;
         }

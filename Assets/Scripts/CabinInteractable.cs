@@ -4,7 +4,7 @@ namespace ForestSurvival
 {
     public class CabinInteractable : MonoBehaviour
     {
-        public enum Target { Bed, Cabinet, Fragment, Drawer, Bookshelf }
+        public enum Target { Bed, Cabinet, Fragment, Drawer, Bookshelf, WinKey, WinCabinet }
         public Target target;
         public SpawnCabin cabin;
 
@@ -36,6 +36,11 @@ namespace ForestSurvival
                                 : "[E] Kiem tra tu sung (dang khoa)";
                     case Target.Fragment:
                         return "";
+                    case Target.WinKey:
+                        return cabin.Progress.WinKeyPicked ? "Tam san da duoc kiem tra" : "[E] Kiem tra tam san long";
+                    case Target.WinCabinet:
+                        return cabin.Progress.FragmentRecovered ? "Tu manh chia da mo"
+                            : cabin.Progress.HasWinKey ? "[E] Mo tu manh chia" : "[E] Kiem tra tu manh chia (dang khoa)";
                     default:
                         return "";
                 }

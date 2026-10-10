@@ -41,6 +41,9 @@ namespace ForestSurvival
             magazine = Mathf.Clamp(magazine + count, 0, 12);
         }
         public bool FirstPerson => firstPerson;
+        public bool IsCrouching { get; private set; }
+        public float CrouchAmount { get; private set; }
+        SurvivorCrouchPose crouchPose;
         public Quaternion BodyLookRotation => Quaternion.Euler(pitch, yaw, 0);
         public SurvivorEquipment Equipment { get; set; }
         public bool hasLight = true;
@@ -75,6 +78,9 @@ namespace ForestSurvival
             if (Input.GetKeyDown(KeyCode.Tab)) { SetInventory(!InventoryOpen); return; }
             sounds.SetPaused(InventoryOpen || Cursor.lockState != CursorLockMode.Locked);
             if (InventoryOpen || Cursor.lockState != CursorLockMode.Locked) return;
+            if (crouchPose != null) crouchPose.Restore();
+            if (Input.GetKeyDown(KeyCode.C)) SetCrouching(!IsCrouching);
+            CrouchAmount = Mathf.MoveTowards(CrouchAmount, IsCrouching ? 1 : 0, Time.deltaTime * 7);
             if (!Input.GetMouseButton(0)) blockFireUntilRelease = false;
             if (Input.GetKeyDown(KeyCode.Alpha1)) ToggleGun();
             if (Input.GetKeyDown(KeyCode.V))
@@ -105,10 +111,10 @@ namespace ForestSurvival
             if (motor.isGrounded)
             {
                 vertical = -2f;
-                if (Input.GetKeyDown(KeyCode.Space)) vertical = 6f;
+                if (!IsCrouching && Input.GetKeyDown(KeyCode.Space)) vertical = 6f;
             }
             vertical -= 18f * Time.deltaTime;
-            float speed = IsAiming ? 2.4f : Input.GetKey(KeyCode.LeftShift) ? 7f : 4f;
+            float speed = IsCrouching ? 1.8f : IsAiming ? 2.4f : Input.GetKey(KeyCode.LeftShift) ? 7f : 4f;
             motor.Move((move.normalized * speed + Vector3.up * vertical) * Time.deltaTime);
             SetBodyVisible(!firstPerson);
             if (Input.GetKeyDown(KeyCode.F) && hasLight && battery > 0)
@@ -121,7 +127,7 @@ namespace ForestSurvival
                 battery = Mathf.Max(0, battery - Time.deltaTime * .35f);
                 if (battery <= 0) flashlight.enabled = false;
             }
-            if (Input.GetKeyDown(KeyCode.H)) UseFood();
+            if (Input.GetKeyDown(KeyCode.Q)) UseFood();
             if (Input.GetKeyDown(KeyCode.B)) UseBattery();
             if (Reloading)
             {
@@ -143,7 +149,7 @@ namespace ForestSurvival
         {
             if (!CanAct || !ForestRound.Active.IsPlaying || InventoryOpen || Cursor.lockState != CursorLockMode.Locked) return;
             Quaternion rotation = Quaternion.Euler(Mathf.Clamp(pitch + orbitPitch, -65f, 75f), yaw + orbitYaw, 0);
-            Vector3 eye = transform.position + Vector3.up * 1.65f;
+            Vector3 eye = transform.position + Vector3.up * (1.65f - .6f * CrouchAmount);
             aimBlend = Mathf.MoveTowards(aimBlend, IsAiming ? 1 : 0, Time.deltaTime * 7);
             view.fieldOfView = Mathf.Lerp(70, firstPerson ? 48 : 50, aimBlend);
             Vector3 offset = rotation * Vector3.Lerp(new Vector3(.55f, .15f, -3.6f), new Vector3(.65f, .08f, -1.8f), aimBlend);
@@ -151,6 +157,7 @@ namespace ForestSurvival
             if (!firstPerson && Physics.SphereCast(eye, .18f, offset.normalized, out RaycastHit obstruction, offset.magnitude, WorldMask, QueryTriggerInteraction.Ignore))
                 destination = eye + offset.normalized * Mathf.Max(.05f, obstruction.distance - .08f);
             view.transform.SetPositionAndRotation(firstPerson ? eye : destination, rotation);
+            if (crouchPose != null) crouchPose.Apply(CrouchAmount);
             if (Equipment != null) Equipment.Tick(Time.deltaTime);
             prompt = "";
             Ray ray = view.ViewportPointToRay(new Vector3(.5f, .5f));
@@ -189,6 +196,7 @@ namespace ForestSurvival
                 {
                     EquipGun(true);
                     Notify("Da rut sung san sang ban!");
+                    return;
                 }
 
                 if (GunEquipped)
@@ -243,9 +251,30 @@ namespace ForestSurvival
         public void Damage(float amount) { health = Mathf.Max(0, health - amount); }
         public void SetBody(GameObject visual)
         {
+            crouchPose = new SurvivorCrouchPose(visual.transform, transform);
             bodyRenderers = visual.GetComponentsInChildren<Renderer>(true);
             body = bodyRenderers.Length > 0 ? bodyRenderers[0] : null;
             SetBodyVisible(!firstPerson);
+        }
+
+        public bool SetCrouching(bool crouching)
+        {
+            if (motor == null) motor = GetComponent<CharacterController>();
+            if (!crouching && IsCrouching)
+            {
+                // Check only the added headroom; exclude the player's layer and triggers.
+                float radius = motor.radius - .02f;
+                if (Physics.CheckCapsule(transform.position + Vector3.up * (1.1f - radius),
+                    transform.position + Vector3.up * (1.8f - radius), radius, WorldMask, QueryTriggerInteraction.Ignore))
+                {
+                    Notify("Khong du cho de dung day."); return false;
+                }
+            }
+            IsCrouching = crouching;
+            motor.height = crouching ? 1.1f : 1.8f;
+            motor.center = Vector3.up * (motor.height * .5f);
+            motor.stepOffset = crouching ? .2f : .3f;
+            return true;
         }
 
         void SetBodyVisible(bool visible)

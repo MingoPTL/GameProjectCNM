@@ -1,5 +1,11 @@
 # Poly Haven nature trial
 
+## Sketchfab forest replacement
+
+Scene and textures are adapted from [a forest (3) with a road at night for game](https://sketchfab.com/3d-models/a-forest-3-with-a-road-at-night-for-game-61f8c7817fe6457fb26e4814cfc48a3f) on Sketchfab, licensed under [CC Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Credit belongs to the creator identified on the source model page. The complete stage preserves the source geometry, object placement and UVs. Its nine off-stage vegetation samples are excluded. Geometry is grouped into Ground, Foliage and Bark meshes for material assignment. The source ZIP is kept outside the Unity repository at `D:\Dow\GameProject\a-forest-3-with-a-road-at-night-for-game.zip`.
+
+The game uniformly scales and repeats the complete scene in a 3 by 3 layout. The uneven source perimeter is extended to a rectangle; alternate tiles are reflected so the terrain edges meet. Ground rendering and collision use the same mesh, with corrected winding on reflected tiles. The full original ground texture includes the authored road; no procedural forest or extra rocks are scattered over this scene.
+
 Source: [Poly Haven](https://polyhaven.com). Assets are released under [CC0](https://polyhaven.com/license).
 
 This project contains a selected, modified subset; the original high-resolution source files are not required to open or build the game.
@@ -27,5 +33,13 @@ All FBX models, textures, generated materials, billboards, prefab files and Unit
 | BloodsacCrawler | [DuendeDS on itch.io](https://duendeds.itch.io/bloodsaccrawler-psx-blood-creature-animated-low-poly-monster) | Free download; the page lists game development as intended use but does not state an explicit license. Confirm redistribution terms before releasing the game. |
 | MycoCrawler | [DuendeDS on itch.io](https://duendeds.itch.io/mycocrawler-psx-mushroom-monster-animated-low-poly-creature) | Free download; the page lists game development as intended use but does not state an explicit license. Confirm redistribution terms before releasing the game. |
 | Giant Mutant | [OpenGameArt](https://opengameart.org/content/giant-mutant) | CC0. |
+| InfectedSurvivor | [3D Zombie Apocalypse Survivor Male Character — codersan](https://codersan.itch.io/zombie-apocalypse-survivor-male-3d) | Free download. In the page comments, the author replied “yes, you can do whatever” to a question explicitly asking about modification and commercial use. This is author permission, not a named CC0 license. |
 
 Giant Mutant was converted from the supplied GLB to FBX with Blender 4.5.9. The source archives remain outside Unity in `CharacterLab/MonsterCandidates` for review.
+
+InfectedSurvivor uses the model, base-color texture, idle and run animation from the author's Unity package (downloaded 2026-10-10). Only the required assets were extracted; the package's demo scene, controllers, scripts and project settings were not imported. The material was adapted from URP to Built-in Standard, with a muted green tint, and a short humanoid melee swipe was authored for this game. The source archive and validation logs are kept in `CharacterLab/CodersanMonster` outside this repository.
+
+# Personalized player soldier
+
+[Low Poly Soldier by ManNeko](https://www.fab.com/listings/26aad830-2645-4188-a4ef-f7a6c79633e7), downloaded 2026-10-10 under the Fab Standard License with the user's approval. The game uses a modified body, a personalized head, adapted materials, and the supplied locomotion animations. Source and standalone exports remain in CharacterLab/SoldierPersonalized outside this repository. Do not redistribute the model as a standalone asset.
+

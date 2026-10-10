@@ -22,7 +22,7 @@ namespace ForestSurvival
                 float wz = ((y + .5f) / resolution - .5f) * landscape.Size;
                 float height = Mathf.InverseLerp(-6, 40, landscape.Height(wx, wz));
                 Color color = Color.Lerp(new Color(.12f, .24f, .18f), new Color(.48f, .49f, .39f), height);
-                if (ForestLandscape.IsTrail(wx, wz)) color = new Color(.66f, .59f, .4f);
+                if (!landscape.UsesOriginalForest && ForestLandscape.IsTrail(wx, wz)) color = new Color(.66f, .59f, .4f);
                 if (Mathf.Abs(wx) > landscape.PlayLimit || Mathf.Abs(wz) > landscape.PlayLimit) color *= .55f;
                 pixels[y * resolution + x] = color;
             }

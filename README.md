@@ -8,9 +8,9 @@ Model Poly Haven, texture, âm thanh, prefab và file `.meta` đã nằm trong r
 
 ## Cập nhật gameplay mới nhất
 
-- **Model nhân vật v01:** nhân vật sinh tồn thay capsule khi Play, có texture và rig cơ bản, trang bị súng/đèn pin và tư thế tay điều khiển bằng code. Mở `Assets/Scenes/ForestPrototype.unity` để thử trong game; nhấn V chuyển góc nhìn. Có scene `Assets/Scenes/SurvivorPreview.unity` để xem model từ phía trước. Prefab nằm ở `Assets/Resources/Characters/Survivor.prefab`; chỉ cần menu **Forest Survival → Rebuild Survivor Model Prefab** nếu muốn tạo lại từ FBX.
+- **Model nhân vật lính:** mẫu Low Poly Soldier đã ghép khuôn mặt riêng thay nhân vật khi Play, có animation đứng/đi/chạy/nhảy và nối tay cầm súng/đèn pin. Mở `Assets/Scenes/ForestPrototype.unity`, nhấn V chuyển góc nhìn. Prefab dùng trực tiếp trong game là `Assets/Resources/Characters/Survivor.prefab`; menu **Forest Survival → Rebuild Personalized Soldier** tạo lại từ FBX. Đã nhập và lưu prefab; phần chơi thử bản thay model này do người dùng kiểm tra.
 - **Cất/rút súng:** nhấn phím 1. Khi cất súng ở góc nhìn thứ ba, giữ chuột phải để xoay camera quanh nhân vật.
-- **Quái ban đêm:** mỗi lần spawn chọn ngẫu nhiên BloodsacCrawler, MycoCrawler hoặc Giant Mutant. Đã sửa kiểm tra vật cản để mặt đất không chặn spawn. Có animation Idle/Run; MycoCrawler dùng Run thay clip tấn công riêng. Nguồn model và tình trạng giấy phép nằm trong `ASSET_CREDITS.md`.
+- **Quái ban đêm:** mỗi lần spawn chọn ngẫu nhiên một trong bốn loại: BloodsacCrawler, MycoCrawler, Giant Mutant hoặc **InfectedSurvivor** (người sống sót nhiễm bệnh). Loại mới có animation đứng, chạy và vung tay đánh; MycoCrawler dùng Run thay clip tấn công riêng. Spawn chỉ diễn ra ban đêm, tối đa 12 con. Prefab mới nằm tại `Assets/Resources/Monsters/InfectedSurvivor.prefab`; có thể tạo lại bằng menu **Forest Survival → Rebuild Infected Survivor**. Nguồn model và tình trạng giấy phép nằm trong `ASSET_CREDITS.md`.
 - **Không khí và phản hồi:** tầm nhìn ban đêm giảm khoảng 20% bằng sương mù; nhặt đồ thành công có âm thanh xác nhận nhẹ.
 
 - **Nhà tại spawn:** nhà nhỏ có giường, tủ kính khóa và mảnh chìa của Round 1. Nhà được tạo tự động khi Play, không cần chỉnh scene hoặc tải thêm model.
@@ -170,7 +170,8 @@ Nếu chưa lấy được mảnh chìa, vẫn có thể thắng bằng cách s�
 - E: nhìn vào đồ và nhặt khi đứng gần.
 - Chuột trái: bắn; R: nạp đạn, mất 1,4 giây. Nhặt súng xong cần nạp đạn.
 - Giữ chuột phải: ngắm khi có súng (cả góc thứ nhất và thứ ba). FOV thu từ 70 xuống 48/50, camera góc thứ ba tiến gần vai, độ nhạy chuột giảm và tốc độ đi còn 2,4 m/s. Thả chuột phải trở lại bình thường; đang nạp đạn không ngắm được. Đây là ngắm bằng camera/tâm ngắm, chưa có animation tay hay thước ngắm trên model súng.
-- F: bật/tắt đèn có sẵn; H: dùng một thức ăn để hồi 35 HP.
+- F: bật/tắt đèn có sẵn; Q: dùng một thức ăn để hồi 35 HP.
+- C: bật/tắt cúi người; đi chậm, không chạy/nhảy khi cúi và chỉ đứng lên khi đủ khoảng trống phía trên.
 - B: dùng một pin dự phòng để nạp 50% năng lượng đèn; pin nhặt vào túi, không tự dùng ngay.
 - Tab: mở/đóng túi đồ; Esc đóng túi nếu đang mở. Khi mở túi, quái, thời gian round và quá trình nạp đạn tạm dừng.
 - Esc: tạm dừng/tiếp tục; Enter: chơi lại sau khi thắng/thua.
@@ -268,3 +269,4 @@ Khi có Editor, kiểm tra lần lượt:
 - [Unity Input](https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/input)
 - [Unity CharacterController](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/CharacterController.html)
 - [Unity EditorSceneManager](https://docs.unity.cn/6000.0/Documentation/ScriptReference/SceneManagement.EditorSceneManager.html)
+

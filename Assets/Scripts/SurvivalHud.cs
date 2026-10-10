@@ -94,10 +94,11 @@ namespace ForestSurvival
             Label(new Rect(40, 33, 290, 24), "ROUND 01   /   " + round.PhaseLabel, small, green);
             int seconds = Mathf.CeilToInt(round.SecondsLeft);
             Label(new Rect(40, 54, 290, 28), (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00") + "   |   Song qua dem nay");
-            Label(new Rect(24, 98, 660, 28), "1  CAT/RUT SUNG   |   CHUOT PHAI  NGAM   |   TAB  TUI DO   |   F  DEN PIN", small, muted);
-            Label(new Rect(24, 126, 530, 24), "THANG: Song sot qua dem nay.", small, green);
+            Label(new Rect(24, 98, 860, 28), "1  CAT/RUT SUNG   |   CHUOT PHAI  NGAM   |   TAB  TUI DO   |   F  DEN PIN   |   C  CUI/DUNG", small, muted);
+            Label(new Rect(24, 126, 700, 24), "THANG: Mo tu manh chia HOAC song sot qua dem nay.", small, green);
             CabinProgress quest = round.Cabin.Progress;
-            Label(new Rect(24, 150, 530, 24), quest.CabinetUnlocked ? (quest.LootTaken ? "Da lay het do trong tu sung!" : "Tu da mo: lay vu khi va do tiep te [E].") : quest.HasKey ? "Da co chia khoa tu sung. Den tu va nhan E." : "Kham pha can nha: tim chia khoa tu sung [E].", small, muted);
+            Label(new Rect(24, 150, 700, 24), quest.HasWinKey ? "Da co chia khoa tu manh chia. Den tu va nhan E." : "Tim chia khoa tu manh chia duoi tam san gan cua vao [E].", small, muted);
+            Label(new Rect(24, 174, 700, 24), quest.CabinetUnlocked ? (quest.LootTaken ? "Da lay het do trong tu sung!" : "Tu sung da mo: lay vu khi va do tiep te [E].") : quest.HasKey ? "Da co chia khoa tu sung. Den tu va nhan E." : "Tim chia khoa tu sung o giuong, ngan keo hoac ke sach [E].", small, muted);
             Rect mapPanel = new Rect(width - 250, 24, 226, 266);
             Fill(mapPanel, panel);
             Label(new Rect(mapPanel.x + 10, mapPanel.y + 6, 210, 20), "BAN DO   /   DO GAN 50 m", small, green);
@@ -108,7 +109,7 @@ namespace ForestSurvival
             Label(new Rect(40, y + 12, 140, 20), "SINH LUC", small, muted);
             Label(new Rect(205, y + 9, 80, 30), Mathf.CeilToInt(player.health) + "/100");
             Bar(new Rect(40, y + 43, 238, 14), player.health / 100, player.health > 30 ? green : new Color(1, .3f, .27f));
-            Label(new Rect(40, y + 70, 238, 24), "H  Hoi mau +35 HP", small, muted);
+            Label(new Rect(40, y + 70, 238, 24), "Q  Hoi mau +35 HP", small, muted);
             Fill(new Rect(306, y, 132, 100), panel);
             Icon(new Rect(322, y + 17, 25, 25), SupplyKind.Food);
             Label(new Rect(360, y + 6, 70, 52), player.food.ToString(), number);

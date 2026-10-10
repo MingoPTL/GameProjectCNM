@@ -20,9 +20,10 @@ namespace ForestSurvival.Editor
             Directory.CreateDirectory(Output);
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             foreach (string name in Names) BuildOne(name);
+            InfectedSurvivorBuilder.Build();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("MONSTER_BUILD_COMPLETE: 3 textured animated enemy prefabs.");
+            Debug.Log("MONSTER_BUILD_COMPLETE: 4 textured animated enemy prefabs.");
         }
 
         static void BuildOne(string name)

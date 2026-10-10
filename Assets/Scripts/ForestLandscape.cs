@@ -15,6 +15,8 @@ namespace ForestSurvival
         public int TreesPlaced { get; private set; }
         public int GrassPlaced { get; private set; }
         public ForestNature Nature { get; private set; }
+        public SketchfabForestScene OriginalForest { get; private set; }
+        public bool UsesOriginalForest => OriginalForest != null && OriginalForest.Available;
         public Collider GroundCollider { get; private set; }
         float[,] heights;
         readonly List<Mesh> ownedMeshes = new List<Mesh>();
@@ -22,6 +24,7 @@ namespace ForestSurvival
 
         public float Height(float x, float z)
         {
+            if (UsesOriginalForest) return OriginalForest.Height(x, z);
             float gx = Mathf.Clamp((x / Size + .5f) * Resolution, 0, Resolution - .001f);
             float gz = Mathf.Clamp((z / Size + .5f) * Resolution, 0, Resolution - .001f);
             int ix = Mathf.FloorToInt(gx), iz = Mathf.FloorToInt(gz);
@@ -63,6 +66,22 @@ namespace ForestSurvival
         public void Generate(float size, int treeCount, int grassCount, Material ground, Material dirt, Material rock, Material bark, Material leaves, Material grass)
         {
             Size = Mathf.Clamp(size, 180, 500);
+            OriginalForest = new SketchfabForestScene(transform, Size, ownedMeshes);
+            if (UsesOriginalForest)
+            {
+                GroundCollider = OriginalForest.Ground;
+                Nature = new ForestNature(transform);
+                BuildMountainRing(Nature.Rock != null ? Nature.Rock : rock);
+                for (int side = 0; side < 4; side++)
+                {
+                    var boundary = new GameObject("Forest boundary"); boundary.transform.SetParent(transform, false);
+                    boundary.transform.localRotation = Quaternion.Euler(0, side * 90, 0);
+                    boundary.transform.localPosition = boundary.transform.localRotation * new Vector3(0, 30, Size * .5f - 2);
+                    boundary.AddComponent<BoxCollider>().size = new Vector3(Size + 4, 140, 4);
+                }
+                Debug.Log("Using nine copies of the complete Sketchfab forest scene.");
+                return;
+            }
             Nature = new ForestNature(transform);
             if (Nature.Available)
             {
@@ -153,7 +172,8 @@ namespace ForestSurvival
                 crowns[Chunk(x, z)].Frustum(foot, h * .6f, .3f, h * .8f, 6);
                 crowns[Chunk(x, z)].Frustum(foot + Vector3.up * h * .6f, h * .4f, h * .8f, .05f, 6);
             }
-            for (int i = 0; i < grassCount; i++)
+            int vegetationCount = grassCount;
+            for (int i = 0; i < vegetationCount; i++)
             {
                 float x = Random.Range(-PlayLimit, PlayLimit), z = Random.Range(-PlayLimit, PlayLimit);
                 if (Nature.Available && Random.value < .3f) { x = Random.Range(-45f, 45f); z = Random.Range(-45f, 45f); }
@@ -193,6 +213,36 @@ namespace ForestSurvival
         }
 
         Batch[] MakeBatches() { var result = new Batch[Chunks * Chunks]; for (int i = 0; i < result.Length; i++) result[i] = new Batch(); return result; }
+        void BuildMountainRing(Material material)
+        {
+            const int segments = 256, rings = 5;
+            var vertices = new Vector3[(segments + 1) * rings];
+            var uv = new Vector2[vertices.Length];
+            var triangles = new List<int>();
+            for (int ring = 0; ring < rings; ring++) for (int i = 0; i <= segments; i++)
+            {
+                float angle = (i % segments) * Mathf.PI * 2 / segments;
+                Vector2 direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                direction /= Mathf.Max(Mathf.Abs(direction.x), Mathf.Abs(direction.y));
+                float radius = Size * .5f - 7 + ring * 19;
+                float x = direction.x * radius, z = direction.y * radius;
+                float peak = 42 + 27 * Mathf.PerlinNoise(direction.x * 4 + 21, direction.y * 4 + 32);
+                float h = ring == 0 ? Height(x, z) - .25f : ring == 1 ? peak * .45f : ring == 2 ? peak : ring == 3 ? peak * .8f : 5;
+                int index = ring * (segments + 1) + i;
+                vertices[index] = new Vector3(x, h, z); uv[index] = new Vector2(x / 9, z / 9);
+                if (ring < rings - 1 && i < segments)
+                {
+                    int a = index, b = a + 1, c = a + segments + 1, d = c + 1;
+                    triangles.AddRange(new[] { a, b, c, b, d, c });
+                }
+            }
+            var mesh = new Mesh { name = "Surrounding mountain ridge", vertices = vertices, uv = uv, triangles = triangles.ToArray() };
+            mesh.RecalculateNormals(); mesh.RecalculateBounds(); ownedMeshes.Add(mesh);
+            var ridge = new GameObject("Surrounding mountains"); ridge.transform.SetParent(transform, false);
+            ridge.AddComponent<MeshFilter>().sharedMesh = mesh;
+            ridge.AddComponent<MeshRenderer>().sharedMaterial = material;
+            ridge.AddComponent<MeshCollider>().sharedMesh = mesh;
+        }
         int Chunk(float x, float z) => Mathf.Clamp((int)((x / Size + .5f) * Chunks), 0, Chunks - 1) + Chunks * Mathf.Clamp((int)((z / Size + .5f) * Chunks), 0, Chunks - 1);
         void Bake(Batch batch, string label, Material material, bool shadows)
         {
@@ -238,6 +288,10 @@ namespace ForestSurvival
                 }
             }
         }
-        void OnDestroy() { foreach (Mesh mesh in ownedMeshes) if (mesh != null) Destroy(mesh); }
+        void OnDestroy()
+        {
+            foreach (Mesh mesh in ownedMeshes) if (mesh != null) Destroy(mesh);
+            if (OriginalForest != null) OriginalForest.Dispose();
+        }
     }
 }
