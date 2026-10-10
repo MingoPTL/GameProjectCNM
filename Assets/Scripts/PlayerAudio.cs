@@ -30,6 +30,7 @@ namespace ForestSurvival
         }
         public void Switch(bool on) { AudioClip clip = on ? switchOn : switchOff; if (clip != null) actions.PlayOneShot(clip, effectsVolume * .65f); }
         public void Fire() { if (shot != null) weapon.PlayOneShot(shot, effectsVolume); }
+        public void EmptyClick() { if (switchOff != null) { weapon.pitch = 1.8f; weapon.PlayOneShot(switchOff, effectsVolume * .7f); weapon.pitch = 1f; } }
         public void Pickup() { if (pickup != null) actions.PlayOneShot(pickup, effectsVolume * .6f); }
         public void Reload(float duration)
         {

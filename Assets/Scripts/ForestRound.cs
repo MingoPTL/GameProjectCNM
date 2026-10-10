@@ -73,7 +73,7 @@ namespace ForestSurvival
                 Mat(new Color(.3f, .24f, .15f)), stone, bark, foliage, Mat(new Color(.32f, .43f, .17f)));
             Physics.SyncTransforms();
             GameObject cabinRoot = new GameObject("Spawn cabin"); cabinRoot.transform.SetParent(transform, false);
-            Cabin = cabinRoot.AddComponent<SpawnCabin>(); Cabin.Build(Landscape.Height(0, 5));
+            Cabin = cabinRoot.AddComponent<SpawnCabin>(); Cabin.Build(Landscape.Height(0, 14));
             var rockPositions = new List<Vector3>();
             for (int i = 0; i < rockCount * 16 && RocksPlaced < rockCount; i++)
             {
@@ -261,8 +261,10 @@ namespace ForestSurvival
         {
             GameObject obj = new GameObject("Shot trail"); obj.transform.SetParent(transform);
             LineRenderer line = obj.AddComponent<LineRenderer>(); line.sharedMaterial = tracerMaterial;
-            line.startColor = line.endColor = Color.yellow; line.startWidth = .035f; line.endWidth = .01f;
-            line.positionCount = 2; line.SetPosition(0, from); line.SetPosition(1, to); Destroy(obj, .07f);
+            line.startColor = new Color(1f, 0.9f, 0.3f, 1f);
+            line.endColor = new Color(1f, 0.5f, 0.1f, 0.7f);
+            line.startWidth = .045f; line.endWidth = .015f;
+            line.positionCount = 2; line.SetPosition(0, from); line.SetPosition(1, to); Destroy(obj, .1f);
         }
 
         void OnDestroy()

@@ -1,25 +1,42 @@
 namespace ForestSurvival
 {
-    // Quest items are separate from the supply inventory, so a full bag cannot block the puzzle.
+    /// <summary>
+    /// Tracks the cabin quest state: hidden key → unlock gun cabinet → loot items → find key fragment.
+    /// Quest items are separate from the supply inventory, so a full bag cannot block the puzzle.
+    /// </summary>
     public sealed class CabinProgress
     {
         public bool KeyPicked { get; private set; }
-        public bool Unlocked { get; private set; }
+        public bool CabinetUnlocked { get; private set; }
+        public bool LootTaken { get; private set; }
         public bool FragmentRecovered { get; private set; }
-        public bool HasKey => KeyPicked && !Unlocked;
+        public bool HasKey => KeyPicked && !CabinetUnlocked;
+
+        /// <summary>Pick up the hidden key. Returns true the first time only.</summary>
         public bool PickKey()
         {
             if (KeyPicked) return false;
             KeyPicked = true; return true;
         }
+
+        /// <summary>Unlock the gun cabinet with the key. Returns true on success.</summary>
         public bool Unlock()
         {
             if (!HasKey) return false;
-            Unlocked = true; return true;
+            CabinetUnlocked = true; return true;
         }
+
+        /// <summary>Mark the loot from the cabinet as taken.</summary>
+        public bool TakeLoot()
+        {
+            if (!CabinetUnlocked || LootTaken) return false;
+            LootTaken = true; return true;
+        }
+
+        /// <summary>Take the key fragment to win the round.</summary>
         public bool TakeFragment()
         {
-            if (!Unlocked || FragmentRecovered) return false;
+            if (!CabinetUnlocked || FragmentRecovered) return false;
             FragmentRecovered = true; return true;
         }
     }

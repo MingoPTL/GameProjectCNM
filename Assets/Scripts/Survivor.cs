@@ -17,12 +17,29 @@ namespace ForestSurvival
         public bool Reloading => reloadRemaining > 0;
         public float ReloadProgress => Reloading ? 1 - reloadRemaining / 1.4f : 0;
         public bool InventoryOpen { get; private set; }
-        public bool CanAct => health > 0 && !ForestRound.Active.finished;
-        public bool IsAiming => CanAct && ForestRound.Active.IsPlaying && !InventoryOpen && Cursor.lockState == CursorLockMode.Locked
+        public bool CanAct => health > 0 && ForestRound.Active != null && !ForestRound.Active.finished;
+        public bool IsAiming => CanAct && ForestRound.Active != null && ForestRound.Active.IsPlaying && !InventoryOpen && Cursor.lockState == CursorLockMode.Locked
             && GunEquipped && !Reloading && Input.GetMouseButton(1);
         public bool hasGun;
-        bool gunHolstered;
+        public bool gunHolstered;
         public bool GunEquipped => hasGun && !gunHolstered;
+        public void EquipGun(bool equip = true)
+        {
+            if (!hasGun) return;
+            gunHolstered = !equip;
+            blockFireUntilRelease = true;
+            if (gunHolstered)
+            {
+                reloadRemaining = 0;
+                if (sounds != null) sounds.CancelReload();
+                aimBlend = 0;
+                view.fieldOfView = 70;
+            }
+        }
+        public void LoadMagazine(int count)
+        {
+            magazine = Mathf.Clamp(magazine + count, 0, 12);
+        }
         public bool FirstPerson => firstPerson;
         public Quaternion BodyLookRotation => Quaternion.Euler(pitch, yaw, 0);
         public SurvivorEquipment Equipment { get; set; }
@@ -112,7 +129,11 @@ namespace ForestSurvival
                 if (!Reloading)
                 {
                     int count = Mathf.Min(12 - magazine, ammo);
-                    if (count > 0 && Inventory.Consume(SupplyKind.Ammo, count)) magazine += count;
+                    if (count > 0 && Inventory.Consume(SupplyKind.Ammo, count))
+                    {
+                        magazine += count;
+                        Notify("Da nap xong dan: " + magazine + "/12 vien!");
+                    }
                 }
             }
             if (Input.GetKeyDown(KeyCode.R)) BeginReload();
@@ -138,7 +159,7 @@ namespace ForestSurvival
             if (Physics.Raycast(ray, out RaycastHit interactionHit, 8, WorldMask, QueryTriggerInteraction.Collide))
             {
                 CabinInteractable target = interactionHit.collider.GetComponentInParent<CabinInteractable>();
-                if (target != null && Vector3.Distance(eye, interactionHit.point) <= 3f &&
+                if (target != null && target.isActiveAndEnabled && !string.IsNullOrEmpty(target.Prompt) && Vector3.Distance(eye, interactionHit.point) <= 3f &&
                     (!Physics.Linecast(eye, interactionHit.point, out RaycastHit blocker, WorldMask, QueryTriggerInteraction.Collide) ||
                      blocker.collider.GetComponentInParent<CabinInteractable>() == target))
                 {
@@ -162,22 +183,60 @@ namespace ForestSurvival
                 prompt = "[E] " + selectedLoot.Label;
                 if (Input.GetKeyDown(KeyCode.E)) { selectedLoot.Collect(this); selectedLoot = null; prompt = ""; }
             }
-            if (!blockFireUntilRelease && Input.GetMouseButton(0) && GunEquipped && magazine > 0 && !Reloading && Time.time >= nextShot)
+            if (!blockFireUntilRelease && Input.GetMouseButton(0))
             {
-                magazine--; nextShot = Time.time + .25f;
-                sounds.Fire();
-                Vector3 target = ray.GetPoint(100);
-                if (Physics.Raycast(ray, out RaycastHit aim, 100, WorldMask, QueryTriggerInteraction.Ignore)) target = aim.point;
-                Vector3 muzzle = Equipment != null ? Equipment.MuzzlePosition : eye + transform.forward * .55f;
-                Vector3 direction = (target - muzzle).normalized;
-                if (Physics.Raycast(muzzle, direction, out RaycastHit impact, 100, WorldMask, QueryTriggerInteraction.Ignore))
+                if (hasGun && gunHolstered)
                 {
-                    target = impact.point;
-                    ForestEnemy enemy = impact.collider.GetComponent<ForestEnemy>();
-                    if (enemy != null) enemy.TakeHit();
+                    EquipGun(true);
+                    Notify("Da rut sung san sang ban!");
                 }
-                ForestRound.Active.Tracer(muzzle, target);
-                if (Equipment != null) Equipment.OnShot();
+
+                if (GunEquipped)
+                {
+                    if (magazine > 0)
+                    {
+                        if (!Reloading && Time.time >= nextShot)
+                        {
+                            magazine--; nextShot = Time.time + .22f;
+                            sounds.Fire();
+                            Vector3 target = ray.GetPoint(100);
+                            if (Physics.Raycast(ray, out RaycastHit aim, 100, WorldMask, QueryTriggerInteraction.Ignore)) target = aim.point;
+                            Vector3 muzzle = Equipment != null ? Equipment.MuzzlePosition : eye + transform.forward * .55f;
+                            Vector3 direction = (target - muzzle).normalized;
+                            ForestEnemy enemy = null;
+                            if (Physics.Raycast(muzzle, direction, out RaycastHit impact, 100, WorldMask, QueryTriggerInteraction.Ignore))
+                            {
+                                target = impact.point;
+                                enemy = impact.collider.GetComponentInParent<ForestEnemy>();
+                            }
+                            if (enemy == null && Physics.Raycast(ray, out RaycastHit directHit, 100, WorldMask, QueryTriggerInteraction.Ignore))
+                            {
+                                enemy = directHit.collider.GetComponentInParent<ForestEnemy>();
+                            }
+                            if (enemy != null) enemy.TakeHit();
+                            ForestRound.Active.Tracer(muzzle, target);
+                            if (Equipment != null) Equipment.OnShot();
+
+                            if (magazine == 0 && ammo > 0)
+                            {
+                                BeginReload();
+                            }
+                        }
+                    }
+                    else if (!Reloading && Time.time >= nextShot)
+                    {
+                        nextShot = Time.time + .35f;
+                        if (ammo > 0)
+                        {
+                            BeginReload();
+                        }
+                        else
+                        {
+                            sounds.EmptyClick();
+                            Notify("Het dan! Can nhat them hop dan du tru de nap.");
+                        }
+                    }
+                }
             }
         }
 
@@ -237,11 +296,20 @@ namespace ForestSurvival
         {
             if (!CanAct || Reloading) return;
             if (!hasGun) { Notify("Chua co sung."); return; }
-            if (!GunEquipped) { Notify("Nhan [1] de rut sung truoc khi nap dan."); return; }
-            if (ammo == 0) { Notify("Het dan du tru."); return; }
-            if (magazine >= 12) { Notify("Bang dan da day."); return; }
+            if (gunHolstered)
+            {
+                EquipGun(true);
+            }
+            if (ammo == 0)
+            {
+                sounds.EmptyClick();
+                Notify("Het dan du tru! Can nhat them hop dan de nap.");
+                return;
+            }
+            if (magazine >= 12) { Notify("Bang dan da day (12/12 vien)."); return; }
             reloadRemaining = 1.4f;
             sounds.Reload(1.4f);
+            Notify("Dang nap dan...");
         }
         public void UseFood(int slot = -1)
         {

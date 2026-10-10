@@ -49,8 +49,9 @@ namespace ForestSurvival
             rolling -= 5 * Mathf.Exp(-((x + 30) * (x + 30) + (z - 55) * (z - 55)) / 1400f);
             float edge = Mathf.Max(Mathf.Abs(x), Mathf.Abs(z));
             float rim = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(Size * .5f - 26, Size * .5f, edge));
-            return rolling * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(12, 30, distance))
+            float raw = rolling * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(12, 30, distance))
                 + rim * (30 + 12 * Mathf.PerlinNoise(x * .045f + 90, z * .045f + 90));
+            return raw * SpawnCabin.CabinFlatFactor(x, z);
         }
 
         public static bool IsTrail(float x, float z)

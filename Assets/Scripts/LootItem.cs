@@ -87,20 +87,57 @@ namespace ForestSurvival
             {
                 case Kind.Gun:
                     if (player.hasGun) { player.Notify("Ban da trang bi sung."); return; }
-                    if (grantsStarterAmmo && !player.Inventory.TryAdd(SupplyKind.Ammo, 24)) { player.Notify("Tui day — can cho cho 24 vien dan kem sung."); return; }
-                    player.hasGun = true; break;
+                    player.hasGun = true;
+                    player.EquipGun(true);
+                    if (grantsStarterAmmo)
+                    {
+                        // 12 rounds loaded directly in magazine, 12 rounds in reserve inventory
+                        player.LoadMagazine(12);
+                        player.Inventory.TryAdd(SupplyKind.Ammo, 12);
+                    }
+                    else
+                    {
+                        int toLoad = Mathf.Min(12 - player.Magazine, player.ammo);
+                        if (toLoad > 0 && player.Inventory.Consume(SupplyKind.Ammo, toLoad)) player.LoadMagazine(toLoad);
+                    }
+                    break;
                 case Kind.Flashlight:
-                    if (player.hasLight) { player.Notify("Ban da trang bi den pin."); return; }
+                    if (player.hasLight)
+                    {
+                        if (player.battery < 100f)
+                        {
+                            player.battery = 100f;
+                            player.Notify("Den pin moi: da sac day 100% pin!");
+                            break;
+                        }
+                        if (player.Inventory.TryAdd(SupplyKind.Battery, 1))
+                        {
+                            player.Notify("Da lay pin tu den pin (+1 Pin)!");
+                            break;
+                        }
+                        player.Notify("Ban da co den pin va tui pin da day.");
+                        return;
+                    }
                     player.hasLight = true; break;
                 default:
                     SupplyKind supply = kind == Kind.Ammo ? SupplyKind.Ammo : kind == Kind.Food ? SupplyKind.Food : SupplyKind.Battery;
                     if (!player.Inventory.TryAdd(supply, Amount)) { player.Notify("TUI DO DAY — nhan Tab de sap xep hoac bo bot do."); return; }
+                    if (kind == Kind.Ammo && player.hasGun && player.Magazine < 12)
+                    {
+                        int toLoad = Mathf.Min(12 - player.Magazine, player.ammo);
+                        if (toLoad > 0 && player.Inventory.Consume(SupplyKind.Ammo, toLoad)) player.LoadMagazine(toLoad);
+                    }
                     break;
             }
             collected = true; Items.Remove(this);
             var sounds = player.GetComponent<PlayerAudio>();
             if (sounds != null) sounds.Pickup();
-            player.Notify("DA NHAT: " + ItemName + " x" + Amount + (kind == Kind.Gun ? " — R: nap dan" : kind == Kind.Flashlight ? " — F: bat den" : kind == Kind.Food ? " — H: hoi mau" : kind == Kind.Battery ? " — B: thay pin" : ""));
+            string msg = kind == Kind.Gun ? "DA NHAT: SUNG LUC (" + player.Magazine + "/12 vien) — Chuot trai: ban | R: nap dan"
+                : kind == Kind.Ammo ? "DA NHAT: HOP DAN x" + Amount + " (Sung: " + player.Magazine + "/12 | Du tru: " + player.ammo + ") — Chuot trai: ban"
+                : kind == Kind.Flashlight ? "DA NHAT: DEN PIN — F: bat den"
+                : kind == Kind.Food ? "DA NHAT: TUI THUC AN x" + Amount + " — H: hoi mau"
+                : "DA NHAT: PIN DU PHONG x" + Amount + " — B: thay pin";
+            player.Notify(msg);
             Destroy(gameObject);
         }
     }

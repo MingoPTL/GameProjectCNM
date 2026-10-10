@@ -95,9 +95,9 @@ namespace ForestSurvival
             int seconds = Mathf.CeilToInt(round.SecondsLeft);
             Label(new Rect(40, 54, 290, 28), (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00") + "   |   Song qua dem nay");
             Label(new Rect(24, 98, 660, 28), "1  CAT/RUT SUNG   |   CHUOT PHAI  NGAM   |   TAB  TUI DO   |   F  DEN PIN", small, muted);
-            Label(new Rect(24, 126, 530, 24), "THANG: Lay manh chia trong nha HOAC song toi sang.", small, green);
+            Label(new Rect(24, 126, 530, 24), "THANG: Song sot qua dem nay.", small, green);
             CabinProgress quest = round.Cabin.Progress;
-            Label(new Rect(24, 150, 530, 24), quest.Unlocked ? "Tu da mo: lay manh chia ben trong [E]." : quest.HasKey ? "Da co chia khoa tu kinh. Den tu va nhan E." : "Kham pha can nha gan diem xuat phat [E].", small, muted);
+            Label(new Rect(24, 150, 530, 24), quest.CabinetUnlocked ? (quest.LootTaken ? "Da lay het do trong tu sung!" : "Tu da mo: lay vu khi va do tiep te [E].") : quest.HasKey ? "Da co chia khoa tu sung. Den tu va nhan E." : "Kham pha can nha: tim chia khoa tu sung [E].", small, muted);
             Rect mapPanel = new Rect(width - 250, 24, 226, 266);
             Fill(mapPanel, panel);
             Label(new Rect(mapPanel.x + 10, mapPanel.y + 6, 210, 20), "BAN DO   /   DO GAN 50 m", small, green);
@@ -120,8 +120,23 @@ namespace ForestSurvival
             Fill(new Rect(width - 284, y, 260, 100), panel);
             Label(new Rect(width - 268, y + 10, 228, 20), player.hasGun ? (player.GunEquipped ? "SUNG LUC  /  12 VIEN" : "DA CAT SUNG  /  [1] RUT") : "CHUA TRANG BI SUNG", small, muted);
             Label(new Rect(width - 270, y + 31, 220, 50), player.hasGun ? player.Magazine.ToString("00") + " / " + player.ammo.ToString("00") : "-- / --", number);
-            if (player.Reloading) Bar(new Rect(width - 268, y + 86, 228, 4), player.ReloadProgress, Accent(SupplyKind.Ammo));
-            else Label(new Rect(width - 145, y + 77, 105, 20), "R  Nap dan", small, muted);
+            if (player.Reloading)
+            {
+                Bar(new Rect(width - 268, y + 86, 228, 6), player.ReloadProgress, Accent(SupplyKind.Ammo));
+                Label(new Rect(width - 268, y + 70, 228, 16), "DANG NAP DAN...", small, Accent(SupplyKind.Ammo));
+            }
+            else if (player.hasGun && player.Magazine == 0 && player.ammo > 0)
+            {
+                Label(new Rect(width - 200, y + 75, 160, 20), "[R] NAP DAN NGAY", small, Accent(SupplyKind.Ammo));
+            }
+            else if (player.hasGun && player.Magazine == 0 && player.ammo == 0)
+            {
+                Label(new Rect(width - 200, y + 75, 160, 20), "HET DAN DU TRU", small, new Color(1, .3f, .27f));
+            }
+            else
+            {
+                Label(new Rect(width - 145, y + 77, 105, 20), "R  Nap dan", small, muted);
+            }
         }
         void DrawWorldLabels()
         {

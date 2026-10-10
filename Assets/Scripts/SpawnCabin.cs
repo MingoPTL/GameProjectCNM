@@ -4,49 +4,296 @@ using UnityEngine.Rendering;
 
 namespace ForestSurvival
 {
+    /// <summary>
+    /// Spawns the player cabin near the start location. Uses the CGTrader concrete house model
+    /// if the prefab exists, otherwise falls back to the procedural box house.
+    /// Interior contains: bed, desk with drawer, bookshelf, gun cabinet (locked), and decorations.
+    /// The key is hidden in one of three random spots; finding it unlocks the gun cabinet
+    /// which spawns lootable items (gun, ammo, flashlight battery) and a key fragment.
+    /// </summary>
     public class SpawnCabin : MonoBehaviour
     {
         public CabinProgress Progress { get; } = new CabinProgress();
         readonly List<Material> materials = new List<Material>();
-        Transform door;
-        GameObject hiddenKey, fragment;
-        Collider fragmentTrigger;
-        public static bool InFootprint(float x, float z, float padding = 1f)
-            => Mathf.Abs(x) < 4 + padding && z > 1.5f - padding && z < 8.5f + padding;
 
+        Transform cabinetDoor;
+        CabinInteractable cabinetInteractable;
+        GameObject hiddenKey;
+
+        // Loot items spawned inside the cabinet when opened.
+        readonly List<GameObject> cabinetLoot = new List<GameObject>();
+        bool lootSpawned;
+
+        // Which spot hides the key this round (0 = bed, 1 = drawer, 2 = bookshelf).
+        int keySpot;
+
+        GameObject houseModel;
+
+        public static bool InFootprint(float x, float z, float padding = 1f)
+            => Mathf.Abs(x) < 12.5f + padding && z > -0.5f - padding && z < 25.0f + padding;
+
+        /// <summary>
+        /// Returns 0 under the cabin footprint to flatten terrain completely,
+        /// smoothly transitioning to 1 outside.
+        /// </summary>
+        public static float CabinFlatFactor(float x, float z)
+        {
+            float dx = Mathf.Max(0, Mathf.Abs(x - 0.5f) - 12.0f);
+            float dz = Mathf.Max(0, z < 12.0f ? 0.0f - z : z - 24.5f);
+            float dist = Mathf.Sqrt(dx * dx + dz * dz);
+            return Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0, 6.0f, dist));
+        }
+
+        // ─── Materials ───────────────────────────────────────────────────
         Material Mat(Color color, bool glass = false)
         {
-            Material m = new Material(Shader.Find("Standard")); m.color = color;
+            Material m = new Material(Shader.Find("Standard"));
+            m.color = color;
             m.SetFloat("_Glossiness", glass ? .75f : .12f);
             if (glass)
             {
-                m.SetFloat("_Mode", 3); m.SetOverrideTag("RenderType", "Transparent");
-                m.SetInt("_SrcBlend", (int)BlendMode.One); m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
-                m.SetInt("_ZWrite", 0); m.EnableKeyword("_ALPHAPREMULTIPLY_ON"); m.renderQueue = 3000;
+                m.SetFloat("_Mode", 3);
+                m.SetOverrideTag("RenderType", "Transparent");
+                m.SetInt("_SrcBlend", (int)BlendMode.One);
+                m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+                m.SetInt("_ZWrite", 0);
+                m.EnableKeyword("_ALPHAPREMULTIPLY_ON");
+                m.renderQueue = 3000;
             }
-            materials.Add(m); return m;
+            materials.Add(m);
+            return m;
         }
+
+        // ─── Primitive helpers ───────────────────────────────────────────
         GameObject Box(Transform parent, string name, Vector3 p, Vector3 size, Material m, bool solid = true)
         {
-            GameObject obj = GameObject.CreatePrimitive(PrimitiveType.Cube); obj.name = name;
-            obj.transform.SetParent(parent, false); obj.transform.localPosition = p; obj.transform.localScale = size;
+            GameObject obj = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            obj.name = name;
+            obj.transform.SetParent(parent, false);
+            obj.transform.localPosition = p;
+            obj.transform.localScale = size;
             obj.GetComponent<Renderer>().sharedMaterial = m;
-            if (!solid) { obj.GetComponent<Collider>().enabled = false; Destroy(obj.GetComponent<Collider>()); }
+            if (!solid)
+            {
+                obj.GetComponent<Collider>().enabled = false;
+                Destroy(obj.GetComponent<Collider>());
+            }
             return obj;
         }
+
         CabinInteractable Target(GameObject obj, CabinInteractable.Target type)
         {
-            CabinInteractable target = obj.AddComponent<CabinInteractable>(); target.cabin = this; target.target = type; return target;
+            CabinInteractable target = obj.AddComponent<CabinInteractable>();
+            target.cabin = this;
+            target.target = type;
+            return target;
         }
+
+        // ─── Build ───────────────────────────────────────────────────────
         public void Build(float ground)
         {
-            transform.localPosition = new Vector3(0, ground, 5);
-            Material wood = Mat(new Color(.26f, .14f, .075f)), trim = Mat(new Color(.12f, .07f, .04f));
-            Material floor = Mat(new Color(.39f, .27f, .16f)), roof = Mat(new Color(.11f, .16f, .15f));
-            Material cloth = Mat(new Color(.28f, .39f, .33f)), pillow = Mat(new Color(.72f, .68f, .53f));
-            Material glass = Mat(new Color(.37f, .68f, .72f, .18f), true), gold = Mat(new Color(1, .69f, .12f));
-            Material fragmentMat = Mat(new Color(.3f, .9f, 1));
-            fragmentMat.EnableKeyword("_EMISSION"); fragmentMat.SetColor("_EmissionColor", new Color(.08f, .3f, .35f));
+            transform.localPosition = new Vector3(0, ground, 14);
+
+            // Decide which spot hides the key this round (seeded by ForestRound).
+            keySpot = Random.Range(0, 3);
+
+            // Try loading the CGTrader concrete house prefab.
+            GameObject housePrefab = Resources.Load<GameObject>("House/ConcreteHouse");
+            if (housePrefab != null)
+            {
+                houseModel = Instantiate(housePrefab, transform, false);
+                houseModel.name = "House model";
+                houseModel.transform.localPosition = Vector3.zero;
+                houseModel.transform.localRotation = Quaternion.identity;
+                houseModel.transform.localScale = Vector3.one * 0.65f;
+            }
+            else
+            {
+                BuildProceduralShell();
+            }
+
+            // Materials shared by interior furniture.
+            Material wood = Mat(new Color(.26f, .14f, .075f));
+            Material trim = Mat(new Color(.12f, .07f, .04f));
+            Material cloth = Mat(new Color(.28f, .39f, .33f));
+            Material pillow = Mat(new Color(.72f, .68f, .53f));
+            Material metal = Mat(new Color(.22f, .24f, .26f));
+            Material gold = Mat(new Color(1, .69f, .12f));
+            Material glass = Mat(new Color(.37f, .68f, .72f, .18f), true);
+            Material green = Mat(new Color(.18f, .32f, .15f));
+
+            // Solid wood subfloor foundation to ensure zero terrain peeking and seamless interior floor.
+            Box(transform, "Interior subfloor", new Vector3(1.5f, 0.04f, -0.5f), new Vector3(17.5f, 0.04f, 16.0f), wood, false);
+
+            // ─── BED (left room) ─────────────────────────────────────────
+            GameObject bed = new GameObject("Bed - search underneath");
+            bed.transform.SetParent(transform, false);
+            bed.transform.localPosition = new Vector3(-4.0f, 0.07f, 1.5f);
+            Target(bed, CabinInteractable.Target.Bed);
+
+            Box(bed.transform, "Bed frame", new Vector3(0, .72f, 0), new Vector3(1.85f, .15f, 2.6f), trim);
+            Box(bed.transform, "Mattress", new Vector3(0, .91f, 0), new Vector3(1.75f, .25f, 2.5f), cloth);
+            Box(bed.transform, "Pillow", new Vector3(0, 1.1f, .82f), new Vector3(1.2f, .15f, .5f), pillow);
+            for (int x = -1; x <= 1; x += 2)
+                for (int z = -1; z <= 1; z += 2)
+                    Box(bed.transform, "Bed leg", new Vector3(x * .78f, .42f, z * 1.1f), new Vector3(.12f, .55f, .12f), trim);
+
+            // Hidden key under the bed (only if keySpot == 0).
+            if (keySpot == 0)
+            {
+                hiddenKey = BuildKeyVisual(bed.transform, new Vector3(.65f, .23f, -.3f), gold);
+            }
+
+            // ─── DESK WITH DRAWER (right side, near entrance) ────────────
+            GameObject desk = new GameObject("Desk with drawer");
+            desk.transform.SetParent(transform, false);
+            desk.transform.localPosition = new Vector3(4.5f, 0.07f, -2.5f);
+            Target(desk, CabinInteractable.Target.Drawer);
+
+            Box(desk.transform, "Desktop", new Vector3(0, .82f, 0), new Vector3(1.6f, .08f, .8f), wood);
+            for (int x = -1; x <= 1; x += 2)
+                for (int z = -1; z <= 1; z += 2)
+                    Box(desk.transform, "Desk leg", new Vector3(x * .7f, .41f, z * .3f), new Vector3(.08f, .82f, .08f), trim);
+
+            // Drawer body.
+            GameObject drawer = new GameObject("Desk drawer - search inside");
+            drawer.transform.SetParent(desk.transform, false);
+            drawer.transform.localPosition = new Vector3(0, .62f, -.08f);
+            Target(drawer, CabinInteractable.Target.Drawer);
+
+            Box(drawer.transform, "Drawer front", new Vector3(0, 0, -.38f), new Vector3(.6f, .22f, .04f), trim);
+            Box(drawer.transform, "Drawer handle", new Vector3(0, 0, -.42f), new Vector3(.18f, .04f, .05f), metal);
+            Box(drawer.transform, "Drawer bottom", new Vector3(0, -.09f, -.12f), new Vector3(.56f, .04f, .5f), wood);
+
+            // Hidden key in drawer (only if keySpot == 1).
+            if (keySpot == 1)
+            {
+                hiddenKey = BuildKeyVisual(drawer.transform, new Vector3(.12f, .02f, -.15f), gold);
+            }
+
+            // Desk decorations: lantern and papers.
+            Box(desk.transform, "Paper stack", new Vector3(-.3f, .9f, .1f), new Vector3(.4f, .06f, .3f), Mat(new Color(.9f, .87f, .78f)));
+            GameObject lantern = new GameObject("Desk lantern");
+            lantern.transform.SetParent(desk.transform, false);
+            lantern.transform.localPosition = new Vector3(.45f, .86f, .05f);
+            Box(lantern.transform, "Lantern base", Vector3.zero, new Vector3(.18f, .06f, .18f), metal, false);
+            Box(lantern.transform, "Lantern body", new Vector3(0, .18f, 0), new Vector3(.12f, .3f, .12f), Mat(new Color(1, .92f, .6f, .35f), true), false);
+            Box(lantern.transform, "Lantern top", new Vector3(0, .35f, 0), new Vector3(.14f, .04f, .14f), metal, false);
+
+            // ─── BOOKSHELF (back wall, center-left) ──────────────────────
+            GameObject bookshelf = new GameObject("Bookshelf");
+            bookshelf.transform.SetParent(transform, false);
+            bookshelf.transform.localPosition = new Vector3(-1.5f, 0.07f, 5.0f);
+            Target(bookshelf, CabinInteractable.Target.Bookshelf);
+
+            // Shelf frame.
+            Box(bookshelf.transform, "Shelf back", new Vector3(0, 1.1f, .22f), new Vector3(1.3f, 2.0f, .08f), wood);
+            foreach (float y in new[] { .15f, .65f, 1.15f, 1.65f, 2.05f })
+                Box(bookshelf.transform, "Shelf plank", new Vector3(0, y, 0), new Vector3(1.3f, .08f, .42f), wood);
+            for (int x = -1; x <= 1; x += 2)
+                Box(bookshelf.transform, "Shelf side", new Vector3(x * .65f, 1.1f, 0), new Vector3(.06f, 2.0f, .42f), wood);
+
+            // Books on shelves (decorative).
+            Color[] bookColors = { new Color(.6f, .15f, .1f), new Color(.1f, .2f, .55f), new Color(.45f, .35f, .1f), new Color(.15f, .45f, .2f), new Color(.5f, .1f, .4f) };
+            for (int shelf = 0; shelf < 3; shelf++)
+            {
+                float shelfY = .19f + shelf * .5f;
+                int bookCount = Random.Range(3, 6);
+                float startX = -.5f;
+                for (int b = 0; b < bookCount; b++)
+                {
+                    float bookWidth = Random.Range(.06f, .14f);
+                    float bookHeight = Random.Range(.28f, .42f);
+                    Material bookMat = Mat(bookColors[Random.Range(0, bookColors.Length)]);
+                    Box(bookshelf.transform, "Book", new Vector3(startX + bookWidth / 2, shelfY + bookHeight / 2, .02f),
+                        new Vector3(bookWidth, bookHeight, .22f), bookMat, false);
+                    startX += bookWidth + .02f;
+                    if (startX > .5f) break;
+                }
+            }
+
+            // Hidden key behind books (only if keySpot == 2).
+            if (keySpot == 2)
+            {
+                hiddenKey = BuildKeyVisual(bookshelf.transform, new Vector3(.35f, .85f, .15f), gold);
+            }
+
+            // ─── GUN CABINET (right side, back wall) ─────────────────────
+            GameObject cabinet = new GameObject("Locked gun cabinet");
+            cabinet.transform.SetParent(transform, false);
+            cabinet.transform.localPosition = new Vector3(4.5f, 0.07f, 4.5f);
+            cabinetInteractable = Target(cabinet, CabinInteractable.Target.Cabinet);
+
+            // Cabinet body — taller than the old glass cabinet.
+            Box(cabinet.transform, "Back", new Vector3(0, 1.1f, .35f), new Vector3(1.4f, 2.0f, .1f), metal);
+            foreach (float sx in new[] { -.7f, .7f })
+                Box(cabinet.transform, "Side", new Vector3(sx, 1.1f, 0), new Vector3(.08f, 2.0f, .7f), metal);
+            foreach (float y in new[] { .15f, 1.1f, 2.05f })
+                Box(cabinet.transform, "Shelf", new Vector3(0, y, 0), new Vector3(1.4f, .1f, .75f), metal);
+
+            // Cabinet door (opens when unlocked).
+            cabinetDoor = new GameObject("Cabinet door hinge").transform;
+            cabinetDoor.SetParent(cabinet.transform, false);
+            cabinetDoor.localPosition = new Vector3(-.7f, 0, -.4f);
+            Box(cabinetDoor, "Metal door", new Vector3(.7f, 1.1f, 0), new Vector3(1.38f, 1.9f, .06f), metal);
+            Box(cabinetDoor, "Door handle", new Vector3(1.25f, 1.1f, -.06f), new Vector3(.06f, .18f, .08f), gold);
+
+            // Lock indicator — small padlock shape on the door.
+            Box(cabinetDoor, "Padlock body", new Vector3(1.25f, .9f, -.06f), new Vector3(.1f, .12f, .06f), gold);
+            Box(cabinetDoor, "Padlock shackle", new Vector3(1.25f, 1.0f, -.06f), new Vector3(.06f, .06f, .04f), gold, false);
+
+            // Warning/label strip on the cabinet.
+            Material warningMat = Mat(new Color(.85f, .65f, .08f));
+            Box(cabinet.transform, "Warning strip", new Vector3(0, .45f, -.39f), new Vector3(.8f, .12f, .01f), warningMat, false);
+
+            // Interior gun rack outline.
+            Material gunSilhouette = Mat(new Color(.08f, .08f, .1f));
+            Box(cabinet.transform, "Gun rack outline", new Vector3(0, 1.5f, .15f), new Vector3(.7f, .22f, .16f), gunSilhouette, false);
+
+            // ─── CHAIR at the desk ───────────────────────────────────────
+            GameObject chair = new GameObject("Chair");
+            chair.transform.SetParent(transform, false);
+            chair.transform.localPosition = new Vector3(4.5f, 0.07f, -3.3f);
+            Box(chair.transform, "Seat", new Vector3(0, .48f, 0), new Vector3(.5f, .06f, .5f), wood);
+            Box(chair.transform, "Backrest", new Vector3(0, .82f, .23f), new Vector3(.5f, .62f, .06f), wood);
+            for (int cx = -1; cx <= 1; cx += 2)
+                for (int cz = -1; cz <= 1; cz += 2)
+                    Box(chair.transform, "Chair leg", new Vector3(cx * .2f, .24f, cz * .2f), new Vector3(.05f, .48f, .05f), trim);
+
+            // ─── RUG on the floor ────────────────────────────────────────
+            Material rugMat = Mat(new Color(.42f, .18f, .12f));
+            Box(transform, "Floor rug", new Vector3(1.5f, 0.08f, 1.0f), new Vector3(4.5f, .02f, 3.5f), rugMat, false);
+
+            // ─── WARM LIGHTING ───────────────────────────────────────────
+            Light lamp = new GameObject("Warm cabin lamp").AddComponent<Light>();
+            lamp.transform.SetParent(transform, false);
+            lamp.transform.localPosition = new Vector3(1.5f, 3.2f, 1.0f);
+            lamp.type = LightType.Point;
+            lamp.color = new Color(1, .78f, .48f);
+            lamp.intensity = 2.0f;
+            lamp.range = 14;
+            lamp.shadows = LightShadows.None;
+
+            // Smaller accent light near the gun cabinet.
+            Light cabinetLight = new GameObject("Cabinet accent light").AddComponent<Light>();
+            cabinetLight.transform.SetParent(transform, false);
+            cabinetLight.transform.localPosition = new Vector3(4.5f, 2.5f, 4.5f);
+            cabinetLight.type = LightType.Point;
+            cabinetLight.color = new Color(.6f, .7f, 1f);
+            cabinetLight.intensity = .6f;
+            cabinetLight.range = 5;
+            cabinetLight.shadows = LightShadows.None;
+        }
+
+        // ─── Build fallback procedural shell ─────────────────────────────
+        void BuildProceduralShell()
+        {
+            Material wood = Mat(new Color(.26f, .14f, .075f));
+            Material floor = Mat(new Color(.39f, .27f, .16f));
+            Material roof = Mat(new Color(.11f, .16f, .15f));
+            Material trim = Mat(new Color(.12f, .07f, .04f));
+            Material glass = Mat(new Color(.37f, .68f, .72f, .18f), true);
+
             Box(transform, "Wood floor", new Vector3(0, .08f, 0), new Vector3(8.2f, .16f, 7.2f), floor);
             Box(transform, "Back wall", new Vector3(0, 1.65f, 3.5f), new Vector3(8, 3, .2f), wood);
             foreach (float side in new[] { -1f, 1f })
@@ -62,61 +309,150 @@ namespace ForestSurvival
                 slope.transform.localRotation = Quaternion.Euler(0, 0, -side * 18);
             }
             Box(transform, "Door lintel", new Vector3(0, 2.85f, -3.5f), new Vector3(2, .6f, .2f), trim);
-            // The doorway is open and wide enough for both the player and pursuing enemies.
-            GameObject bed = new GameObject("Bed - search underneath"); bed.transform.SetParent(transform, false);
-            bed.transform.localPosition = new Vector3(-2.35f, 0, 1.2f); Target(bed, CabinInteractable.Target.Bed);
-            Box(bed.transform, "Bed frame", new Vector3(0, .72f, 0), new Vector3(1.85f, .15f, 2.6f), trim);
-            Box(bed.transform, "Mattress", new Vector3(0, .91f, 0), new Vector3(1.75f, .25f, 2.5f), cloth);
-            Box(bed.transform, "Pillow", new Vector3(0, 1.1f, .82f), new Vector3(1.2f, .15f, .5f), pillow);
-            for (int x = -1; x <= 1; x += 2) for (int z = -1; z <= 1; z += 2)
-                Box(bed.transform, "Bed leg", new Vector3(x * .78f, .42f, z * 1.1f), new Vector3(.12f, .55f, .12f), trim);
-            hiddenKey = new GameObject("Cabinet key under bed"); hiddenKey.transform.SetParent(bed.transform, false);
-            hiddenKey.transform.localPosition = new Vector3(.65f, .23f, -.3f);
-            Box(hiddenKey.transform, "Key shaft", Vector3.zero, new Vector3(.3f, .035f, .045f), gold, false);
-            Box(hiddenKey.transform, "Key bow", new Vector3(-.2f, 0, 0), new Vector3(.13f, .04f, .14f), gold, false);
-            Box(hiddenKey.transform, "Key tooth", new Vector3(.1f, 0, .055f), new Vector3(.04f, .04f, .1f), gold, false);
-            GameObject cabinet = new GameObject("Locked glass cabinet"); cabinet.transform.SetParent(transform, false);
-            cabinet.transform.localPosition = new Vector3(2.55f, 0, 2.25f); Target(cabinet, CabinInteractable.Target.Cabinet);
-            Box(cabinet.transform, "Back", new Vector3(0, 1.2f, .5f), new Vector3(1.8f, 2.1f, .12f), wood);
-            foreach (float x in new[] { -.9f, .9f })
-                Box(cabinet.transform, "Side", new Vector3(x, 1.2f, 0), new Vector3(.12f, 2.1f, 1), glass);
-            foreach (float y in new[] { .3f, 1.1f, 2.2f })
-                Box(cabinet.transform, "Shelf", new Vector3(0, y, 0), new Vector3(1.9f, .12f, 1.1f), wood);
-            door = new GameObject("Glass door hinge").transform; door.SetParent(cabinet.transform, false); door.localPosition = new Vector3(-.9f, 0, -.56f);
-            Box(door, "Glass door", new Vector3(.9f, 1.25f, 0), new Vector3(1.8f, 1.9f, .06f), glass);
-            Box(door, "Door handle and lock", new Vector3(1.65f, 1.12f, -.08f), new Vector3(.08f, .3f, .1f), gold);
-            fragment = new GameObject("Key fragment"); fragment.transform.SetParent(cabinet.transform, false); fragment.transform.localPosition = new Vector3(0, 1.35f, -.06f);
-            Box(fragment.transform, "Fragment stem", Vector3.zero, new Vector3(.42f, .09f, .12f), fragmentMat, false);
-            Box(fragment.transform, "Broken key tooth", new Vector3(.12f, -.08f, 0), new Vector3(.09f, .18f, .12f), fragmentMat, false);
-            BoxCollider trigger = fragment.AddComponent<BoxCollider>(); trigger.size = new Vector3(.6f, .5f, .4f); trigger.isTrigger = true; trigger.enabled = false;
-            fragmentTrigger = trigger; Target(fragment, CabinInteractable.Target.Fragment);
-            Light light = new GameObject("Warm cabin lamp").AddComponent<Light>(); light.transform.SetParent(transform, false);
-            light.transform.localPosition = new Vector3(0, 2.6f, .5f); light.type = LightType.Point;
-            light.color = new Color(1, .78f, .48f); light.intensity = 1.5f; light.range = 7; light.shadows = LightShadows.None;
         }
 
+        // ─── Build key visual ────────────────────────────────────────────
+        GameObject BuildKeyVisual(Transform parent, Vector3 position, Material gold)
+        {
+            GameObject key = new GameObject("Hidden key");
+            key.transform.SetParent(parent, false);
+            key.transform.localPosition = position;
+            Box(key.transform, "Key shaft", Vector3.zero, new Vector3(.3f, .035f, .045f), gold, false);
+            Box(key.transform, "Key bow", new Vector3(-.2f, 0, 0), new Vector3(.13f, .04f, .14f), gold, false);
+            Box(key.transform, "Key tooth", new Vector3(.1f, 0, .055f), new Vector3(.04f, .04f, .1f), gold, false);
+            return key;
+        }
+
+        // ─── Interaction ─────────────────────────────────────────────────
         public void Interact(CabinInteractable.Target target, Survivor player)
         {
-            if (!player.CanAct || !ForestRound.Active.IsPlaying || player.InventoryOpen || Cursor.lockState != CursorLockMode.Locked) return;
-            if (target == CabinInteractable.Target.Bed)
+            if (!player.CanAct || !ForestRound.Active.IsPlaying || player.InventoryOpen || Cursor.lockState != CursorLockMode.Locked)
+                return;
+
+            switch (target)
             {
-                if (Progress.PickKey()) { hiddenKey.SetActive(false); player.Notify("Tim thay chia khoa mo tu kinh duoi giuong!"); }
-                else player.Notify("Duoi giuong khong con gi.");
-            }
-            else if (target == CabinInteractable.Target.Cabinet)
-            {
-                if (Progress.Unlock())
-                {
-                    door.localRotation = Quaternion.Euler(0, 105, 0); fragmentTrigger.enabled = true;
-                    Physics.SyncTransforms(); player.Notify("Da mo tu. Nhin vao manh chia va nhan E de lay.");
-                }
-                else player.Notify(Progress.Unlocked ? "Tu da mo. Hay lay manh chia ben trong." : "Tu bi khoa. Can tim chia khoa trong nha.");
-            }
-            else if (Progress.TakeFragment())
-            {
-                fragment.SetActive(false); ForestRound.Active.WinWithFragment();
+                case CabinInteractable.Target.Bed:
+                    HandleSearch(player, 0, "Tim thay chia khoa mo tu sung duoi giuong!", "Duoi giuong khong con gi.");
+                    break;
+
+                case CabinInteractable.Target.Drawer:
+                    HandleSearch(player, 1, "Tim thay chia khoa mo tu sung trong ngan keo!", "Ngan keo khong co gi dac biet.");
+                    break;
+
+                case CabinInteractable.Target.Bookshelf:
+                    HandleSearch(player, 2, "Tim thay chia khoa mo tu sung sau ke sach!", "Ke sach khong co gi dac biet.");
+                    break;
+
+                case CabinInteractable.Target.Cabinet:
+                    if (Progress.Unlock())
+                    {
+                        // Swing door open.
+                        cabinetDoor.localRotation = Quaternion.Euler(0, 105, 0);
+
+                        // Spawn lootable items inside the cabinet.
+                        SpawnCabinetLoot();
+
+                        // Disable cabinet frame interactable so player can directly loot items inside.
+                        if (cabinetInteractable != null)
+                            cabinetInteractable.enabled = false;
+
+                        Physics.SyncTransforms();
+                        player.Notify("Da mo tu sung! Lay vu khi va do tiep te ben trong.");
+                    }
+                    else if (Progress.CabinetUnlocked)
+                    {
+                        // Cabinet is open — check if loot remains.
+                        if (!Progress.LootTaken)
+                            player.Notify("Vat pham van con trong tu. Nhin va nhan E de nhat.");
+                        else
+                            player.Notify("Tu sung da trong. Da lay toan bo vat pham.");
+                    }
+                    else
+                    {
+                        player.Notify("Tu sung bi khoa chat. Tim chia khoa trong nha: kiem tra giuong, ngan keo, ke sach.");
+                    }
+                    break;
+
+                case CabinInteractable.Target.Fragment:
+                    break;
             }
         }
-        void OnDestroy() { foreach (Material material in materials) if (material != null) Destroy(material); }
+
+        void HandleSearch(Survivor player, int spot, string foundMsg, string emptyMsg)
+        {
+            if (keySpot == spot && Progress.PickKey())
+            {
+                if (hiddenKey != null) hiddenKey.SetActive(false);
+                player.Notify(foundMsg);
+            }
+            else
+            {
+                player.Notify(Progress.KeyPicked ? emptyMsg : emptyMsg.Replace("khong con gi", "Khong tim thay chia khoa o day").Replace("khong co gi dac biet", "Khong tim thay chia khoa o day"));
+            }
+        }
+
+        void SpawnCabinetLoot()
+        {
+            if (lootSpawned) return;
+            lootSpawned = true;
+
+            // Spawn items on the cabinet shelves.
+            Vector3 cabinetWorld = transform.TransformPoint(new Vector3(4.5f, 0.07f, 4.5f));
+
+            // Gun on the middle shelf.
+            SpawnLootInCabinet(LootItem.Kind.Gun, cabinetWorld + new Vector3(-.28f, 1.25f, -.1f));
+
+            // Flashlight on the middle shelf.
+            SpawnLootInCabinet(LootItem.Kind.Flashlight, cabinetWorld + new Vector3(.28f, 1.25f, -.1f));
+
+            // Ammo on the bottom shelf (x48).
+            SpawnLootInCabinet(LootItem.Kind.Ammo, cabinetWorld + new Vector3(-.25f, .30f, -.05f), 48);
+
+            // Battery on the bottom shelf (x2).
+            SpawnLootInCabinet(LootItem.Kind.Battery, cabinetWorld + new Vector3(.25f, .30f, -.05f), 2);
+        }
+
+        void SpawnLootInCabinet(LootItem.Kind kind, Vector3 position, int amount = 0)
+        {
+            GameObject item = new GameObject(kind.ToString() + " (cabinet)");
+            item.transform.SetParent(ForestRound.Active.transform);
+            item.transform.position = position;
+            LootItem loot = item.AddComponent<LootItem>();
+            loot.kind = kind;
+            if (amount > 0) loot.amount = amount;
+            if (kind == Kind_Gun()) loot.grantsStarterAmmo = true;
+
+            // Build visual using the same color system as ForestRound.
+            Material mat = new Material(Shader.Find("Standard"));
+            mat.color = kind == LootItem.Kind.Gun ? Color.yellow
+                : kind == LootItem.Kind.Flashlight ? Color.cyan
+                : kind == LootItem.Kind.Ammo ? new Color(1, .5f, 0)
+                : kind == LootItem.Kind.Battery ? new Color(0.2f, 0.8f, 1f)
+                : Color.green;
+            materials.Add(mat);
+            loot.BuildVisual(mat);
+
+            cabinetLoot.Add(item);
+        }
+
+        void Update()
+        {
+            if (Progress.CabinetUnlocked && !Progress.LootTaken && lootSpawned)
+            {
+                cabinetLoot.RemoveAll(item => item == null);
+                if (cabinetLoot.Count == 0)
+                {
+                    Progress.TakeLoot();
+                }
+            }
+        }
+
+        static LootItem.Kind Kind_Gun() => LootItem.Kind.Gun;
+
+        void OnDestroy()
+        {
+            foreach (Material material in materials)
+                if (material != null) Destroy(material);
+        }
     }
 }
