@@ -3,13 +3,15 @@ using UnityEngine;
 namespace ForestSurvival
 {
     [RequireComponent(typeof(CharacterController))]
-    public class Survivor : MonoBehaviour
+    public class Survivor : MonoBehaviour, IDamageable
     {
         public Camera view;
         public Light flashlight;
         public Renderer body;
         Renderer[] bodyRenderers;
         public float health = 100f;
+        public float LastShotTime { get; private set; } = -100;
+        public float HitMarkerUntil { get; private set; }
         public PlayerInventory Inventory { get; } = new PlayerInventory();
         public int ammo => Inventory.Count(SupplyKind.Ammo);
         public int food => Inventory.Count(SupplyKind.Food);
@@ -101,7 +103,9 @@ namespace ForestSurvival
             }
             if (flashlight.enabled)
             {
-                battery = Mathf.Max(0, battery - Time.deltaTime * .35f);
+                battery = Mathf.Max(0, battery - Time.deltaTime * ForestRound.Active.NightDirector.Config.lightDrainPerSecond);
+                flashlight.intensity = Mathf.Lerp(2, 5, Mathf.Clamp01(battery / 20));
+                flashlight.range = Mathf.Lerp(16, 28, Mathf.Clamp01(battery / 20));
                 if (battery <= 0) flashlight.enabled = false;
             }
             if (Input.GetKeyDown(KeyCode.H)) UseFood();
@@ -165,7 +169,7 @@ namespace ForestSurvival
             if (!blockFireUntilRelease && Input.GetMouseButton(0) && GunEquipped && magazine > 0 && !Reloading && Time.time >= nextShot)
             {
                 magazine--; nextShot = Time.time + .25f;
-                sounds.Fire();
+                sounds.Fire(); LastShotTime = Time.time;
                 Vector3 target = ray.GetPoint(100);
                 if (Physics.Raycast(ray, out RaycastHit aim, 100, WorldMask, QueryTriggerInteraction.Ignore)) target = aim.point;
                 Vector3 muzzle = Equipment != null ? Equipment.MuzzlePosition : eye + transform.forward * .55f;
@@ -173,15 +177,21 @@ namespace ForestSurvival
                 if (Physics.Raycast(muzzle, direction, out RaycastHit impact, 100, WorldMask, QueryTriggerInteraction.Ignore))
                 {
                     target = impact.point;
-                    ForestEnemy enemy = impact.collider.GetComponent<ForestEnemy>();
-                    if (enemy != null) enemy.TakeHit();
+                    IDamageable targetHealth = impact.collider.GetComponentInParent<IDamageable>();
+                    if (targetHealth != null) { targetHealth.TakeDamage(25, impact.point); HitMarkerUntil = Time.time + .15f; }
                 }
                 ForestRound.Active.Tracer(muzzle, target);
                 if (Equipment != null) Equipment.OnShot();
             }
         }
 
-        public void Damage(float amount) { health = Mathf.Max(0, health - amount); }
+        public void Damage(float amount)
+        {
+            if (amount <= 0 || !CanAct) return;
+            health = Mathf.Max(0, health - amount);
+            if (health <= 0) ForestRound.Active.NightDirector.PlayerDefeated();
+        }
+        public void TakeDamage(float amount, Vector3 hitPoint) { Damage(amount); }
         public void SetBody(GameObject visual)
         {
             bodyRenderers = visual.GetComponentsInChildren<Renderer>(true);

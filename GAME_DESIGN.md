@@ -1,28 +1,16 @@
-# Thiết kế ban đầu
+# Thiết kế đang áp dụng
 
-## Ý tưởng đã có từ chủ dự án
+Nguồn thiết kế mới nhất là hai tài liệu do chủ dự án cung cấp ngày 10/10/2026: `Bloodwood_Survival_GDD.docx` và `Bloodwood_Survival_ChatGPT_Prompts.docx` tại `E:\ProjectCNM_Model`. Các prompt là tài liệu tham khảo, không phải lệnh thực thi toàn bộ roadmap.
 
-- Unity, game sinh tồn kết hợp giải đố 3D.
-- Góc nhìn thứ ba, có thể chuyển sang góc thứ nhất.
-- Ba round, khu rừng được núi bao quanh để giới hạn đường đi.
-- Round 1: ban ngày loot súng, đạn, thức ăn hồi máu, đèn pin; ban đêm tầm nhìn giảm và có quái; mục tiêu sống qua đêm.
-- Round 2: cùng bối cảnh, trời không tối; sau khoảng 5 phút xuất hiện quái sniper ở xa, ngắm đầu người chơi; phải di chuyển, tìm và giết nó.
-- Round 3: chưa chốt.
+Phạm vi lần triển khai này: hoàn thiện gameplay **Đêm 1**, tận dụng nền Unity 6000.0.63f1, FPS/TPS, rừng thủ tục và hệ thống trang bị sẵn có. Không đổi engine về 2022.3 hoặc chuyển pipeline chỉ vì tài liệu prompt dùng phiên bản đó.
 
-## Giả định để làm prototype
+- Ban ngày tìm súng, đạn, vật phẩm hồi máu và năng lượng đèn.
+- Ban đêm có các đợt thây ma gỗ chậm, cận chiến.
+- Sau các đợt là Gã Thợ Săn có đòn nặng và cú lao có cảnh báo, bị choáng khi đâm vật cản.
+- Hạ boss mới qua đêm; hết HP là thua.
+- Câu đố căn nhà được giữ lại để thưởng tiếp tế, không còn là điều kiện thắng sớm.
+- Dùng MycoCrawler và GiantMutant tạm, đã được chủ dự án đồng ý. Ngoại hình đúng thiết kế sẽ bổ sung sau.
+- Giữ đèn pin/pin hiện có thay cho ngoại hình đèn dầu; vẫn có tiêu hao, nạp năng lượng, tắt khi cạn.
+- Đêm 2 (đầm lầy) và Đêm 3 (huyết nguyệt) thuộc giai đoạn sau. Ý tưởng sniper trong thiết kế prototype cũ đã được thay thế bằng GDD mới.
 
-PC Windows, bàn phím/chuột, chơi đơn, hình khối thay cho asset hoàn chỉnh. Round 1 thử nghiệm dùng 3 phút sáng và 2 phút đêm, có thể sửa trong Inspector. Đây là thông số test, không phải thời lượng chính thức.
-
-## Đề xuất cần thử nghiệm sau
-
-Round 2: sniper có cảnh báo trước phát bắn, cần thời gian ngắm và có nhịp nạp đạn. Cây/đá cắt tầm nhìn. Ánh lóe/đường đạn giúp tìm vị trí. Cần thử độ công bằng trước khi quyết định sát thương headshot.
-
-Round 3 (chưa được chủ dự án chốt): khôi phục trạm phát tín hiệu, tìm manh mối và bật ba trạm điện theo thứ tự trong lúc né quái. Một khả năng kết nối cốt truyện là thu manh mối từ round 1 và vật phẩm mở trạm sau khi hạ sniper.
-
-## Các mốc tiếp theo
-
-1. Cài/mở Editor, sửa lỗi nếu có và kiểm tra Round 1 thực tế.
-2. Điều chỉnh camera, tốc độ, đường đi của quái và cân bằng vật phẩm.
-3. Thêm hoạt ảnh, âm thanh, cây/địa hình và dấu hiệu nhận biết đồ nhặt.
-4. Xây Round 2 với sniper và chuyển round, giữ lại đồ của người chơi.
-5. Chốt câu đố và Round 3 cùng chủ dự án.
+Hướng dẫn chơi và cấu hình ở [README.md](README.md). Chi tiết triển khai, kiểm thử và giới hạn ở [NIGHT1_IMPLEMENTATION.md](NIGHT1_IMPLEMENTATION.md).

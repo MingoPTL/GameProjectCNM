@@ -58,6 +58,14 @@ namespace ForestSurvival
                 Fill(new Rect(p.x - 8, p.y - 8, 16, 16), new Color(.015f, .025f, .025f, .95f));
                 Label(new Rect(p.x - 8, p.y - 9, 16, 18), symbol, color, marker);
             }
+            foreach (ForestEnemy enemy in ForestRound.Active.NightDirector.Enemies)
+            {
+                if (enemy == null || enemy.Health <= 0) continue;
+                Vector2 p = MapPoint(enemy.transform.position, rect, center, radius);
+                p.x = Mathf.Clamp(p.x, rect.x + 9, rect.xMax - 9);
+                p.y = Mathf.Clamp(p.y, rect.y + 9, rect.yMax - 9);
+                Fill(new Rect(p.x - 5, p.y - 5, 10, 10), enemy.IsBoss ? new Color(1, .55f, .15f) : new Color(.95f, .18f, .18f));
+            }
             Vector2 point = MapPoint(player.transform.position, rect, center, radius);
             Vector3 direction = player.transform.forward;
             Vector2 forward = new Vector2(direction.x, -direction.z).normalized;
