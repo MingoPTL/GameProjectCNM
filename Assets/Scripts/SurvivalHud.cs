@@ -91,19 +91,41 @@ namespace ForestSurvival
         {
             ForestRound round = ForestRound.Active;
             Fill(new Rect(24, 24, 330, 67), panel);
-            Label(new Rect(40, 33, 290, 24), "ROUND 01   /   " + round.PhaseLabel, small, green);
+            Label(new Rect(40, 33, 290, 24), "DEM 01   /   " + round.PhaseLabel, small, green);
             int seconds = Mathf.CeilToInt(round.SecondsLeft);
+<<<<<<< HEAD
             Label(new Rect(40, 54, 290, 28), (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00") + "   |   Song qua dem nay");
             Label(new Rect(24, 98, 860, 28), "1  CAT/RUT SUNG   |   CHUOT PHAI  NGAM   |   TAB  TUI DO   |   F  DEN PIN   |   C  CUI/DUNG", small, muted);
             Label(new Rect(24, 126, 700, 24), "THANG: Mo tu manh chia HOAC song sot qua dem nay.", small, green);
             CabinProgress quest = round.Cabin.Progress;
             Label(new Rect(24, 150, 700, 24), quest.HasWinKey ? "Da co chia khoa tu manh chia. Den tu va nhan E." : "Tim chia khoa tu manh chia duoi tam san gan cua vao [E].", small, muted);
             Label(new Rect(24, 174, 700, 24), quest.CabinetUnlocked ? (quest.LootTaken ? "Da lay het do trong tu sung!" : "Tu sung da mo: lay vu khi va do tiep te [E].") : quest.HasKey ? "Da co chia khoa tu sung. Den tu va nhan E." : "Tim chia khoa tu sung o giuong, ngan keo hoac ke sach [E].", small, muted);
+=======
+            Label(new Rect(40, 54, 290, 28), round.NightDirector.CurrentPhase == FirstNightDirector.Phase.Day ? (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00") + "   |   Chuan bi" : "Da ha: " + round.NightDirector.Kills + "   |   Con: " + round.NightDirector.AliveCount);
+            Label(new Rect(24, 98, 660, 28), "1  CAT/RUT SUNG   |   CHUOT PHAI  NGAM   |   TAB  TUI DO   |   F  DEN PIN", small, muted);
+            Label(new Rect(24, 126, 640, 24), round.NightDirector.Objective, small, green);
+            CabinProgress quest = round.Cabin.Progress;
+            Label(new Rect(24, 150, 530, 24), quest.FragmentRecovered ? "Da lay manh chia. Tiep te thuong o truoc nha." : quest.Unlocked ? "Tu da mo: lay manh chia de nhan tiep te [E]." : quest.HasKey ? "Da co chia khoa tu kinh. Den tu va nhan E." : "Kham pha can nha de nhan them tiep te [E].", small, muted);
+            FirstNightDirector night = round.NightDirector;
+            if (night.Boss != null && night.Boss.Health > 0)
+            {
+                Rect bossPanel = new Rect(width / 2 - 230, 185, 460, 66);
+                Fill(bossPanel, panel);
+                Label(new Rect(bossPanel.x + 12, bossPanel.y + 8, 430, 24), night.Boss.SkillLabel, text, new Color(1, .55f, .4f));
+                Bar(new Rect(bossPanel.x + 12, bossPanel.y + 42, 436, 10), night.Boss.HealthFraction, new Color(.8f, .18f, .12f));
+            }
+            if (night.BannerRemaining > 0)
+            {
+                Rect banner = new Rect(width / 2 - 350, height * .38f, 700, 55);
+                Fill(banner, panel);
+                Label(new Rect(banner.x + 18, banner.y + 14, 665, 35), night.Banner, text, green);
+            }
+>>>>>>> Quan
             Rect mapPanel = new Rect(width - 250, 24, 226, 266);
             Fill(mapPanel, panel);
             Label(new Rect(mapPanel.x + 10, mapPanel.y + 6, 210, 20), "BAN DO   /   DO GAN 50 m", small, green);
             player.Map.Draw(new Rect(mapPanel.x + 10, mapPanel.y + 32, 206, 206));
-            Label(new Rect(mapPanel.x + 8, mapPanel.y + 241, 212, 22), "S: Sung  D: Dan  H: Mau  P: Pin", small, muted);
+            Label(new Rect(mapPanel.x + 8, mapPanel.y + 241, 212, 22), "S/D/H/P: Do | Do: Quai | Cam: Boss", small, muted);
             float y = height - 166;
             Fill(new Rect(24, y, 270, 100), panel);
             Label(new Rect(40, y + 12, 140, 20), "SINH LUC", small, muted);
@@ -152,7 +174,7 @@ namespace ForestSurvival
                 Label(new Rect(rect.x + 8, rect.y + 24, 180, 20), player.selectedLoot == loot ? "[E] NHAT   x" + loot.Amount : Mathf.CeilToInt(distance) + " m", small, muted);
             }
             float gap = player.IsAiming ? 3 : 8;
-            Color crosshair = player.IsAiming ? green : Color.white;
+            Color crosshair = Time.time < player.HitMarkerUntil ? new Color(1, .3f, .2f) : player.IsAiming ? green : Color.white;
             Fill(new Rect(width / 2 - gap - 6, height / 2 - 1, 6, 2), crosshair);
             Fill(new Rect(width / 2 + gap, height / 2 - 1, 6, 2), crosshair);
             Fill(new Rect(width / 2 - 1, height / 2 - gap - 6, 2, 6), crosshair);

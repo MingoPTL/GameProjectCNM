@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8dff164a82868014e87a647256238ecf, type: 3}
+  m_Name: FirstNight
+  m_EditorClassIdentifier:
+  waveSizes: 040000000600000008000000
+  maxAlive: 8
+  spawnInterval: 3
+  waveRest: 8
+  minSpawnDistance: 18
+  maxSpawnDistance: 30
+  zombiePrefab: {fileID: 987161108481911880, guid: 70ea94d6a7f3aad4b9879104fde4c81a, type: 3}
+  zombieHealth: 75
+  zombieSpeed: 1.8
+  zombieDamage: 12
+  hunterPrefab: {fileID: 1231380478571039998, guid: dab54a45de724894e9815d57d95a78ec, type: 3}
+  hunterHealth: 600
+  hunterSpeed: 2.4
+  hunterDamage: 24
+  dashWarning: 0.8
+  dashSpeed: 13
+  dashDuration: 0.85
+  dashCooldown: 7
+  wallStun: 2
+  dashDamage: 32
+  lightDrainPerSecond: 0.35
+  nightFogDensity: 0.012

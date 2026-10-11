@@ -40,6 +40,15 @@
         "com.unity.modules.jsonserialize": "1.0.0"
       }
     },
+<<<<<<< HEAD
+=======
+    "com.unity.modules.ai": {
+      "version": "1.0.0",
+      "depth": 0,
+      "source": "builtin",
+      "dependencies": {}
+    },
+>>>>>>> Quan
     "com.unity.modules.animation": {
       "version": "1.0.0",
       "depth": 0,
@@ -60,7 +69,11 @@
     },
     "com.unity.modules.imageconversion": {
       "version": "1.0.0",
+<<<<<<< HEAD
       "depth": 1,
+=======
+      "depth": 0,
+>>>>>>> Quan
       "source": "builtin",
       "dependencies": {}
     },
