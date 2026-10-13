@@ -18,11 +18,15 @@ MonoBehaviour:
   waveRest: 8
   minSpawnDistance: 18
   maxSpawnDistance: 30
-  zombiePrefab: {fileID: 987161108481911880, guid: 70ea94d6a7f3aad4b9879104fde4c81a, type: 3}
+  wolfPrefab: {fileID: 6033505870074844550, guid: 915142a31a023034c8b7198b54053bc8, type: 3}
+  wolfHealth: 75
+  wolfSpeed: 4.8
+  wolfDamage: 10
+  zombiePrefab: {fileID: 5837583626978791421, guid: bcad3fefa99fcf34b8effdd7a7ce135b, type: 3}
   zombieHealth: 75
   zombieSpeed: 1.8
   zombieDamage: 12
-  hunterPrefab: {fileID: 1231380478571039998, guid: dab54a45de724894e9815d57d95a78ec, type: 3}
+  hunterPrefab: {fileID: 5511350577427577991, guid: ae6040cfdfd4016409157f80684d8291, type: 3}
   hunterHealth: 600
   hunterSpeed: 2.4
   hunterDamage: 24
@@ -32,5 +36,8 @@ MonoBehaviour:
   dashCooldown: 7
   wallStun: 2
   dashDamage: 32
+  rangedDamage: 18
+  rangedSpeed: 9
+  rangedCooldown: 6
   lightDrainPerSecond: 0.35
   nightFogDensity: 0.012

@@ -51,7 +51,7 @@ namespace ForestSurvival.Editor
             }
             round.player.transform.position = originalPosition; controller.enabled = true;
             round.player.view.transform.position = originalPosition + Vector3.up * 1.65f;
-            round.Cabin.Progress.PickKey(); round.Cabin.Progress.Unlock(); round.Cabin.Progress.TakeFragment();
+            round.Cabin.Progress.PickKey(); round.Cabin.Progress.Unlock(); round.Cabin.Progress.PickWinKey(); round.Cabin.Progress.TakeFragment();
             int lootBefore = LootItem.Items.Count;
             round.WinWithFragment();
             Check(!round.finished && night.CurrentPhase == FirstNightDirector.Phase.Day, "fragment no longer skips boss");
@@ -74,7 +74,7 @@ namespace ForestSurvival.Editor
                     Check(enemy.GetComponent<NavMeshAgent>().isOnNavMesh, "enemy agent placed on mesh");
                     Check(!enemy.IsBoss, "ordinary waves contain no boss");
                     enemy.TakeHit(); enemy.TakeHit();
-                    Check(enemy.Health == 25, "wood zombie survives two shots");
+                    Check(enemy.Health == 25, "ordinary creature survives two shots");
                     enemy.TakeHit(); enemy.TakeHit();
                     Check(enemy.Health == 0, "third shot kills, repeated damage ignored");
                 }
@@ -82,7 +82,7 @@ namespace ForestSurvival.Editor
             Check(night.Kills == 18, "exactly 18 ordinary enemies killed");
             Check(night.CurrentPhase == FirstNightDirector.Phase.Boss, "boss only after all waves cleared");
             for (int i = 0; i < 15 && night.Boss == null; i++) night.Tick(3);
-            Check(night.Boss != null && night.Boss.IsBoss, "hunter spawned");
+            Check(night.Boss != null && night.Boss.IsBoss, "deer boss spawned");
             night.Boss.enabled = false;
             Check(night.Boss.Health == night.Config.hunterHealth && night.AliveCount == 1, "one full-health boss");
             night.Tick(10000);
@@ -97,39 +97,7 @@ namespace ForestSurvival.Editor
             FirstNightDirector night = round.NightDirector;
             ForestEnemy boss = night.Boss;
             Check(boss != null && night.CurrentPhase == FirstNightDirector.Phase.Boss, "boss test setup");
-            var playerController = round.player.GetComponent<CharacterController>(); playerController.enabled = false;
-            var agent = boss.GetComponent<NavMeshAgent>();
-            // Opposite sides of the cabin's solid side wall: neither melee nor dash may damage through it.
-            Vector3 outer = new Vector3(6, round.Landscape.Height(6, 5), 5);
-            Check(NavMesh.SamplePosition(outer, out NavMeshHit point, 3, NavMesh.AllAreas) && agent.Warp(point.position), "boss by cabin wall");
-            round.player.transform.position = new Vector3(2, round.Landscape.Height(2, 5) + .2f, 5);
-            Physics.SyncTransforms();
-            Check(!(bool)Call(boss, "HasSight"), "cabin wall blocks enemy line of sight");
-            Set(boss, "dashDirection", Vector3.left);
-            Set(boss, "stateRemaining", .85f);
-            Call(boss, "ChangeState", ForestEnemy.State.Dash, .85f);
-            float hp = round.player.health;
-            Call(boss, "Dash", .4f);
-            Check(boss.CurrentState == ForestEnemy.State.Stunned, "dash collision causes stun");
-            Check(round.player.health == hp, "dash cannot hit through cabin wall");
-            Check(agent.nextPosition.x >= 4.3f, "dash stays outside cabin wall");
-            Check((float)typeof(ForestEnemy).GetField("stateRemaining", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(boss) == night.Config.wallStun, "two-second wall stun");
-            // Flat clearing in front of the cabin, with the player within a single swept dash step.
-            Vector3 clear = new Vector3(0, round.Landscape.Height(0, -7), -7);
-            Check(NavMesh.SamplePosition(clear, out point, 2, NavMesh.AllAreas) && agent.Warp(point.position), "boss in clearing");
-            round.player.transform.position = point.position + Vector3.forward * .8f;
-            Physics.SyncTransforms();
-            Ray headShot = new Ray(point.position + new Vector3(0, 2.4f, 3), Vector3.back);
-            Check(Physics.Raycast(headShot, out RaycastHit headHit, 4, ~(1 << 2), QueryTriggerInteraction.Ignore) &&
-                headHit.collider.GetComponentInParent<IDamageable>() == boss, "hitscan reaches the tall boss head hitbox");
-            Set(boss, "dashDirection", Vector3.forward); Set(boss, "dashHit", false);
-            Call(boss, "ChangeState", ForestEnemy.State.Dash, .85f);
-            Call(boss, "Dash", .1f);
-            Check(round.player.health == hp - night.Config.dashDamage, "dash causes configured damage");
-            Call(boss, "Dash", .02f);
-            Check(round.player.health == hp - night.Config.dashDamage, "one damage event per dash");
-            round.player.transform.position = new Vector3(0, round.Landscape.Height(0, -3) + .1f, -3);
-            playerController.enabled = true;
+            // Detailed attack, wall and projectile checks live in CreatureCombatValidation.
             boss.TakeDamage(25, boss.transform.position);
             Check(boss.Health == night.Config.hunterHealth - 25, "boss damage and health bar fraction");
             boss.TakeDamage(10000, boss.transform.position);

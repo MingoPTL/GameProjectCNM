@@ -12,12 +12,17 @@ namespace ForestSurvival
         [Min(1)] public float waveRest = 8;
         [Min(8)] public float minSpawnDistance = 18;
         [Min(12)] public float maxSpawnDistance = 30;
-        [Header("Wood zombie - temporary art")]
+        [Header("Soi - fast bite")]
+        public GameObject wolfPrefab;
+        [Min(1)] public float wolfHealth = 75;
+        [Min(.1f)] public float wolfSpeed = 4.8f;
+        [Min(1)] public float wolfDamage = 10;
+        [Header("ThayMa2 - twin scythes")]
         public GameObject zombiePrefab;
         [Min(1)] public float zombieHealth = 75;
         [Min(.1f)] public float zombieSpeed = 1.8f;
         [Min(1)] public float zombieDamage = 12;
-        [Header("Hunter - temporary art")]
+        [Header("BossNai - melee, antler bolts and charge")]
         public GameObject hunterPrefab;
         [Min(1)] public float hunterHealth = 600;
         [Min(.1f)] public float hunterSpeed = 2.4f;
@@ -28,6 +33,9 @@ namespace ForestSurvival
         [Min(1)] public float dashCooldown = 7;
         [Min(.1f)] public float wallStun = 2;
         [Min(1)] public float dashDamage = 32;
+        [Min(1)] public float rangedDamage = 18;
+        [Min(1)] public float rangedSpeed = 9;
+        [Min(1)] public float rangedCooldown = 6;
         [Header("Survival")]
         [Min(0)] public float lightDrainPerSecond = .35f;
         [Range(.001f, .04f)] public float nightFogDensity = .012f;

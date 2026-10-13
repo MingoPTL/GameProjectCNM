@@ -42,9 +42,9 @@ namespace ForestSurvival
 
         public string Objective => CurrentPhase == Phase.Day ? "Nhat sung, dan, mau va pin. [N] bat dau dem khi san sang."
             : CurrentPhase == Phase.Waves ? "Dot " + WaveNumber + "/" + WaveCount + "  |  Con " +
-                (enemies.Count + Mathf.Max(0, Config.waveSizes[WaveNumber - 1] - spawned)) + " thay ma go"
-            : CurrentPhase == Phase.Boss ? "Ha Ga Tho San. Ne ngang khi thay canh bao lao!"
-            : CurrentPhase == Phase.Dawn || CurrentPhase == Phase.Complete ? "Da ha Ga Tho San. Dem 1 hoan thanh."
+                (enemies.Count + Mathf.Max(0, Config.waveSizes[WaveNumber - 1] - spawned)) + " soi va thay ma 2"
+            : CurrentPhase == Phase.Boss ? "Ha Boss Nai. Ne dan tu gac va don quat gan!"
+            : CurrentPhase == Phase.Dawn || CurrentPhase == Phase.Complete ? "Da ha Boss Nai. Dem 1 hoan thanh."
             : "Ban da bi ha guc.";
 
         public void Tick(float dt)
@@ -76,7 +76,7 @@ namespace ForestSurvival
                         StartWave(WaveNumber + 1);
                         rest = Config.waveRest;
                     }
-                    else { ChangePhase(Phase.Boss); spawnWait = 2; Announce("GA THO SAN DANG DEN"); }
+                    else { ChangePhase(Phase.Boss); spawnWait = 2; Announce("BOSS NAI DANG DEN"); }
                 }
             }
             else if (CurrentPhase == Phase.Boss && Boss == null)
@@ -85,7 +85,7 @@ namespace ForestSurvival
                 if (spawnWait <= 0)
                 {
                     Boss = round.SpawnNightEnemy(true);
-                    if (Boss != null) { enemies.Add(Boss); Announce("GA THO SAN  /  NE CU LAO - TAN CONG KHI CHOANG"); }
+                    if (Boss != null) { enemies.Add(Boss); Announce("BOSS NAI  /  NE DAN TU GAC - LUI KHI QUAT TAY"); }
                     else spawnWait = 1;
                 }
             }
@@ -111,7 +111,7 @@ namespace ForestSurvival
         void StartWave(int number)
         {
             WaveNumber = number; spawned = 0; spawnWait = 1;
-            Announce("DEM 1  /  DOT " + number + " - THAY MA GO");
+            Announce("DEM 1  /  DOT " + number + " - SOI + THAY MA 2");
             WaveStarted?.Invoke(number);
         }
 
@@ -124,7 +124,7 @@ namespace ForestSurvival
             {
                 BossDefeated?.Invoke();
                 ChangePhase(Phase.Dawn);
-                Announce("BINH MINH  /  DA HA GA THO SAN");
+                Announce("BINH MINH  /  DA HA BOSS NAI");
             }
             else if (Kills % 3 == 0) round.SpawnSupplyCache(enemy.transform.position, 12, false);
         }
@@ -134,7 +134,7 @@ namespace ForestSurvival
             if (cabinReward) return;
             cabinReward = true;
             round.SpawnSupplyCache(new Vector3(0, 0, -1), 36);
-            round.player.Notify("Da lay manh chia! Tiep te o truoc nha. Can ha Ga Tho San de qua dem.");
+            round.player.Notify("Da lay manh chia! Tiep te o truoc nha. Can ha Boss Nai de qua dem.");
         }
 
         void ChangePhase(Phase phase) { CurrentPhase = phase; PhaseTime = 0; PhaseChanged?.Invoke(phase); }

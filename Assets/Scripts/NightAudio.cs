@@ -14,7 +14,7 @@ namespace ForestSurvival
         {
             round = owner;
             windClip = MakeClip("Bloodwood wind", 6, 0);
-            warningClip = MakeClip("Hunter warning", .8f, 1);
+            warningClip = MakeClip("BossNai warning", .8f, 1);
             strikeClip = MakeClip("Creature strike", .25f, 2);
             wind = gameObject.AddComponent<AudioSource>(); wind.playOnAwake = false;
             wind.loop = true; wind.spatialBlend = 0; wind.clip = windClip; wind.volume = 0;

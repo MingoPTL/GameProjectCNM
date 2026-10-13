@@ -64,6 +64,9 @@ namespace ForestSurvival
         int magazine;
         bool firstPerson;
         bool blockFireUntilRelease;
+        Vector3 impactVelocity;
+        float impactRecoveryUntil, impactShake;
+        public float DamageFlash => Mathf.Clamp01(impactShake);
         const int WorldMask = ~(1 << 2);
 
         void Start()
@@ -117,7 +120,9 @@ namespace ForestSurvival
             }
             vertical -= 18f * Time.deltaTime;
             float speed = IsCrouching ? 1.8f : IsAiming ? 2.4f : Input.GetKey(KeyCode.LeftShift) ? 7f : 4f;
-            motor.Move((move.normalized * speed + Vector3.up * vertical) * Time.deltaTime);
+            motor.Move((move.normalized * speed + Vector3.up * vertical + impactVelocity) * Time.deltaTime);
+            impactVelocity = Vector3.MoveTowards(impactVelocity, Vector3.zero, Time.deltaTime * 13);
+            impactShake = Mathf.MoveTowards(impactShake, 0, Time.deltaTime * 3.5f);
             SetBodyVisible(!firstPerson);
             if (Input.GetKeyDown(KeyCode.F) && hasLight && battery > 0)
             {
@@ -161,6 +166,8 @@ namespace ForestSurvival
             if (!firstPerson && Physics.SphereCast(eye, .18f, offset.normalized, out RaycastHit obstruction, offset.magnitude, WorldMask, QueryTriggerInteraction.Ignore))
                 destination = eye + offset.normalized * Mathf.Max(.05f, obstruction.distance - .08f);
             view.transform.SetPositionAndRotation(firstPerson ? eye : destination, rotation);
+            if (impactShake > 0)
+                view.transform.rotation *= Quaternion.Euler(-impactShake * 2, 0, Mathf.Sin(Time.time * 32) * impactShake * 1.3f);
             if (crouchPose != null) crouchPose.Apply(CrouchAmount);
             if (Equipment != null) Equipment.Tick(Time.deltaTime);
             prompt = "";
@@ -196,7 +203,6 @@ namespace ForestSurvival
             }
             if (!blockFireUntilRelease && Input.GetMouseButton(0))
             {
-<<<<<<< HEAD
                 if (hasGun && gunHolstered)
                 {
                     EquipGun(true);
@@ -211,22 +217,17 @@ namespace ForestSurvival
                         if (!Reloading && Time.time >= nextShot)
                         {
                             magazine--; nextShot = Time.time + .22f;
-                            sounds.Fire();
+                            sounds.Fire(); LastShotTime = Time.time;
                             Vector3 target = ray.GetPoint(100);
                             if (Physics.Raycast(ray, out RaycastHit aim, 100, WorldMask, QueryTriggerInteraction.Ignore)) target = aim.point;
                             Vector3 muzzle = Equipment != null ? Equipment.MuzzlePosition : eye + transform.forward * .55f;
                             Vector3 direction = (target - muzzle).normalized;
-                            ForestEnemy enemy = null;
                             if (Physics.Raycast(muzzle, direction, out RaycastHit impact, 100, WorldMask, QueryTriggerInteraction.Ignore))
                             {
                                 target = impact.point;
-                                enemy = impact.collider.GetComponentInParent<ForestEnemy>();
+                                IDamageable targetHealth = impact.collider.GetComponentInParent<IDamageable>();
+                                if (targetHealth != null) { targetHealth.TakeDamage(25, impact.point); HitMarkerUntil = Time.time + .15f; }
                             }
-                            if (enemy == null && Physics.Raycast(ray, out RaycastHit directHit, 100, WorldMask, QueryTriggerInteraction.Ignore))
-                            {
-                                enemy = directHit.collider.GetComponentInParent<ForestEnemy>();
-                            }
-                            if (enemy != null) enemy.TakeHit();
                             ForestRound.Active.Tracer(muzzle, target);
                             if (Equipment != null) Equipment.OnShot();
 
@@ -249,19 +250,6 @@ namespace ForestSurvival
                             Notify("Het dan! Can nhat them hop dan du tru de nap.");
                         }
                     }
-=======
-                magazine--; nextShot = Time.time + .25f;
-                sounds.Fire(); LastShotTime = Time.time;
-                Vector3 target = ray.GetPoint(100);
-                if (Physics.Raycast(ray, out RaycastHit aim, 100, WorldMask, QueryTriggerInteraction.Ignore)) target = aim.point;
-                Vector3 muzzle = Equipment != null ? Equipment.MuzzlePosition : eye + transform.forward * .55f;
-                Vector3 direction = (target - muzzle).normalized;
-                if (Physics.Raycast(muzzle, direction, out RaycastHit impact, 100, WorldMask, QueryTriggerInteraction.Ignore))
-                {
-                    target = impact.point;
-                    IDamageable targetHealth = impact.collider.GetComponentInParent<IDamageable>();
-                    if (targetHealth != null) { targetHealth.TakeDamage(25, impact.point); HitMarkerUntil = Time.time + .15f; }
->>>>>>> Quan
                 }
             }
         }
@@ -273,6 +261,15 @@ namespace ForestSurvival
             if (health <= 0) ForestRound.Active.NightDirector.PlayerDefeated();
         }
         public void TakeDamage(float amount, Vector3 hitPoint) { Damage(amount); }
+        public void ReceiveImpact(float amount, Vector3 source, float force)
+        {
+            if (!CanAct || amount <= 0 || Time.time < impactRecoveryUntil) return;
+            impactRecoveryUntil = Time.time + .25f;
+            Damage(amount);
+            Vector3 direction = transform.position - source; direction.y = 0;
+            impactVelocity = direction.normalized * Mathf.Clamp(force, 0, 8);
+            impactShake = Mathf.Clamp01(amount / 24f);
+        }
         public void SetBody(GameObject visual)
         {
             crouchPose = new SurvivorCrouchPose(visual.transform, transform);

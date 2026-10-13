@@ -25,17 +25,12 @@ namespace ForestSurvival
         public GameMenu Menu { get; private set; }
         public bool IsPlaying => Menu != null && Menu.IsPlaying;
         Light sun;
-<<<<<<< HEAD
-        CelestialSky sky;
-        float elapsed, spawnAt;
-=======
         float lightingBlend;
->>>>>>> Quan
         readonly List<Material> materials = new List<Material>();
         Material bark, foliage, stone, enemyMaterial, tracerMaterial;
 
         Material[] lootColors;
-        public string PhaseLabel => NightDirector == null || NightDirector.CurrentPhase == FirstNightDirector.Phase.Day ? "CHUAN BI" : NightDirector.CurrentPhase == FirstNightDirector.Phase.Boss ? "GA THO SAN" : NightDirector.IsNight ? "CHIEN DAU" : "BINH MINH";
+        public string PhaseLabel => NightDirector == null || NightDirector.CurrentPhase == FirstNightDirector.Phase.Day ? "CHUAN BI" : NightDirector.CurrentPhase == FirstNightDirector.Phase.Boss ? "BOSS NAI" : NightDirector.IsNight ? "CHIEN DAU" : "BINH MINH";
         public float SecondsLeft => NightDirector != null && NightDirector.CurrentPhase == FirstNightDirector.Phase.Day ? Mathf.Max(0, daySeconds - NightDirector.PhaseTime) : 0;
         public bool SimulationRunning => IsPlaying && !finished && player.health > 0 && !player.InventoryOpen && Cursor.lockState == CursorLockMode.Locked;
         void Awake()
@@ -46,14 +41,9 @@ namespace ForestSurvival
             Random.InitState(1206);
             BuildWorld();
             Random.state = previous;
-<<<<<<< HEAD
-            sky = gameObject.AddComponent<CelestialSky>();
-            sky.Initialize(player.view, sun);
-=======
             NightDirector = gameObject.AddComponent<FirstNightDirector>();
             NightDirector.Initialize(this, firstNightConfig);
             Soundscape = gameObject.AddComponent<NightAudio>(); Soundscape.Initialize(this);
->>>>>>> Quan
             UpdateLighting();
             Menu = gameObject.AddComponent<GameMenu>();
         }
@@ -224,71 +214,26 @@ namespace ForestSurvival
             RenderSettings.fogColor = Color.Lerp(new Color(.5f, .65f, .65f), new Color(.025f, .035f, .065f), lightingBlend);
             RenderSettings.fogDensity = Mathf.Lerp(.0035f, NightDirector != null ? NightDirector.Config.nightFogDensity : .012f, lightingBlend);
             player.view.backgroundColor = RenderSettings.fogColor;
-            if (sky != null) sky.SetTime(elapsed, daySeconds, nightSeconds, blend);
         }
 
         public ForestEnemy SpawnNightEnemy(bool boss)
         {
             if (!NightDirector.Navigation.TrySpawn(this, NightDirector.Config, out Vector3 position)) return null;
-            GameObject enemy = new GameObject(boss ? "Ga Tho San" : "Thay ma go");
-            enemy.transform.SetParent(transform); enemy.transform.position = position;
             FirstNightConfig config = NightDirector.Config;
-            GameObject prefab = boss ? config.hunterPrefab : config.zombiePrefab;
-            if (prefab == null) prefab = Resources.Load<GameObject>("Monsters/" + (boss ? "GiantMutant" : "MycoCrawler"));
-            if (prefab != null)
-            {
-<<<<<<< HEAD
-                Vector2 ring = Random.insideUnitCircle.normalized * Random.Range(16f, 23f);
-                Vector3 p = player.transform.position + new Vector3(ring.x, 0, ring.y);
-                if (Mathf.Abs(p.x) > Landscape.PlayLimit || Mathf.Abs(p.z) > Landscape.PlayLimit || Landscape.Slope(p.x, p.z) > 30) continue;
-                p.y = Landscape.Height(p.x, p.z) + .1f;
-                // Supporting terrain is expected here; only obstacles should reject a spawn.
-                bool blocked = false;
-                foreach (Collider hit in Physics.OverlapCapsule(p + Vector3.up * .45f,
-                    p + Vector3.up * 1.55f, .5f, ~(1 << 2), QueryTriggerInteraction.Ignore))
-                {
-                    if (hit == Landscape.GroundCollider) continue;
-                    blocked = true; break;
-                }
-                if (blocked) continue;
-                GameObject enemy = new GameObject("Night creature");
-                enemy.transform.SetParent(transform); enemy.transform.position = p;
-                CharacterController controller = enemy.AddComponent<CharacterController>();
-                controller.height = 2; controller.radius = .45f; controller.center = Vector3.up;
-                controller.skinWidth = .035f; controller.stepOffset = .35f;
-                Transform enemyVisual;
-                if (enemyPrefabs.Length > 0)
-                {
-                    GameObject model = Instantiate(enemyPrefabs[Random.Range(0, enemyPrefabs.Length)], enemy.transform, false);
-                    enemy.name = model.name.Replace("(Clone)", "").Trim();
-                    enemyVisual = model.transform;
-                }
-                else
-                {
-                    // Visible fallback if the model pack has not been built in the editor yet.
-                    GameObject fallback = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                    fallback.name = "Fallback body"; fallback.transform.SetParent(enemy.transform, false);
-                    fallback.transform.localPosition = Vector3.up;
-                    fallback.GetComponent<Renderer>().sharedMaterial = enemyMaterial;
-                    Destroy(fallback.GetComponent<Collider>());
-                    enemyVisual = fallback.transform;
-                }
-                enemy.AddComponent<ForestEnemy>().InitializeVisual(enemyVisual); return true;
-=======
-                GameObject model = Instantiate(prefab, enemy.transform, false);
-                if (boss) model.transform.localScale *= 1.25f;
-                foreach (Collider collider in model.GetComponentsInChildren<Collider>()) collider.enabled = false;
->>>>>>> Quan
-            }
-            else
-            {
-                GameObject body = Shape("Temporary enemy", PrimitiveType.Capsule, position + Vector3.up, Vector3.one, enemyMaterial, false);
-                body.transform.SetParent(enemy.transform, true);
-            }
+            // Alternate successful spawns so every wave includes both ordinary creatures.
+            CreatureKind kind = boss ? CreatureKind.DeerBoss : ordinarySpawnCount % 2 == 0 ? CreatureKind.Wolf : CreatureKind.Reaper;
+            GameObject prefab = boss ? config.hunterPrefab : kind == CreatureKind.Wolf ? config.wolfPrefab : config.zombiePrefab;
+            if (prefab == null) prefab = Resources.Load<GameObject>("Creatures/" + (boss ? "BossNai" : kind == CreatureKind.Wolf ? "Soi" : "ThayMa2"));
+            if (prefab == null) { Debug.LogError("Missing Night 1 creature prefab for " + kind); return null; }
+            GameObject enemy = new GameObject(boss ? "Boss Nai" : kind == CreatureKind.Wolf ? "Soi" : "Thay ma 2");
+            enemy.transform.SetParent(transform); enemy.transform.position = position;
+            Instantiate(prefab, enemy.transform, false);
             ForestEnemy result = enemy.AddComponent<ForestEnemy>();
-            result.Initialize(NightDirector, boss);
+            result.Initialize(NightDirector, kind);
+            if (!boss) ordinarySpawnCount++;
             return result;
         }
+        int ordinarySpawnCount;
 
         public void SpawnSupplyCache(Vector3 center, int ammunition, bool includeRecovery = true)
         {

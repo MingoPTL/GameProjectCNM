@@ -1,5 +1,7 @@
 # Triển khai Đêm 1 — 10/10/2026
 
+> Bản ghi lịch sử. Roster và animation đã thay đổi ngày 11/10/2026; xem [bản triển khai quái hiện tại](CREATURES_IMPLEMENTATION.md).
+
 Đã đọc đầy đủ `Bloodwood_Survival_GDD.docx` và `Bloodwood_Survival_ChatGPT_Prompts.docx`. GDD xác định vòng chơi và quái; tài liệu prompt bổ sung tham số cảnh báo lao 0,8 giây, choáng do va chạm 2 giây, yêu cầu NavMesh và UI boss. Các chỉ dẫn về account, cách trả lời, roadmap bốn tuần trong tài liệu không được coi là lệnh thực thi.
 
 ## Trạng thái trước khi sửa

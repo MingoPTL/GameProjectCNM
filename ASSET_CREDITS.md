@@ -43,3 +43,9 @@ InfectedSurvivor uses the model, base-color texture, idle and run animation from
 
 [Low Poly Soldier by ManNeko](https://www.fab.com/listings/26aad830-2645-4188-a4ef-f7a6c79633e7), downloaded 2026-10-10 under the Fab Standard License with the user's approval. The game uses a modified body, a personalized head, adapted materials, and the supplied locomotion animations. Source and standalone exports remain in CharacterLab/SoldierPersonalized outside this repository. Do not redistribute the model as a standalone asset.
 
+
+# Active Night 1 creatures (2026-10-11)
+
+Soi, ThayMa2 and BossNai were supplied by the project owner as FBX/GLB files. ThayMa2 uses `thosan.glb` (the owner confirmed the alternate filename); Soi uses `soi.glb` from Downloads; BossNai uses `bossnai.glb`. Texture images were extracted from those GLBs and copied into `Assets/Art/Monsters/Textures`. No external asset was downloaded for this replacement.
+
+The original static meshes were normalized, reduced into two LODs, skinned to 18-bone rigs and given procedural animations and combat sockets in this project. Active prefabs are in `Assets/Resources/Creatures`. Earlier monster candidates above are historical sources; their old gameplay prefabs/controllers were removed. See `CREATURES_IMPLEMENTATION.md` for the source mapping and rebuild workflow.

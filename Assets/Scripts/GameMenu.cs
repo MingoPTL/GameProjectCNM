@@ -164,7 +164,7 @@ namespace ForestSurvival
             Fill(new Rect(80, top + 114, 48, 4), accent);
             Label(new Rect(80, top + 134, 430, 28), "MOT KHU RUNG. MOT DEM SINH TON.", small, accent);
             Label(new Rect(74, top + 170, 470, 170), "BLOODWOOD\nSURVIVAL", heading);
-            Label(new Rect(80, top + 350, 400, 60), "Chuan bi khi troi con sang.\nHa Ga Tho San de song qua dem dau tien.", text, muted);
+            Label(new Rect(80, top + 350, 400, 60), "Chuan bi khi troi con sang.\nHa Boss Nai de song qua dem dau tien.", text, muted);
             if (Button(new Rect(80, top + 434, 380, 54), "CHOI MOI   >", true)) { Resume(); return; }
             if (Button(new Rect(80, top + 502, 380, 50), "CAI DAT")) { OpenSettings(); return; }
             if (Button(new Rect(80, top + 566, 380, 50), "THOAT")) Quit();
@@ -172,7 +172,7 @@ namespace ForestSurvival
             float x = width - 450;
             Fill(new Rect(x, top + 320, 370, 246), ink);
             Label(new Rect(x + 26, top + 343, 320, 24), "ROUND 01  /  DEM DAU TIEN", small, accent);
-            Label(new Rect(x + 26, top + 386, 318, 80), "Nhat tiep te, vuot qua 3 dot thay ma go va ha Ga Tho San. Ne cu lao, phan cong khi boss choang.");
+            Label(new Rect(x + 26, top + 386, 318, 80), "Nhat tiep te, vuot qua 3 dot soi va thay ma 2 va ha Boss Nai. Ne dan tu gac, tranh don quat va cu huc.");
             Fill(new Rect(x + 26, top + 480, 318, 1), new Color(.25f, .34f, .28f));
             Label(new Rect(x + 26, top + 498, 318, 54), "WASD  Di chuyen    E  Nhat do\nTAB  Tui do             ESC  Tam dung", small, muted);
             Label(new Rect(80, height - 43, 700, 24), "PROTOTYPE   /   ROUND 01", small, muted);
@@ -209,7 +209,7 @@ namespace ForestSurvival
             }
             bool result = page == Page.Result;
             Label(new Rect(x + 36, y + 32, 448, 56), result ? round.finished ? "DA SONG QUA DEM 1!" : "BAN DA BI HA GUC" : "TAM DUNG", title);
-            Label(new Rect(x + 36, y + 105, 448, 60), result ? (round.finished ? "Ga Tho San da bi ha. Binh minh da toi.\nHoan thanh ban choi Dem 1." : "Thu mot luot moi va chuan bi tot hon cho dem toi.") : "Khu rung se cho ban.\nTiep tuc khi ban san sang.", text, muted);
+            Label(new Rect(x + 36, y + 105, 448, 60), result ? (round.finished ? "Boss Nai da bi ha. Binh minh da toi.\nHoan thanh ban choi Dem 1." : "Thu mot luot moi va chuan bi tot hon cho dem toi.") : "Khu rung se cho ban.\nTiep tuc khi ban san sang.", text, muted);
             if (Button(new Rect(x + 36, y + 194, 448, 54), result ? "CHOI LAI   [Enter]" : "TIEP TUC   [Esc]", true))
             { if (result) Reload(true); else Resume(); return; }
             if (Button(new Rect(x + 36, y + 264, 448, 54), "CAI DAT")) { OpenSettings(); return; }
