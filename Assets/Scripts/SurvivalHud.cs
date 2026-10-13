@@ -94,7 +94,7 @@ namespace ForestSurvival
             Label(new Rect(40, 33, 290, 24), "ROUND 01   /   " + round.PhaseLabel, small, green);
             int seconds = Mathf.CeilToInt(round.SecondsLeft);
             Label(new Rect(40, 54, 290, 28), (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00") + "   |   Song qua dem nay");
-            Label(new Rect(24, 98, 860, 28), "1  CAT/RUT SUNG   |   CHUOT PHAI  NGAM   |   TAB  TUI DO   |   F  DEN PIN   |   C  CUI/DUNG", small, muted);
+            Label(new Rect(24, 98, 860, 28), "1  AK74U   |   2  SUNG LUC (NHAN LAI DE CAT)   |   CHUOT PHAI NGAM   |   TAB TUI DO   |   F DEN   |   C CUI", small, muted);
             Label(new Rect(24, 126, 700, 24), "THANG: Mo tu manh chia HOAC song sot qua dem nay.", small, green);
             CabinProgress quest = round.Cabin.Progress;
             Label(new Rect(24, 150, 700, 24), quest.HasWinKey ? "Da co chia khoa tu manh chia. Den tu va nhan E." : "Tim chia khoa tu manh chia duoi tam san gan cua vao [E].", small, muted);
@@ -119,18 +119,18 @@ namespace ForestSurvival
             Bar(new Rect(466, y + 43, 146, 8), player.hasLight ? player.battery / 100 : 0, Accent(SupplyKind.Battery));
             Label(new Rect(466, y + 66, 150, 25), "B  Thay pin  x" + player.Inventory.Count(SupplyKind.Battery), small);
             Fill(new Rect(width - 284, y, 260, 100), panel);
-            Label(new Rect(width - 268, y + 10, 228, 20), player.hasGun ? (player.GunEquipped ? "SUNG LUC  /  12 VIEN" : "DA CAT SUNG  /  [1] RUT") : "CHUA TRANG BI SUNG", small, muted);
-            Label(new Rect(width - 270, y + 31, 220, 50), player.hasGun ? player.Magazine.ToString("00") + " / " + player.ammo.ToString("00") : "-- / --", number);
+            Label(new Rect(width - 268, y + 10, 228, 20), player.HasSelectedWeapon ? (player.GunEquipped ? player.WeaponName + "  /  " + player.MagazineCapacity + " VIEN" : "TAY KHONG / [1] AK [2] LUC") : "CHUA TRANG BI SUNG", small, muted);
+            Label(new Rect(width - 270, y + 31, 220, 50), player.HasSelectedWeapon ? player.Magazine.ToString("00") + " / " + player.ammo.ToString("00") : "-- / --", number);
             if (player.Reloading)
             {
                 Bar(new Rect(width - 268, y + 86, 228, 6), player.ReloadProgress, Accent(SupplyKind.Ammo));
                 Label(new Rect(width - 268, y + 70, 228, 16), "DANG NAP DAN...", small, Accent(SupplyKind.Ammo));
             }
-            else if (player.hasGun && player.Magazine == 0 && player.ammo > 0)
+            else if (player.HasSelectedWeapon && player.Magazine == 0 && player.ammo > 0)
             {
                 Label(new Rect(width - 200, y + 75, 160, 20), "[R] NAP DAN NGAY", small, Accent(SupplyKind.Ammo));
             }
-            else if (player.hasGun && player.Magazine == 0 && player.ammo == 0)
+            else if (player.HasSelectedWeapon && player.Magazine == 0 && player.ammo == 0)
             {
                 Label(new Rect(width - 200, y + 75, 160, 20), "HET DAN DU TRU", small, new Color(1, .3f, .27f));
             }
@@ -203,7 +203,7 @@ namespace ForestSurvival
             {
                 PlayerInventory.Slot slot = player.Inventory[selected];
                 Label(new Rect(detailX + 18, gridY + 16, 270, 32), SupplyName(slot.Kind), text, Accent(slot.Kind));
-                string description = slot.Kind == SupplyKind.Ammo ? "Dan du tru. Nhan R de nap vao sung. Moi bang toi da 12 vien."
+                string description = slot.Kind == SupplyKind.Ammo ? "Dan du tru. Nhan R de nap vao sung. Dung chung cho sung luc va AK74U."
                     : slot.Kind == SupplyKind.Food ? "Dung 1 de hoi 35 HP. Khong tieu hao khi mau da day."
                     : "Dung 1 de nap 50% nang luong cho den pin. Can co den pin.";
                 Label(new Rect(detailX + 18, gridY + 58, 266, 73), description);
@@ -219,7 +219,7 @@ namespace ForestSurvival
                 if (GUI.Button(new Rect(detailX + 158, gridY + 236, 126, 36), "BO CA CHONG", button)) player.DropSlot(selected, true);
             }
             else Label(new Rect(detailX + 22, gridY + 30, 260, 90), "Chon mot o de xem va su dung vat pham.", text, muted);
-            Label(new Rect(x + 24, y + 438, 550, 28), "TRANG BI:  " + (player.hasGun ? "Sung luc" : "Chua co sung") + "   /   " + (player.hasLight ? "Den pin" : "Chua co den pin"), small, green);
+            Label(new Rect(x + 24, y + 438, 550, 28), "TRANG BI:  " + ((player.hasGun ? "Sung luc " : "") + (player.hasRifle ? "AK74U" : "")) + "   /   " + (player.hasLight ? "Den pin" : "Chua co den pin"), small, green);
             Label(new Rect(x + 24, y + 470, 550, 50), "Sung va den pin nam o o trang bi rieng.\nH: hoi mau  |  B: thay pin  |  Do bo xuong dat co the nhat lai.", small, muted);
             if (GUI.Button(new Rect(detailX, y + 450, 302, 40), "GOP CHONG VA SAP XEP", button)) { player.Inventory.Sort(); selected = -1; dragging = -1; }
         }

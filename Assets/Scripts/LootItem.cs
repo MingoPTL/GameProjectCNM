@@ -5,7 +5,7 @@ namespace ForestSurvival
 {
     public class LootItem : MonoBehaviour
     {
-        public enum Kind { Gun, Ammo, Food, Flashlight, Battery }
+        public enum Kind { Gun, Ammo, Food, Flashlight, Battery, Rifle }
         public Kind kind;
         // Zero selects the default world pickup amount; dropped stacks carry an exact amount.
         public int amount;
@@ -13,19 +13,19 @@ namespace ForestSurvival
         public int Amount => amount > 0 ? amount : kind == Kind.Ammo ? 24 : 1;
         public static readonly List<LootItem> Items = new List<LootItem>();
         bool collected;
-        public string ItemName => new[] { "SUNG LUC", "HOP DAN", "TUI THUC AN", "DEN PIN", "PIN DU PHONG" }[(int)kind];
+        public string ItemName => new[] { "SUNG LUC", "HOP DAN", "TUI THUC AN", "DEN PIN", "PIN DU PHONG", "AK74U" }[(int)kind];
         void OnEnable() { Items.Add(this); }
         void OnDisable() { Items.Remove(this); }
 
         public void BuildVisual(Material material)
         {
-            if (kind == Kind.Gun || kind == Kind.Flashlight)
+            if (kind == Kind.Gun || kind == Kind.Rifle || kind == Kind.Flashlight)
             {
-                GameObject prefab = Resources.Load<GameObject>("Equipment/" + (kind == Kind.Gun ? "Pistol" : "Flashlight"));
+                GameObject prefab = Resources.Load<GameObject>("Equipment/" + (kind == Kind.Gun ? "Pistol" : kind == Kind.Rifle ? "AK74UWorld" : "Flashlight"));
                 if (prefab != null)
                 {
                     var visual = Instantiate(prefab, transform, false);
-                    visual.transform.localScale = Vector3.one * 2;
+                    visual.transform.localScale = Vector3.one * (kind == Kind.Rifle ? 1 : 2);
                     foreach (Transform child in visual.GetComponentsInChildren<Transform>()) child.gameObject.layer = 2;
                     return;
                 }
@@ -79,25 +79,28 @@ namespace ForestSurvival
             return !Physics.Linecast(player.view.transform.position, transform.position, ~(1 << 2), QueryTriggerInteraction.Ignore)
                 && !Physics.Linecast(player.transform.position + Vector3.up, transform.position, ~(1 << 2), QueryTriggerInteraction.Ignore);
         }
-        public string Label => "Nhat " + ItemName + (kind == Kind.Gun || kind == Kind.Flashlight ? "" : " x" + Amount);
+        public string Label => "Nhat " + ItemName + (kind == Kind.Gun || kind == Kind.Rifle || kind == Kind.Flashlight ? "" : " x" + Amount);
         public void Collect(Survivor player)
         {
             if (collected) return;
             switch (kind)
             {
                 case Kind.Gun:
-                    if (player.hasGun) { player.Notify("Ban da trang bi sung."); return; }
-                    player.hasGun = true;
+                case Kind.Rifle:
+                    bool rifle = kind == Kind.Rifle;
+                    if (rifle ? player.hasRifle : player.hasGun) { player.Notify("Ban da co khau sung nay."); return; }
+                    if (rifle) player.hasRifle = true; else player.hasGun = true;
+                    player.SelectWeapon(rifle);
                     player.EquipGun(true);
                     if (grantsStarterAmmo)
                     {
-                        // 12 rounds loaded directly in magazine, 12 rounds in reserve inventory
-                        player.LoadMagazine(12);
+                        // Each new weapon starts with a full, independent magazine and 12 reserve rounds.
+                        player.LoadMagazine(player.MagazineCapacity);
                         player.Inventory.TryAdd(SupplyKind.Ammo, 12);
                     }
                     else
                     {
-                        int toLoad = Mathf.Min(12 - player.Magazine, player.ammo);
+                        int toLoad = Mathf.Min(player.MagazineCapacity - player.Magazine, player.ammo);
                         if (toLoad > 0 && player.Inventory.Consume(SupplyKind.Ammo, toLoad)) player.LoadMagazine(toLoad);
                     }
                     break;
@@ -122,9 +125,9 @@ namespace ForestSurvival
                 default:
                     SupplyKind supply = kind == Kind.Ammo ? SupplyKind.Ammo : kind == Kind.Food ? SupplyKind.Food : SupplyKind.Battery;
                     if (!player.Inventory.TryAdd(supply, Amount)) { player.Notify("TUI DO DAY — nhan Tab de sap xep hoac bo bot do."); return; }
-                    if (kind == Kind.Ammo && player.hasGun && player.Magazine < 12)
+                    if (kind == Kind.Ammo && player.HasSelectedWeapon && player.Magazine < player.MagazineCapacity)
                     {
-                        int toLoad = Mathf.Min(12 - player.Magazine, player.ammo);
+                        int toLoad = Mathf.Min(player.MagazineCapacity - player.Magazine, player.ammo);
                         if (toLoad > 0 && player.Inventory.Consume(SupplyKind.Ammo, toLoad)) player.LoadMagazine(toLoad);
                     }
                     break;
@@ -132,8 +135,8 @@ namespace ForestSurvival
             collected = true; Items.Remove(this);
             var sounds = player.GetComponent<PlayerAudio>();
             if (sounds != null) sounds.Pickup();
-            string msg = kind == Kind.Gun ? "DA NHAT: SUNG LUC (" + player.Magazine + "/12 vien) — Chuot trai: ban | R: nap dan"
-                : kind == Kind.Ammo ? "DA NHAT: HOP DAN x" + Amount + " (Sung: " + player.Magazine + "/12 | Du tru: " + player.ammo + ") — Chuot trai: ban"
+            string msg = (kind == Kind.Gun || kind == Kind.Rifle) ? "DA NHAT: " + player.WeaponName + " (" + player.Magazine + "/" + player.MagazineCapacity + " vien) — Chuot trai: ban | R: nap dan"
+                : kind == Kind.Ammo ? "DA NHAT: HOP DAN x" + Amount + " (Sung: " + player.Magazine + "/" + player.MagazineCapacity + " | Du tru: " + player.ammo + ") — Chuot trai: ban"
                 : kind == Kind.Flashlight ? "DA NHAT: DEN PIN — F: bat den"
                 : kind == Kind.Food ? "DA NHAT: TUI THUC AN x" + Amount + " — H: hoi mau"
                 : "DA NHAT: PIN DU PHONG x" + Amount + " — B: thay pin";

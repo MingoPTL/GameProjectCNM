@@ -8,8 +8,12 @@ Model Poly Haven, texture, âm thanh, prefab và file `.meta` đã nằm trong r
 
 ## Cập nhật gameplay mới nhất
 
+- **Sửa tay AK và tóc gáy (13/10/2026):** TPS AK đặt báng bên vai phải, chỉnh hướng lòng bàn tay và khép các bone ngón quanh tay cầm/ốp trước. Mesh tóc mới bám theo bề mặt đầu, phủ gáy và hai bên; vẫn giữ mái phía trước. Đã tạo lại prefab Survivor và kiểm tra ảnh cận tay, ảnh từ camera phía sau cùng 16 tổ hợp trang bị trên bản sao Unity riêng. Dừng Play rồi Play lại để nhận model và tư thế mới.
+
+- **AK74U riêng, giữ súng lục (13/10/2026):** AK nằm cạnh đồ tiếp tế ở điểm xuất phát, nhấn E để nhặt. **1 chọn AK74U, 2 chọn súng lục; nhấn lại phím của khẩu đang cầm để cất về tay không.** Nhấn phím khẩu kia đổi trực tiếp sang khẩu đó. Băng đạn được giữ riêng: AK 30 viên, súng lục 12 viên; dùng chung đạn dự trữ. Chuột trái bắn, chuột phải ngắm, R nạp; khi tay không, chuột trái/R không tự rút súng. FPS AK dùng bộ tay và animation gốc; TPS dùng tay nhân vật với IK. Đèn pin gắn bên súng AK để giữ hai tay cầm súng. Nguồn và giấy phép: `Assets/Art/AK74U/ASSET_CREDITS.md`. Menu **Forest Survival → Rebuild AK74U** tạo lại hai prefab từ FBX; prefab đã được tạo sẵn.
+
 - **Model nhân vật lính:** mẫu Low Poly Soldier đã ghép khuôn mặt riêng thay nhân vật khi Play, có animation đứng/đi/chạy/nhảy và nối tay cầm súng/đèn pin. Mở `Assets/Scenes/ForestPrototype.unity`, nhấn V chuyển góc nhìn. Prefab dùng trực tiếp trong game là `Assets/Resources/Characters/Survivor.prefab`; menu **Forest Survival → Rebuild Personalized Soldier** tạo lại từ FBX. Đã nhập và lưu prefab; phần chơi thử bản thay model này do người dùng kiểm tra.
-- **Cất/rút súng:** nhấn phím 1. Khi cất súng ở góc nhìn thứ ba, giữ chuột phải để xoay camera quanh nhân vật.
+- **Cất/rút súng:** phím 1 cho AK74U, phím 2 cho súng lục; nhấn lại phím khẩu đang cầm để cất. Khi cất súng ở góc nhìn thứ ba, giữ chuột phải để xoay camera quanh nhân vật.
 - **Quái ban đêm:** mỗi lần spawn chọn ngẫu nhiên một trong bốn loại: BloodsacCrawler, MycoCrawler, Giant Mutant hoặc **InfectedSurvivor** (người sống sót nhiễm bệnh). Loại mới có animation đứng, chạy và vung tay đánh; MycoCrawler dùng Run thay clip tấn công riêng. Spawn chỉ diễn ra ban đêm, tối đa 12 con. Prefab mới nằm tại `Assets/Resources/Monsters/InfectedSurvivor.prefab`; có thể tạo lại bằng menu **Forest Survival → Rebuild Infected Survivor**. Nguồn model và tình trạng giấy phép nằm trong `ASSET_CREDITS.md`.
 - **Không khí và phản hồi:** tầm nhìn ban đêm giảm khoảng 20% bằng sương mù; nhặt đồ thành công có âm thanh xác nhận nhẹ.
 
@@ -235,6 +239,8 @@ Chỉ cần dừng Play, chờ Unity biên dịch rồi Play lại để sinh ma
 Chưa thực hiện: round 2 sniper, round 3, câu đố nâng cao, model/animation hoàn chỉnh, âm thanh môi trường/quái, lưu tiến độ lượt chơi và build Windows. HUD tạm dùng tiếng Việt không dấu để tránh phụ thuộc font. Quái dùng né vật cản cục bộ, chưa có tìm đường NavMesh và có thể mắc ở bố cục phức tạp. Camera và vũ khí hiện phục vụ thử gameplay, chưa có model súng hay animation ngắm bắn.
 
 ## Tình trạng kiểm tra
+
+AK74U (13/10/2026): Unity nhập model và biên dịch thành công. Đã kiểm tra 16 tổ hợp súng lục/AK × FPS/TPS × cầm/ngắm × đèn bật/tắt, khoảng cách hai cổ tay tới vị trí cầm AK, ảnh FPS/TPS và 5 thời điểm nạp đạn. Smoke test Play Mode trong scene `ForestPrototype` đạt: khởi tạo nhân vật/trang bị, nhặt đủ hai súng, băng riêng 12/30 viên, vị trí đầu nòng, hiệu ứng bắn, cất/rút/đổi bằng 1/2, bắt đầu nạp và hủy nạp khi đổi súng không mất đạn. Chưa chơi thử bằng chuột/bàn phím xuyên suốt một đêm. Animation nạp AK chi tiết hiện áp dụng cho FPS; TPS vẫn dùng động tác tay/súng bằng code. Unity báo một vài đa giác tự giao bị bỏ và hai clip tĩnh rỗng trong FBX nguồn; các clip sử dụng (IDLE/SHOOT/RELOAD1) đã nhập và xuất ảnh được.
 
 Quái ban đêm (10/10/2026): kiểm tra Unity Play Mode đạt 45/45 lượt spawn tại ba khu vực trên bản đồ, xuất hiện đủ ba model. Đã kiểm tra không spawn ban ngày, thời gian chờ giữa các lần spawn và giới hạn 12 quái. Chỉnh sương mù và âm thanh nhặt đồ đã kiểm tra mã nguồn; cần nghe/nhìn thử trong Game view.
 

@@ -1,5 +1,9 @@
 # Poly Haven nature trial
 
+## AK74U weapon
+
+[AK74U | FREE ANIMATION.](https://sketchfab.com/3d-models/ak74u-free-animation-2ab66220c48b465e9501067667965569) by BURNER / Alexander_Ovelar; source page lists CC Attribution. Source links, attribution and project modifications are recorded in [Assets/Art/AK74U/ASSET_CREDITS.md](Assets/Art/AK74U/ASSET_CREDITS.md).
+
 ## Sketchfab forest replacement
 
 Scene and textures are adapted from [a forest (3) with a road at night for game](https://sketchfab.com/3d-models/a-forest-3-with-a-road-at-night-for-game-61f8c7817fe6457fb26e4814cfc48a3f) on Sketchfab, licensed under [CC Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Credit belongs to the creator identified on the source model page. The complete stage preserves the source geometry, object placement and UVs. Its nine off-stage vegetation samples are excluded. Geometry is grouped into Ground, Foliage and Bark meshes for material assignment. The source ZIP is kept outside the Unity repository at `D:\Dow\GameProject\a-forest-3-with-a-road-at-night-for-game.zip`.

@@ -53,8 +53,8 @@ namespace ForestSurvival
                 if (delta.x * delta.x + delta.z * delta.z > ItemRadius * ItemRadius) continue;
                 Vector2 p = MapPoint(item.transform.position, rect, center, radius);
                 if (p.x < rect.x + 9 || p.x > rect.xMax - 9 || p.y < rect.y + 9 || p.y > rect.yMax - 9) continue;
-                string symbol = item.kind == LootItem.Kind.Gun ? "S" : item.kind == LootItem.Kind.Ammo ? "D" : item.kind == LootItem.Kind.Food ? "H" : "P";
-                Color color = item.kind == LootItem.Kind.Gun ? Color.yellow : item.kind == LootItem.Kind.Ammo ? new Color(1, .65f, .25f) : item.kind == LootItem.Kind.Food ? new Color(.45f, 1, .5f) : Color.cyan;
+                string symbol = (item.kind == LootItem.Kind.Gun || item.kind == LootItem.Kind.Rifle) ? "S" : item.kind == LootItem.Kind.Ammo ? "D" : item.kind == LootItem.Kind.Food ? "H" : "P";
+                Color color = (item.kind == LootItem.Kind.Gun || item.kind == LootItem.Kind.Rifle) ? Color.yellow : item.kind == LootItem.Kind.Ammo ? new Color(1, .65f, .25f) : item.kind == LootItem.Kind.Food ? new Color(.45f, 1, .5f) : Color.cyan;
                 Fill(new Rect(p.x - 8, p.y - 8, 16, 16), new Color(.015f, .025f, .025f, .95f));
                 Label(new Rect(p.x - 8, p.y - 9, 16, 18), symbol, color, marker);
             }

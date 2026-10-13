@@ -146,6 +146,7 @@ namespace ForestSurvival
             LootItem.Kind[] starterItems = { LootItem.Kind.Gun, LootItem.Kind.Ammo, LootItem.Kind.Food, LootItem.Kind.Battery };
             for (int i = 0; i < starterItems.Length; i++)
                 PlaceLoot(starterItems[i], new Vector3((i - 1.5f) * 1.5f, Landscape.Height((i - 1.5f) * 1.5f, 1) + .45f, 1), lootColors[(int)starterItems[i]]);
+            PlaceLoot(LootItem.Kind.Rifle, new Vector3(3.5f, Landscape.Height(3.5f, 1) + .45f, 1), lootColors[0]);
             Physics.SyncTransforms();
             int placed = 0;
             for (int attempt = 0; attempt < 600 && placed < 110; attempt++)
