@@ -103,7 +103,7 @@ namespace ForestSurvival
             Label(new Rect(24, 98, 860, 28), "1  AK74U   |   2  SUNG LUC (NHAN LAI DE CAT)   |   CHUOT PHAI NGAM   |   TAB TUI DO   |   F DEN   |   C CUI", small, muted);
             Label(new Rect(24, 126, 640, 24), round.NightDirector.Objective, small, green);
             CabinProgress quest = round.Cabin.Progress;
-            Label(new Rect(24, 150, 530, 24), quest.FragmentRecovered ? "Da lay manh chia. Tiep te thuong o truoc nha." : quest.CabinetUnlocked ? "Tu da mo: lay manh chia de nhan tiep te [E]." : quest.HasKey ? "Da co chia khoa tu kinh. Den tu va nhan E." : "Kham pha can nha de nhan them tiep te [E].", small, muted);
+            Label(new Rect(24, 150, 640, 24), quest.FragmentRecovered ? "Da lay manh chia — hoan thanh!" : quest.HasWinKey ? "Da co chia tu manh chia. Mo tu de thang ngay [E]." : "Tim chia duoi tham/tam san gan cua [E], mo tu manh chia de thang ngay.", small, muted);
             FirstNightDirector night = round.NightDirector;
             if (night.Boss != null && night.Boss.Health > 0)
             {

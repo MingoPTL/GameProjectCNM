@@ -7,8 +7,8 @@ Phạm vi lần triển khai này: hoàn thiện gameplay **Đêm 1**, tận d�
 - Ban ngày tìm súng, đạn, vật phẩm hồi máu và năng lượng đèn.
 - Ban đêm có các đợt thây ma gỗ chậm, cận chiến.
 - Sau các đợt là Gã Thợ Săn có đòn nặng và cú lao có cảnh báo, bị choáng khi đâm vật cản.
-- Hạ boss mới qua đêm; hết HP là thua.
-- Câu đố căn nhà được giữ lại để thưởng tiếp tế, không còn là điều kiện thắng sớm.
+- Hai đường thắng Đêm 1: hạ boss, hoặc tìm chìa dưới thảm/tấm sàn rồi mở tủ mảnh chìa để thắng ngay. Hết HP là thua.
+- Đường thắng sớm bằng câu đố căn nhà được khôi phục theo yêu cầu chủ dự án ngày 14/10/2026; tủ súng vẫn là câu đố tiếp tế riêng.
 - Dùng MycoCrawler và GiantMutant tạm, đã được chủ dự án đồng ý. Ngoại hình đúng thiết kế sẽ bổ sung sau.
 - Giữ đèn pin/pin hiện có thay cho ngoại hình đèn dầu; vẫn có tiêu hao, nạp năng lượng, tắt khi cạn.
 - Đêm 2 (đầm lầy) và Đêm 3 (huyết nguyệt) thuộc giai đoạn sau. Ý tưởng sniper trong thiết kế prototype cũ đã được thay thế bằng GDD mới.

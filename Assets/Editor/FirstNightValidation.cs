@@ -51,13 +51,8 @@ namespace ForestSurvival.Editor
             }
             round.player.transform.position = originalPosition; controller.enabled = true;
             round.player.view.transform.position = originalPosition + Vector3.up * 1.65f;
-            round.Cabin.Progress.PickKey(); round.Cabin.Progress.Unlock(); round.Cabin.Progress.PickWinKey(); round.Cabin.Progress.TakeFragment();
-            int lootBefore = LootItem.Items.Count;
             round.WinWithFragment();
-            Check(!round.finished && night.CurrentPhase == FirstNightDirector.Phase.Day, "fragment no longer skips boss");
-            Check(LootItem.Items.Count > lootBefore, "cabin grants supplies");
-            int rewarded = LootItem.Items.Count; round.WinWithFragment();
-            Check(LootItem.Items.Count == rewarded, "cabin rewards only once");
+            Check(!round.finished && night.CurrentPhase == FirstNightDirector.Phase.Day, "missing fragment cannot skip combat");
             night.Tick(round.daySeconds);
             Check(night.CurrentPhase == FirstNightDirector.Phase.Waves && night.WaveNumber == 1, "day transitions into wave 1");
             night.Tick(10000);

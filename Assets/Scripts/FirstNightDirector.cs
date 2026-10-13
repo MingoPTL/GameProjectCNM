@@ -28,7 +28,7 @@ namespace ForestSurvival
         ForestRound round;
         float spawnWait, rest;
         int spawned;
-        bool ownsConfig, cabinReward;
+        bool ownsConfig;
 
         public void Initialize(ForestRound owner, FirstNightConfig config)
         {
@@ -40,7 +40,8 @@ namespace ForestSurvival
             Announce("NGAY 1  /  CHUAN BI TRUOC KHI TROI TOI");
         }
 
-        public string Objective => CurrentPhase == Phase.Day ? "Nhat sung, dan, mau va pin. [N] bat dau dem khi san sang."
+        public string Objective => round.WonWithFragment ? "Da lay manh chia. Hoan thanh Dem 1."
+            : CurrentPhase == Phase.Day ? "Tim chia duoi tham/tam san de thang som. [N] vao dem de danh boss."
             : CurrentPhase == Phase.Waves ? "Dot " + WaveNumber + "/" + WaveCount + "  |  Con " +
                 (enemies.Count + Mathf.Max(0, Config.waveSizes[WaveNumber - 1] - spawned)) + " soi va thay ma 2"
             : CurrentPhase == Phase.Boss ? "Ha Boss Nai. Ne dan tu gac va don quat gan!"
@@ -49,6 +50,7 @@ namespace ForestSurvival
 
         public void Tick(float dt)
         {
+            if (round.finished || CurrentPhase == Phase.Complete || CurrentPhase == Phase.Defeat) return;
             if (round.player.health <= 0) { if (CurrentPhase != Phase.Defeat) ChangePhase(Phase.Defeat); return; }
             PhaseTime += dt;
             BannerRemaining = Mathf.Max(0, BannerRemaining - dt);
@@ -129,12 +131,12 @@ namespace ForestSurvival
             else if (Kills % 3 == 0) round.SpawnSupplyCache(enemy.transform.position, 12, false);
         }
 
-        public void RewardCabin()
+        public void CompleteWithFragment()
         {
-            if (cabinReward) return;
-            cabinReward = true;
-            round.SpawnSupplyCache(new Vector3(0, 0, -1), 36);
-            round.player.Notify("Da lay manh chia! Tiep te o truoc nha. Can ha Boss Nai de qua dem.");
+            if (round.finished || round.player.health <= 0 || !round.Cabin.Progress.FragmentRecovered) return;
+            ChangePhase(Phase.Complete);
+            round.finished = true;
+            Announce("DA LAY MANH CHIA  /  HOAN THANH DEM 1");
         }
 
         void ChangePhase(Phase phase) { CurrentPhase = phase; PhaseTime = 0; PhaseChanged?.Invoke(phase); }

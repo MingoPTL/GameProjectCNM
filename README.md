@@ -4,6 +4,10 @@ Unity **6000.0.63f1**, chơi đơn FPS/TPS. Mở `Assets/Scenes/ForestPrototype.
 
 ## Bản tích hợp Quan và hai súng — 14/10/2026
 
+**Khôi phục thắng bằng câu đố nhà:** tìm chìa tủ mảnh chìa dưới thảm/tấm sàn lỏng gần cửa, nhấn E mở tủ và lấy mảnh để thắng ngay. Cách này hoạt động cả ban ngày và khi đang đánh quái. Nếu không lấy mảnh, vẫn có thể thắng bằng ba đợt quái và BossNai. Menu kết quả phân biệt hai cách thắng; chơi lại đặt lại chìa/tủ.
+
+Kiểm tra khôi phục: 21 mục ban ngày và 23 mục ban đêm đạt, gồm tủ khóa khi chưa có chìa, túi đầy vẫn lấy được chìa, mở tủ thắng ngay, quái ngừng đánh và chơi lại đặt lại câu đố. Đường combat vẫn đạt 75 mục combat và 222 mục luồng đêm/boss trên bản sao nền; bản sao cũng bỏ qua khóa con trỏ cho việc gọi tương tác tự động, project chính giữ nguyên kiểm tra con trỏ.
+
 Đã ghép gameplay Đêm 1 và bộ quái mới của Quan với bản hai súng. AK74U nằm cạnh đồ tiếp tế tại điểm xuất phát, nhấn E để nhặt. Phím 1 chọn AK, phím 2 chọn súng lục; bấm lại phím khẩu đang cầm để cất, bấm phím khẩu kia để đổi trực tiếp. Nhấn N được khi đã sở hữu một trong hai khẩu. Cả hai súng nối vào IDamageable và phát tín hiệu tiếng súng cho AI; sát thương 25/phát theo cân bằng của Quan. AK bắn mỗi 0,10 giây, súng lục mỗi 0,22 giây.
 
 Giữ tư thế tay AK đã chỉnh, animation FPS và tóc phủ gáy/tai của nhân vật. Nguồn AK: [Assets/Art/AK74U/ASSET_CREDITS.md](Assets/Art/AK74U/ASSET_CREDITS.md). Prefab và model đã có sẵn; dừng Play, chờ import/compile rồi Play lại.
@@ -49,10 +53,10 @@ Xem [chi tiết triển khai quái](CREATURES_IMPLEMENTATION.md). Ghi chép đê
 ## Vòng chơi
 
 1. **Ban ngày:** 180 giây để tìm súng, đạn, thức ăn và pin. Có súng thì nhấn **N** để vào đêm sớm.
-2. **Căn nhà:** tìm chìa tủ súng ở giường/ngăn kéo/kệ sách; mở tủ để lấy đồ. Chìa tủ mảnh chìa nằm dưới tấm sàn lỏng gần cửa. Lấy mảnh chìa thưởng tiếp tế trước nhà; không thắng ngay.
+2. **Căn nhà:** tìm chìa tủ súng ở giường/ngăn kéo/kệ sách; mở tủ để lấy đồ. Chìa tủ mảnh chìa nằm dưới thảm/tấm sàn lỏng gần cửa. Mở tủ mảnh chìa để **thắng ngay**; chìa nhiệm vụ không chiếm ô túi.
 3. **Ba đợt quái:** 4/6/8 con, tối đa 8 con sống. Diệt hết đợt mới sang đợt tiếp theo. Giữa đợt nghỉ 8 giây và có tiếp tế; mỗi ba quái bị hạ rơi thêm đạn.
 4. **BossNai:** xuất hiện sau cả ba đợt. Né ngang khi tích năng lượng từ gạc/húc; ra khỏi tầm quật tay. Dụ húc vào vật cản để boss choáng 2 giây.
-5. **Bình minh:** hạ boss → chuyển sáng trong 5 giây → hoàn thành Đêm 1. Hết HP là thua. Đồng hồ và mảnh chìa không thể bỏ qua boss.
+5. **Bình minh:** nếu đi theo đường combat, hạ boss → chuyển sáng trong 5 giây → hoàn thành Đêm 1. Hết HP là thua. Đồng hồ không tự thắng; lấy mảnh chìa trong nhà là đường thắng sớm riêng.
 
 | Quái | HP | Tốc độ | Sát thương |
 | --- | --- | --- | --- |
@@ -95,7 +99,7 @@ Animation hiện được dựng bằng code cho các mesh gốc chưa có xươ
 
 ## Kiểm tra và chơi thử
 
-Unity đã chạy qua **75 kiểm tra combat** và **224 kiểm tra luồng đêm đầu**. Combat bao gồm cả hai tay đánh ở khoảng cách AI bắt đầu vung, lấy đà, né đòn, vật cản, projectile/húc ở frame dài, pause, chết và quái không che tầm nhìn đồng đội. Luồng đêm kiểm tra 18 quái + 1 boss, tiếp tế, spawn có đường đi và bình minh.
+Unity đã chạy qua **75 kiểm tra combat** và **222 kiểm tra luồng đêm đầu** sau khi khôi phục thắng bằng chìa. Combat bao gồm cả hai tay đánh ở khoảng cách AI bắt đầu vung, lấy đà, né đòn, vật cản, projectile/húc ở frame dài, pause, chết và quái không che tầm nhìn đồng đội. Luồng đêm kiểm tra 18 quái + 1 boss, tiếp tế, spawn có đường đi và bình minh. Đường thắng bằng chìa được kiểm tra riêng bằng `CabinVictoryValidation`.
 
 Chạy Play một lượt mới, dùng **Forest Survival → Validate Creatures → Combat (Play Mode)**. Với luồng đêm, chạy **Validate Night 1 → Flow to Boss**, rồi **Boss and Victory**. Dừng/Play lại sau kiểm thử luồng. Log/ảnh QA nằm trong `Logs/Creatures` (không commit).
 

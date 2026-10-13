@@ -192,11 +192,12 @@ namespace ForestSurvival
             return false;
         }
 
-        // The existing cabin puzzle now rewards preparation instead of skipping the night.
+        // The cabin puzzle is an alternate victory route alongside the night/boss route.
         public void WinWithFragment()
         {
             if (finished || player.health <= 0 || !Cabin.Progress.FragmentRecovered) return;
-            NightDirector.RewardCabin();
+            WonWithFragment = true;
+            NightDirector.CompleteWithFragment();
         }
 
         void Update()
