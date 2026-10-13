@@ -88,6 +88,7 @@ namespace ForestSurvival
             ModelImporter importer = AssetImporter.GetAtPath(path) as ModelImporter;
             if (importer == null) return;
             importer.globalScale = 1;
+            importer.isReadable = true;
             importer.importAnimation = false;
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
             importer.SaveAndReimport();

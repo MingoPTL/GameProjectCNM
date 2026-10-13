@@ -13,6 +13,7 @@ namespace ForestSurvival
         public bool WinKeyPicked { get; private set; }
         public bool HasKey => KeyPicked && !CabinetUnlocked;
         public bool HasWinKey => WinKeyPicked && !FragmentRecovered;
+        public bool Unlocked => CabinetUnlocked;
 
         /// <summary>Pick up the hidden key. Returns true the first time only.</summary>
         public bool PickKey()
