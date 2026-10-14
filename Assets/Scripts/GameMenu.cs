@@ -7,15 +7,19 @@ namespace ForestSurvival
     [DefaultExecutionOrder(-100)]
     public class GameMenu : MonoBehaviour
     {
-        enum Page { Title, Playing, Pause, Settings, ConfirmReturn, Result }
+        enum Page { Title, Playing, Pause, Settings, Credits, ConfirmReturn, Result }
         Page page = Page.Title, settingsParent;
         ForestRound round;
         static bool startAfterReload;
         public bool IsPlaying => page == Page.Playing;
         GUIStyle heading, title, text, small, button;
-        readonly Color ink = new Color(.035f, .055f, .05f, .96f);
-        readonly Color muted = new Color(.66f, .74f, .68f);
-        readonly Color accent = new Color(.76f, .9f, .56f);
+        GUIStyle wordmark, menuLink, subtitle;
+        Texture2D titleBackground;
+        Font displayFont, menuFont;
+        readonly Color ink = new Color(.035f, .035f, .04f, .96f);
+        readonly Color muted = new Color(.66f, .64f, .59f);
+        readonly Color accent = new Color(.68f, .12f, .10f);
+        readonly Color ivory = new Color(.91f, .87f, .78f);
         float width, height;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -24,6 +28,9 @@ namespace ForestSurvival
         void Awake()
         {
             round = GetComponent<ForestRound>();
+            titleBackground = Resources.Load<Texture2D>("Menu/BloodwoodBackground");
+            displayFont = Resources.Load<Font>("Menu/BebasNeue-Regular");
+            menuFont = Resources.Load<Font>("Menu/NotoSerif-Regular");
             GamePreferences.Load();
             bool play = startAfterReload; startAfterReload = false;
             if (play) Resume();
@@ -48,6 +55,7 @@ namespace ForestSurvival
                 }
                 else if (page == Page.Pause) Resume();
                 else if (page == Page.Settings) CloseSettings();
+                else if (page == Page.Credits) Show(Page.Title);
                 else if (page == Page.ConfirmReturn) Show(Page.Pause);
                 return;
             }
@@ -107,13 +115,19 @@ namespace ForestSurvival
         void Styles()
         {
             if (text != null) return;
-            text = new GUIStyle(GUI.skin.label) { fontSize = 18, wordWrap = true };
+            text = new GUIStyle(GUI.skin.label) { font = menuFont, fontSize = 18, wordWrap = true };
             text.normal.textColor = Color.white;
             small = new GUIStyle(text) { fontSize = 14 };
             title = new GUIStyle(text) { fontSize = 32, fontStyle = FontStyle.Bold };
             heading = new GUIStyle(title) { fontSize = 48, wordWrap = false };
             button = new GUIStyle(GUI.skin.button) { fontSize = 19, alignment = TextAnchor.MiddleLeft,
+                font = menuFont,
                 padding = new RectOffset(22, 18, 8, 8) };
+            wordmark = new GUIStyle(text) { font = displayFont, fontSize = 100, wordWrap = false,
+                alignment = TextAnchor.MiddleCenter, padding = new RectOffset(0, 0, 0, 0) };
+            menuLink = new GUIStyle(text) { fontSize = 23, wordWrap = false,
+                alignment = TextAnchor.MiddleLeft, padding = new RectOffset(0, 0, 0, 0) };
+            subtitle = new GUIStyle(menuLink) { fontSize = 18, alignment = TextAnchor.MiddleCenter };
         }
 
         void Fill(Rect rect, Color color)
@@ -133,7 +147,7 @@ namespace ForestSurvival
             bool hover = rect.Contains(Event.current.mousePosition);
             Fill(rect, primary ? accent : hover ? new Color(.22f, .3f, .25f) : new Color(.12f, .18f, .15f));
             Color old = GUI.backgroundColor; GUI.backgroundColor = Color.clear;
-            Color oldText = GUI.contentColor; GUI.contentColor = primary ? ink : Color.white;
+            Color oldText = GUI.contentColor; GUI.contentColor = primary ? ivory : Color.white;
             bool pressed = GUI.Button(rect, value, button);
             GUI.backgroundColor = old; GUI.contentColor = oldText;
             return pressed;
@@ -149,9 +163,16 @@ namespace ForestSurvival
             GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
             try
             {
+                if (page == Page.Title || page == Page.Credits || (page == Page.Settings && settingsParent == Page.Title))
+                {
+                    Fill(new Rect(0, 0, width, height), Color.black);
+                    GUI.DrawTexture(new Rect((width - 1280) / 2, (height - 720) / 2, 1280, 720),
+                        titleBackground != null ? titleBackground : Texture2D.blackTexture, ScaleMode.StretchToFill);
+                }
+                if (page == Page.Title) { DrawTitle(); return; }
                 Fill(new Rect(0, 0, width, height), new Color(.015f, .035f, .025f, .6f));
-                if (page == Page.Title) DrawTitle();
-                else if (page == Page.Settings) DrawSettings();
+                if (page == Page.Settings) DrawSettings();
+                else if (page == Page.Credits) DrawCredits();
                 else DrawPauseOrResult();
             }
             finally { GUI.matrix = previous; }
@@ -159,23 +180,44 @@ namespace ForestSurvival
 
         void DrawTitle()
         {
-            float top = (height - 720) / 2;
-            Fill(new Rect(0, 0, 560, height), new Color(.025f, .045f, .035f, .78f));
-            Fill(new Rect(80, top + 114, 48, 4), accent);
-            Label(new Rect(80, top + 134, 430, 28), "MOT KHU RUNG. MOT DEM SINH TON.", small, accent);
-            Label(new Rect(74, top + 170, 470, 170), "BLOODWOOD\nSURVIVAL", heading);
-            Label(new Rect(80, top + 350, 400, 60), "Tim chia trong nha de thang som.\nHoac ha Boss Nai de song qua dem.", text, muted);
-            if (Button(new Rect(80, top + 434, 380, 54), "CHOI MOI   >", true)) { Resume(); return; }
-            if (Button(new Rect(80, top + 502, 380, 50), "CAI DAT")) { OpenSettings(); return; }
-            if (Button(new Rect(80, top + 566, 380, 50), "THOAT")) Quit();
+            float x = (width - 1280) / 2, top = (height - 720) / 2;
+            // Fixed 16:9 artwork coordinates keep the lettering aligned with the tree at every resolution.
+            Rect logo = new Rect(x + 96, top + 192, 320, 100);
+            wordmark.fontSize = 100;
+            while (wordmark.fontSize > 32 && wordmark.CalcSize(new GUIContent("BLOODWOOD")).x > logo.width)
+                wordmark.fontSize--;
+            Label(new Rect(logo.x + 2, logo.y + 3, logo.width, logo.height), "BLOODWOOD", wordmark, Color.black);
+            Label(logo, "BLOODWOOD", wordmark, ivory);
+            Label(new Rect(x + 106, top + 294, 300, 36), "S  U  R  V  I  V  A  L", subtitle, ivory);
+            if (TitleLink(new Rect(x + 102, top + 359, 310, 48), "CHƠI MỚI", true)) { Resume(); return; }
+            if (TitleLink(new Rect(x + 102, top + 413, 310, 48), "CÀI ĐẶT")) { OpenSettings(); return; }
+            if (TitleLink(new Rect(x + 102, top + 467, 310, 48), "GIỚI THIỆU")) { Show(Page.Credits); return; }
+            if (TitleLink(new Rect(x + 102, top + 521, 310, 48), "THOÁT")) Quit();
+            Fill(new Rect(x + 103, top + 618, 260, 1), new Color(.45f, .40f, .32f, .45f));
+            Label(new Rect(x + 103, top + 630, 320, 28), "ĐÊM 1  •  RỪNG HUYẾT MỘC", small, muted);
+        }
 
-            float x = width - 450;
-            Fill(new Rect(x, top + 320, 370, 246), ink);
-            Label(new Rect(x + 26, top + 343, 320, 24), "ROUND 01  /  DEM DAU TIEN", small, accent);
-            Label(new Rect(x + 26, top + 386, 318, 80), "Tim chia duoi tham/tam san, mo tu manh chia de thang ngay. Hoac vuot 3 dot quai va ha Boss Nai.");
-            Fill(new Rect(x + 26, top + 480, 318, 1), new Color(.25f, .34f, .28f));
-            Label(new Rect(x + 26, top + 498, 318, 54), "WASD  Di chuyen    E  Nhat do\nTAB  Tui do             ESC  Tam dung", small, muted);
-            Label(new Rect(80, height - 43, 700, 24), "PROTOTYPE   /   ROUND 01", small, muted);
+        bool TitleLink(Rect rect, string value, bool primary = false)
+        {
+            bool hover = rect.Contains(Event.current.mousePosition);
+            GUI.SetNextControlName(value);
+            bool pressed = GUI.Button(rect, GUIContent.none, GUIStyle.none);
+            bool selected = hover || GUI.GetNameOfFocusedControl() == value;
+            if (primary || selected) Fill(new Rect(rect.x, rect.y + 8, 3, rect.height - 16), accent);
+            Label(new Rect(rect.x + 18, rect.y, rect.width - 18, rect.height), value, menuLink,
+                primary || selected ? ivory : muted);
+            return pressed;
+        }
+
+        void DrawCredits()
+        {
+            float x = (width - 640) / 2, y = (height - 470) / 2;
+            Fill(new Rect(x, y, 640, 470), ink);
+            Fill(new Rect(x, y, 4, 470), accent);
+            Label(new Rect(x + 36, y + 28, 560, 50), "GIỚI THIỆU", title, ivory);
+            Label(new Rect(x + 36, y + 98, 568, 240),
+                "BLOODWOOD SURVIVAL\n\nTìm chìa khóa trong căn nhà để thắng sớm, hoặc vượt qua ba đợt quái và hạ BossNai để sống qua Đêm 1.\n\nFont: Bebas Neue và Noto Serif (SIL Open Font License).\nẢnh nền menu: concept tạo bằng AI cho project.", text, ivory);
+            if (Button(new Rect(x + 36, y + 374, 568, 52), "QUAY LẠI   [Esc]", true)) Show(Page.Title);
         }
 
         void DrawSettings()
