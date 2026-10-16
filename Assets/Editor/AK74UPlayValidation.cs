@@ -44,11 +44,11 @@ namespace ForestSurvival.Editor
                     Vector3 muzzle = player.Equipment.MuzzlePosition;
                     Check(!float.IsNaN(muzzle.x) && Vector3.Distance(muzzle, player.transform.position) < 3, "runtime muzzle transform: " + fps + " " + muzzle + " player " + player.transform.position);
                     player.Equipment.OnShot(); player.Equipment.Tick(.016f);
-                    Check(player.view.transform.Find("AK74UView").gameObject.activeSelf == fps, "runtime AK visibility");
+                    Check(player.view.transform.Find("AKMView").gameObject.activeSelf == fps, "runtime AKM visibility");
                     player.SelectWeapon(true, true); player.Equipment.UpdatePose(0, fps, false, 0, 0);
-                    Check(!player.GunEquipped && !player.view.transform.Find("AK74UView").gameObject.activeSelf, "holster hides AK");
+                    Check(!player.GunEquipped && !player.view.transform.Find("AKMView").gameObject.activeSelf, "holster hides AKM");
                     player.SelectWeapon(false, true); player.Equipment.UpdatePose(0, fps, false, 0, 0);
-                    Check(player.view.transform.Find("Pistol").gameObject.activeSelf == fps, "pistol draws after AK");
+                    Check(player.view.transform.Find("BerettaView").gameObject.activeSelf == fps, "Beretta draws after AKM");
                     player.SelectWeapon(true, true);
                 }
                 player.BeginReload(); Check(!player.Reloading, "full AK does not reload");

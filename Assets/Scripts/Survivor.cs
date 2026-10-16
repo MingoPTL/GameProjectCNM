@@ -10,6 +10,8 @@ namespace ForestSurvival
         public Renderer body;
         Renderer[] bodyRenderers;
         public float health = 100f;
+        [Header("Stamina")]
+        public PlayerStamina stamina = new PlayerStamina();
         public float LastShotTime { get; private set; } = -100;
         public float HitMarkerUntil { get; private set; }
         public PlayerInventory Inventory { get; } = new PlayerInventory();
@@ -21,18 +23,46 @@ namespace ForestSurvival
         public bool InventoryOpen { get; private set; }
         public bool CanAct => health > 0 && ForestRound.Active != null && !ForestRound.Active.finished;
         public bool IsAiming => CanAct && ForestRound.Active != null && ForestRound.Active.IsPlaying && !InventoryOpen && Cursor.lockState == CursorLockMode.Locked
-            && GunEquipped && !Reloading && Input.GetMouseButton(1);
+            && GunEquipped && !Healing && !Reloading && Input.GetMouseButton(1);
         public bool hasGun;
         public bool hasRifle;
+        public bool hasKnife;
+        public bool KnifeEquipped { get; private set; }
+        public int ReloadVariant { get; private set; }
+        public float HealDuration => BurnerModel.Duration(BurnerModel.GetDefinition("Syringe"), BurnerModel.GetDefinition("Syringe").heal);
+        public int KnifeAttackVariant { get; private set; }
+        int knifeSwingCounter;
+        BurnerModel.Definition KnifeData => BurnerModel.GetDefinition("ButterflyKnife");
+        int[] KnifeAttackFrames => KnifeAttackVariant == 0 ? KnifeData.attack : KnifeData.attack2;
+        public float KnifeDuration => BurnerModel.Duration(KnifeData, KnifeAttackFrames);
+        public float KnifeHitProgress => ((KnifeAttackVariant == 0 ? KnifeData.attackHitFrame : KnifeData.attack2HitFrame) - KnifeAttackFrames[0]) / (float)(KnifeAttackFrames[1] - KnifeAttackFrames[0]);
+        float healingRemaining, knifeRemaining, knifeCooldown, flourishRemaining, flourishDuration;
+        public bool KnifeFlourishing => KnifeEquipped && flourishRemaining > 0;
+        public bool KnifeOpening { get; private set; }
+        public bool KnifeStowing { get; private set; }
+        public float KnifeFlourishProgress => flourishDuration > 0 ? 1 - flourishRemaining / flourishDuration : 0;
+        bool healingApplied, pendingKnifeHit;
+        public bool Healing => healingRemaining > 0;
+        public float HealingProgress => 1 - healingRemaining / HealDuration;
+        public bool KnifeAttacking => knifeRemaining > 0;
+        public float KnifeAttackProgress => 1 - knifeRemaining / KnifeDuration;
         public bool RifleSelected { get; private set; }
         public bool HasAnyWeapon => hasGun || hasRifle;
         public bool HasSelectedWeapon => RifleSelected ? hasRifle : hasGun;
         public int MagazineCapacity => RifleSelected ? 30 : 12;
-        public float ReloadDuration => RifleSelected ? 2.8f : 1.4f;
-        public string WeaponName => RifleSelected ? "AK74U" : "SUNG LUC";
+        public float ReloadDuration
+        {
+            get
+            {
+                var data = BurnerModel.GetDefinition(RifleSelected ? "AKM" : "Beretta");
+                return BurnerModel.Duration(data, ReloadVariant == 0 ? data.reload1 : data.reload2);
+            }
+        }
+        public string WeaponName => KnifeEquipped ? "DAO BƯỚM" : RifleSelected ? "AKM" : "BERETTA";
         public void SelectWeapon(bool rifle, bool toggleIfSelected = false)
         {
-            if (rifle ? !hasRifle : !hasGun) { Notify(rifle ? "Chua co AK74U." : "Chua co sung luc."); return; }
+            if (Healing) return;
+            if (rifle ? !hasRifle : !hasGun) { Notify(rifle ? "Chua co AKM." : "Chua co Beretta."); return; }
             if (toggleIfSelected && RifleSelected == rifle && GunEquipped)
             {
                 EquipGun(false);
@@ -41,12 +71,36 @@ namespace ForestSurvival
             }
             reloadRemaining = 0;
             if (sounds != null) sounds.CancelReload();
+            KnifeEquipped = false; KnifeStowing = false; knifeRemaining = 0; pendingKnifeHit = false; flourishRemaining = 0;
             RifleSelected = rifle; gunHolstered = false; blockFireUntilRelease = true;
             nextShot = Time.time + .15f;
             Notify("Da chon " + WeaponName);
         }
         public bool gunHolstered;
-        public bool GunEquipped => HasSelectedWeapon && !gunHolstered;
+        public bool GunEquipped => HasSelectedWeapon && !gunHolstered && !KnifeEquipped;
+        public void SelectKnife()
+        {
+            if (Healing || !hasKnife || KnifeStowing) return;
+            KnifeStowing = KnifeEquipped;
+            KnifeEquipped = true; gunHolstered = true; reloadRemaining = 0;
+            knifeRemaining = 0; pendingKnifeHit = false; blockFireUntilRelease = true;
+            flourishRemaining = 0;
+            BeginKnifeFlourish(!KnifeStowing);
+            if (sounds != null) sounds.CancelReload();
+        }
+        void BeginKnifeFlourish(bool opening)
+        {
+            if (!KnifeEquipped || Healing || KnifeAttacking || KnifeFlourishing) return;
+            var data = BurnerModel.GetDefinition("ButterflyKnife");
+            KnifeOpening = opening;
+            flourishRemaining = flourishDuration = BurnerModel.Duration(data, opening ? data.draw : data.holster);
+        }
+        public void BeginKnifeAttack()
+        {
+            if (!CanAct || Healing || !KnifeEquipped || KnifeFlourishing || KnifeStowing || KnifeAttacking || knifeCooldown > 0 || !stamina.TrySpend(15)) return;
+            KnifeAttackVariant = knifeSwingCounter++ % 2;
+            flourishRemaining = 0; knifeRemaining = KnifeDuration; knifeCooldown = KnifeDuration + .08f;
+        }
         public void EquipGun(bool equip = true)
         {
             if (!HasSelectedWeapon) return;
@@ -95,6 +149,7 @@ namespace ForestSurvival
         void Start()
         {
             motor = GetComponent<CharacterController>();
+            stamina.Reset();
             sounds = gameObject.AddComponent<PlayerAudio>();
             SetMenuPaused(!ForestRound.Active.IsPlaying);
         }
@@ -106,12 +161,15 @@ namespace ForestSurvival
             if (Input.GetKeyDown(KeyCode.Tab)) { SetInventory(!InventoryOpen); return; }
             sounds.SetPaused(InventoryOpen || Cursor.lockState != CursorLockMode.Locked);
             if (InventoryOpen || Cursor.lockState != CursorLockMode.Locked) return;
+            stamina.Tick(Time.deltaTime);
+            TickActions(Time.deltaTime);
             if (crouchPose != null) crouchPose.Restore();
             if (Input.GetKeyDown(KeyCode.C)) SetCrouching(!IsCrouching);
             CrouchAmount = Mathf.MoveTowards(CrouchAmount, IsCrouching ? 1 : 0, Time.deltaTime * 7);
             if (!Input.GetMouseButton(0)) blockFireUntilRelease = false;
             if (Input.GetKeyDown(KeyCode.Alpha1)) SelectWeapon(true, true);
             if (Input.GetKeyDown(KeyCode.Alpha2)) SelectWeapon(false, true);
+            if (Input.GetKeyDown(KeyCode.Alpha3)) SelectKnife();
             if (Input.GetKeyDown(KeyCode.V))
             {
                 firstPerson = !firstPerson;
@@ -140,10 +198,12 @@ namespace ForestSurvival
             if (motor.isGrounded)
             {
                 vertical = -2f;
-                if (!IsCrouching && Input.GetKeyDown(KeyCode.Space)) vertical = 6f;
+                if (!IsCrouching && Input.GetKeyDown(KeyCode.Space) && stamina.TrySpend(stamina.jumpCost)) vertical = 6f;
             }
             vertical -= 18f * Time.deltaTime;
-            float speed = IsCrouching ? 1.8f : IsAiming ? 2.4f : Input.GetKey(KeyCode.LeftShift) ? 7f : 4f;
+            bool sprinting = !Healing && !IsCrouching && !IsAiming && move.sqrMagnitude > .01f
+                && Input.GetKey(KeyCode.LeftShift) && stamina.TrySprint(Time.deltaTime);
+            float speed = IsCrouching ? 1.8f : IsAiming ? 2.4f : sprinting ? 7f : 4f;
             motor.Move((move.normalized * speed + Vector3.up * vertical + impactVelocity) * Time.deltaTime);
             impactVelocity = Vector3.MoveTowards(impactVelocity, Vector3.zero, Time.deltaTime * 13);
             impactShake = Mathf.MoveTowards(impactShake, 0, Time.deltaTime * 3.5f);
@@ -162,9 +222,16 @@ namespace ForestSurvival
             }
             if (Input.GetKeyDown(KeyCode.Q)) UseFood();
             if (Input.GetKeyDown(KeyCode.B)) UseBattery();
+            TickReload(Time.deltaTime);
+            if (Input.GetKeyDown(KeyCode.R) && !KnifeEquipped) BeginReload();
+        }
+
+        public void TickReload(float dt)
+        {
+            if (!CanAct || dt <= 0) return;
             if (Reloading)
             {
-                reloadRemaining = Mathf.Max(0, reloadRemaining - Time.deltaTime);
+                reloadRemaining = Mathf.Max(0, reloadRemaining - dt);
                 if (!Reloading)
                 {
                     int count = Mathf.Min(MagazineCapacity - magazine, ammo);
@@ -175,7 +242,29 @@ namespace ForestSurvival
                     }
                 }
             }
-            if (Input.GetKeyDown(KeyCode.R)) BeginReload();
+        }
+
+        public void TickActions(float dt)
+        {
+            if (!CanAct || dt <= 0) return;
+            flourishRemaining = Mathf.Max(0, flourishRemaining - dt);
+            if (KnifeStowing && flourishRemaining <= 0)
+            {
+                KnifeEquipped = false; KnifeStowing = false; KnifeOpening = false;
+            }
+            knifeCooldown = Mathf.Max(0, knifeCooldown - dt);
+            if (Healing)
+            {
+                healingRemaining = Mathf.Max(0, healingRemaining - dt);
+                if (!healingApplied && HealingProgress >= .6f)
+                { health = Mathf.Min(100, health + 35); healingApplied = true; Notify("Đã tiêm: +35 HP."); }
+            }
+            if (KnifeAttacking)
+            {
+                float before = KnifeAttackProgress;
+                knifeRemaining = Mathf.Max(0, knifeRemaining - dt);
+                if (before < KnifeHitProgress && KnifeAttackProgress >= KnifeHitProgress) pendingKnifeHit = true;
+            }
         }
 
         void LateUpdate()
@@ -184,7 +273,7 @@ namespace ForestSurvival
             Quaternion rotation = Quaternion.Euler(Mathf.Clamp(pitch + orbitPitch, -65f, 75f), yaw + orbitYaw, 0);
             Vector3 eye = transform.position + Vector3.up * (1.65f - .6f * CrouchAmount);
             aimBlend = Mathf.MoveTowards(aimBlend, IsAiming ? 1 : 0, Time.deltaTime * 7);
-            view.fieldOfView = Mathf.Lerp(70, firstPerson ? 48 : 50, aimBlend);
+            view.fieldOfView = Mathf.Lerp(70, firstPerson ? 58 : 50, aimBlend);
             Vector3 offset = rotation * Vector3.Lerp(new Vector3(.55f, .15f, -3.6f), new Vector3(.65f, .08f, -1.8f), aimBlend);
             Vector3 destination = eye + offset;
             if (!firstPerson && Physics.SphereCast(eye, .18f, offset.normalized, out RaycastHit obstruction, offset.magnitude, WorldMask, QueryTriggerInteraction.Ignore))
@@ -194,6 +283,15 @@ namespace ForestSurvival
                 view.transform.rotation *= Quaternion.Euler(-impactShake * 2, 0, Mathf.Sin(Time.time * 32) * impactShake * 1.3f);
             if (crouchPose != null) crouchPose.Apply(CrouchAmount);
             if (Equipment != null) Equipment.Tick(Time.deltaTime);
+            if (pendingKnifeHit)
+            {
+                pendingKnifeHit = false;
+                if (KnifeEquipped && Physics.SphereCast(eye, .18f, view.transform.forward, out RaycastHit melee, 1.65f, WorldMask, QueryTriggerInteraction.Ignore))
+                {
+                    IDamageable target = melee.collider.GetComponentInParent<IDamageable>();
+                    if (target != null) { target.TakeDamage(35, melee.point); HitMarkerUntil = Time.time + .15f; }
+                }
+            }
             prompt = "";
             Ray ray = view.ViewportPointToRay(new Vector3(.5f, .5f));
             selectedLoot = null;
@@ -227,6 +325,12 @@ namespace ForestSurvival
             }
             if (!blockFireUntilRelease && Input.GetMouseButton(0))
             {
+                if (Healing) return;
+                if (KnifeEquipped)
+                {
+                    BeginKnifeAttack();
+                    return;
+                }
                 if (GunEquipped)
                 {
                     if (magazine > 0)
@@ -255,7 +359,9 @@ namespace ForestSurvival
 
         void FireRound(Ray ray, Vector3 eye)
         {
-            if (!CanAct || !ForestRound.Active.IsPlaying || InventoryOpen || !GunEquipped || Reloading || magazine <= 0 || Time.time < nextShot) return;
+            if (!CanAct || !ForestRound.Active.IsPlaying || InventoryOpen || Healing || !GunEquipped || Reloading || magazine <= 0 || Time.time < nextShot) return;
+            // Check before ammo, sound, tracer and damage: a denied shot has no side effects.
+            if (!stamina.TrySpend(RifleSelected ? stamina.rifleShotCost : stamina.pistolShotCost)) return;
             magazine--; nextShot = Time.time + (RifleSelected ? .10f : .22f);
             sounds.Fire(); LastShotTime = Time.time;
             Vector3 target = ray.GetPoint(100);
@@ -348,7 +454,7 @@ namespace ForestSurvival
         }
         public void BeginReload()
         {
-            if (!CanAct || Reloading) return;
+            if (!CanAct || Healing || KnifeEquipped || Reloading) return;
             if (!HasSelectedWeapon) { Notify("Chua co sung."); return; }
             if (gunHolstered)
             {
@@ -361,17 +467,23 @@ namespace ForestSurvival
                 return;
             }
             if (magazine >= MagazineCapacity) { Notify("Bang dan da day (" + magazine + "/" + MagazineCapacity + ")."); return; }
+            ReloadVariant = Random.Range(0, 2);
             reloadRemaining = ReloadDuration;
-            sounds.Reload(ReloadDuration);
+            if (sounds != null) sounds.Reload(ReloadDuration);
             Notify("Dang nap dan...");
         }
         public void UseFood(int slot = -1)
         {
-            if (!CanAct) return;
+            if (!CanAct || Healing) return;
             if (health >= 100) { Notify("Mau da day — giu lai vat pham."); return; }
             bool used = slot < 0 ? Inventory.Consume(SupplyKind.Food, 1) : Inventory[slot].Kind == SupplyKind.Food && Inventory.RemoveAt(slot, 1);
             if (!used) { Notify("Khong con vat pham hoi mau."); return; }
-            health = Mathf.Min(100, health + 35); Notify("Da dung thuc an: +35 HP (toi da 100).");
+            reloadRemaining = 0; if (sounds != null) sounds.CancelReload();
+            healingRemaining = HealDuration; healingApplied = false; blockFireUntilRelease = true;
+            if (KnifeStowing) { KnifeEquipped = false; KnifeStowing = false; }
+            knifeRemaining = 0; pendingKnifeHit = false; flourishRemaining = 0;
+            if (InventoryOpen) SetInventory(false);
+            Notify("Đang tiêm hồi máu…");
         }
         public void UseBattery(int slot = -1)
         {

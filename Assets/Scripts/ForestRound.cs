@@ -152,6 +152,7 @@ namespace ForestSurvival
             for (int i = 0; i < starterItems.Length; i++)
                 PlaceLoot(starterItems[i], new Vector3((i - 1.5f) * 1.5f, Landscape.Height((i - 1.5f) * 1.5f, 1) + .45f, 1), lootColors[(int)starterItems[i]]);
             PlaceLoot(LootItem.Kind.Rifle, new Vector3(3.5f, Landscape.Height(3.5f, 1) + .45f, 1), lootColors[0]);
+            PlaceLoot(LootItem.Kind.Knife, new Vector3(5f, Landscape.Height(5f, 1) + .45f, 1), lootColors[0]);
             Physics.SyncTransforms();
             int placed = 0;
             for (int attempt = 0; attempt < 600 && placed < 110; attempt++)

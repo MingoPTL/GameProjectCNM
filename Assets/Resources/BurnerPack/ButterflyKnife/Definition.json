@@ -1,0 +1,92 @@
+{
+  "key": "ButterflyKnife",
+  "firstFrame": 2,
+  "fps": 25,
+  "holster": [392, 662],
+  "idle": [
+    700,
+    700
+  ],
+  "shoot": [
+    0,
+    0
+  ],
+  "reload1": [
+    0,
+    0
+  ],
+  "reload2": [
+    0,
+    0
+  ],
+  "draw": [
+    2,
+    362
+  ],
+  "attack": [
+    758,
+    792
+  ],
+  "heal": [
+    0,
+    0
+  ],
+  "materials": [
+    {
+      "name": "Ch21_hair",
+      "base": "BurnerPack/ButterflyKnife/M0_base",
+      "normal": "BurnerPack/ButterflyKnife/M0_normal",
+      "metallic": "",
+      "metal": 0.05,
+      "smoothness": 0.3
+    },
+    {
+      "name": "Textura",
+      "base": "BurnerPack/ButterflyKnife/M1_base",
+      "normal": "BurnerPack/ButterflyKnife/M1_normal",
+      "metallic": "",
+      "metal": 0.05,
+      "smoothness": 0.3
+    },
+    {
+      "name": "Balisong_Tex",
+      "base": "BurnerPack/ButterflyKnife/M2_base",
+      "normal": "BurnerPack/ButterflyKnife/M2_normal",
+      "metallic": "",
+      "metal": 0.05,
+      "smoothness": 0.3
+    }
+  ],
+  "muzzleNode": 57,
+  "muzzleLocal": [
+    0.003917258698493242,
+    -0.13477382063865662,
+    -0.004056386649608612
+  ],
+  "support": [
+    -0.33921128511428833,
+    -0.48047080636024475,
+    -0.08448153734207153
+  ],
+  "grip": [
+    0,
+    0,
+    0
+  ],
+  "worldMuzzle": [
+    0.023607050999999046,
+    0.11640060693025589,
+    0.001725819194689393
+  ],
+  "weaponMesh": "Cylinder",
+  "inspect": [
+    392,
+    632
+  ],
+  "attack2": [
+    798,
+    824
+  ],
+  "attackHitFrame": 772,
+  "attack2HitFrame": 805
+}

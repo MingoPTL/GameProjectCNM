@@ -1,0 +1,78 @@
+{
+  "key": "Beretta",
+  "firstFrame": 2,
+  "fps": 30,
+  "idle": [
+    335,
+    335
+  ],
+  "shoot": [
+    170,
+    205
+  ],
+  "reload1": [
+    216,
+    330
+  ],
+  "reload2": [
+    382,
+    486
+  ],
+  "draw": [
+    2,
+    30
+  ],
+  "attack": [
+    0,
+    0
+  ],
+  "heal": [
+    0,
+    0
+  ],
+  "materials": [
+    {
+      "name": "TEXTURA",
+      "base": "BurnerPack/Beretta/M0_base",
+      "normal": "BurnerPack/Beretta/M0_normal",
+      "metallic": "",
+      "metal": 0.05,
+      "smoothness": 0.3
+    },
+    {
+      "name": "beretta",
+      "base": "BurnerPack/Beretta/M1_base",
+      "normal": "BurnerPack/Beretta/M1_normal",
+      "metallic": "BurnerPack/Beretta/M1_metallic",
+      "metal": 0.05,
+      "smoothness": 0.3
+    }
+  ],
+  "muzzleNode": 43,
+  "muzzleLocal": [
+    -7.869388355175033e-06,
+    0.10386180132627487,
+    -0.01135264616459608
+  ],
+  "support": [
+    -0.04002976417541504,
+    -0.018994607031345367,
+    0.010983452200889587
+  ],
+  "grip": [
+    0,
+    0,
+    0
+  ],
+  "worldMuzzle": [
+    -0.013340640813112259,
+    0.06296659260988235,
+    0.22239995002746582
+  ],
+  "weaponMesh": "hammer",
+  "aimPosition": [
+    -0.03944,
+    0.024,
+    0.04
+  ]
+}

@@ -1,0 +1,158 @@
+{
+  "key": "AKM",
+  "firstFrame": 2,
+  "fps": 30,
+  "idle": [
+    190,
+    190
+  ],
+  "shoot": [
+    384,
+    412
+  ],
+  "reload1": [
+    212,
+    382
+  ],
+  "reload2": [
+    450,
+    642
+  ],
+  "draw": [
+    2,
+    30
+  ],
+  "attack": [
+    0,
+    0
+  ],
+  "heal": [
+    0,
+    0
+  ],
+  "materials": [
+    {
+      "name": "TEXTURA",
+      "base": "BurnerPack/AKM/M0_base",
+      "normal": "BurnerPack/AKM/M0_normal",
+      "metallic": "",
+      "metal": 0.05,
+      "smoothness": 0.3
+    },
+    {
+      "name": "bullet casing.001",
+      "base": "BurnerPack/AKM/M1_base",
+      "normal": "BurnerPack/AKM/M1_normal",
+      "metallic": "BurnerPack/AKM/M1_metallic",
+      "metal": 0.05,
+      "smoothness": 0.3
+    },
+    {
+      "name": "bullet.001",
+      "base": "BurnerPack/AKM/M2_base",
+      "normal": "BurnerPack/AKM/M2_normal",
+      "metallic": "BurnerPack/AKM/M2_metallic",
+      "metal": 0.05,
+      "smoothness": 0.3
+    },
+    {
+      "name": "magazine.001",
+      "base": "BurnerPack/AKM/M3_base",
+      "normal": "BurnerPack/AKM/M3_normal",
+      "metallic": "BurnerPack/AKM/M3_metallic",
+      "metal": 0.05,
+      "smoothness": 0.3
+    },
+    {
+      "name": "body.001",
+      "base": "BurnerPack/AKM/M4_base",
+      "normal": "BurnerPack/AKM/M4_normal",
+      "metallic": "BurnerPack/AKM/M4_metallic",
+      "metal": 0.05,
+      "smoothness": 0.3
+    },
+    {
+      "name": "rear sight block.001",
+      "base": "BurnerPack/AKM/M5_base",
+      "normal": "",
+      "metallic": "",
+      "metal": 0.05,
+      "smoothness": 0.3
+    },
+    {
+      "name": "stock.001",
+      "base": "BurnerPack/AKM/M6_base",
+      "normal": "BurnerPack/AKM/M6_normal",
+      "metallic": "BurnerPack/AKM/M6_metallic",
+      "metal": 0.05,
+      "smoothness": 0.3
+    },
+    {
+      "name": "barrel.001",
+      "base": "BurnerPack/AKM/M7_base",
+      "normal": "BurnerPack/AKM/M7_normal",
+      "metallic": "BurnerPack/AKM/M7_metallic",
+      "metal": 0.05,
+      "smoothness": 0.3
+    },
+    {
+      "name": "body",
+      "base": "BurnerPack/AKM/M8_base",
+      "normal": "BurnerPack/AKM/M8_normal",
+      "metallic": "BurnerPack/AKM/M8_metallic",
+      "metal": 0.05,
+      "smoothness": 0.3
+    },
+    {
+      "name": "upper handgaurd.001",
+      "base": "BurnerPack/AKM/M9_base",
+      "normal": "BurnerPack/AKM/M9_normal",
+      "metallic": "BurnerPack/AKM/M9_metallic",
+      "metal": 0.05,
+      "smoothness": 0.3
+    },
+    {
+      "name": "lower handgaurd.001",
+      "base": "BurnerPack/AKM/M10_base",
+      "normal": "BurnerPack/AKM/M10_normal",
+      "metallic": "BurnerPack/AKM/M10_metallic",
+      "metal": 0.05,
+      "smoothness": 0.3
+    },
+    {
+      "name": "pistol grip.001",
+      "base": "BurnerPack/AKM/M11_base",
+      "normal": "BurnerPack/AKM/M11_normal",
+      "metallic": "BurnerPack/AKM/M11_metallic",
+      "metal": 0.05,
+      "smoothness": 0.3
+    }
+  ],
+  "muzzleNode": 57,
+  "muzzleLocal": [
+    0.002647150307893753,
+    0.6071752905845642,
+    -0.002622791565954685
+  ],
+  "support": [
+    -0.05683007091283798,
+    0.03326976299285889,
+    0.29731348156929016
+  ],
+  "grip": [
+    0,
+    0,
+    0
+  ],
+  "worldMuzzle": [
+    -0.02889372408390045,
+    0.08162914961576462,
+    0.6514298319816589
+  ],
+  "weaponMesh": "7.62x39 bullet caseing_low",
+  "aimPosition": [
+    -0.06313,
+    0.026,
+    0.06
+  ]
+}

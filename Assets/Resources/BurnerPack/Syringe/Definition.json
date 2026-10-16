@@ -1,0 +1,73 @@
+{
+  "key": "Syringe",
+  "firstFrame": 2,
+  "fps": 30,
+  "idle": [
+    40,
+    41
+  ],
+  "shoot": [
+    0,
+    0
+  ],
+  "reload1": [
+    0,
+    0
+  ],
+  "reload2": [
+    0,
+    0
+  ],
+  "draw": [
+    0,
+    0
+  ],
+  "attack": [
+    0,
+    0
+  ],
+  "heal": [
+    2,
+    173
+  ],
+  "materials": [
+    {
+      "name": "TEXTURA",
+      "base": "BurnerPack/Syringe/M0_base",
+      "normal": "BurnerPack/Syringe/M0_normal",
+      "metallic": "",
+      "metal": 0.05,
+      "smoothness": 0.3
+    },
+    {
+      "name": "MatSyringe",
+      "base": "BurnerPack/Syringe/M1_base",
+      "normal": "BurnerPack/Syringe/M1_normal",
+      "metallic": "BurnerPack/Syringe/M1_metallic",
+      "metal": 0.05,
+      "smoothness": 0.3
+    }
+  ],
+  "muzzleNode": 43,
+  "muzzleLocal": [
+    0.003561164252460003,
+    -0.015735745429992676,
+    0.00763818109408021
+  ],
+  "worldMuzzle": [
+    0.018385400995612144,
+    0.10376394540071487,
+    0.022929489612579346
+  ],
+  "support": [
+    -0.20331580936908722,
+    0.024660497903823853,
+    0.01239725947380066
+  ],
+  "grip": [
+    0,
+    0,
+    0
+  ],
+  "weaponMesh": "ModSyringe.001"
+}

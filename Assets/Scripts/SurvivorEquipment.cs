@@ -3,24 +3,16 @@ using UnityEngine;
 
 namespace ForestSurvival
 {
-    /// <summary>Lightweight arm IK and weapon motion for the survivor's custom generic rig.</summary>
+    /// <summary>Authored FPS rigs and survivor arm IK for third-person equipment.</summary>
     public sealed class SurvivorEquipment : MonoBehaviour
     {
-        public static readonly Vector3 RifleSupport = new Vector3(-.13f, .02f, .23f);
-        public static readonly Vector3 RifleGrip = new Vector3(.025f, -.025f, -.02f);
         Survivor player;
-        Transform worldGun, worldLamp, viewGun, viewLamp, viewArms, flash;
-        Transform worldRifle;
-        AK74UView rifleView;
-        bool previousRifle;
+        Transform worldLamp, viewLamp, viewArms, flash;
         Arm worldRight, worldLeft, viewRight, viewLeft;
-        float recoil, flashTime, motionTime, aim;
+        BurnerEquipment burner;
         Material flashMaterial;
-        SkinnedMeshRenderer[] handMeshes;
-        public Vector3 MuzzlePosition => player.RifleSelected
-            ? (player.FirstPerson ? rifleView.muzzle.position : worldRifle.Find("Muzzle").position)
-            : (player.FirstPerson ? viewGun : worldGun).Find("Muzzle").position;
-
+        float aim, flashTime;
+        public Vector3 MuzzlePosition => burner.MuzzlePosition;
         sealed class Arm
         {
             readonly Transform upper, lower, hand, space;
@@ -90,118 +82,78 @@ namespace ForestSurvival
             }
         }
 
+
         public void Initialize(Survivor owner, GameObject model)
         {
             player = owner;
-            // Initialize the authored idle pose before caching bone axes; FBX preview poses can be mid-stride.
-            var bodyAnimator = model.GetComponentInChildren<Animator>();
-            if (bodyAnimator != null && bodyAnimator.runtimeAnimatorController != null) { bodyAnimator.Rebind(); bodyAnimator.Update(0); }
-            worldGun = Spawn("Pistol", transform); worldLamp = Spawn("Flashlight", transform);
+            var animator = model.GetComponentInChildren<Animator>();
+            if (animator != null && animator.runtimeAnimatorController != null) { animator.Rebind(); animator.Update(0); }
+            worldRight = new Arm(model.transform, "R", transform); worldLeft = new Arm(model.transform, "L", transform);
+            worldLamp = Spawn("Flashlight", transform); viewLamp = Spawn("Flashlight", owner.view.transform);
             viewArms = Spawn("FirstPersonArms", owner.view.transform);
             viewArms.localPosition = new Vector3(0, -1.65f, -.08f);
-            viewGun = Spawn("Pistol", owner.view.transform); viewLamp = Spawn("Flashlight", owner.view.transform);
-            worldRifle = Spawn("AK74UWorld", transform);
-            rifleView = Spawn("AK74UView", owner.view.transform).GetComponent<AK74UView>();
-            worldRight = new Arm(model.transform, "R", transform); worldLeft = new Arm(model.transform, "L", transform);
             viewRight = new Arm(viewArms, "R", owner.view.transform); viewLeft = new Arm(viewArms, "L", owner.view.transform);
-            handMeshes = model.GetComponentsInChildren<SkinnedMeshRenderer>().Concat(viewArms.GetComponentsInChildren<SkinnedMeshRenderer>()).ToArray();
-            GameObject burst = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            burst.name = "Muzzle flash"; burst.layer = 2;
-            Collider c = burst.GetComponent<Collider>(); c.enabled = false; Release(c);
-            flash = burst.transform; flash.SetParent(transform, false); flash.localScale = new Vector3(.035f, .035f, .09f);
-            flashMaterial = new Material(Shader.Find("Standard")); flashMaterial.color = new Color(1, .65f, .15f);
-            flashMaterial.EnableKeyword("_EMISSION"); flashMaterial.SetColor("_EmissionColor", new Color(5, 2, .3f));
+            var burst = GameObject.CreatePrimitive(PrimitiveType.Sphere); burst.name = "Muzzle flash"; burst.layer = 2;
+            var collider = burst.GetComponent<Collider>(); collider.enabled = false; Release(collider);
+            flash = burst.transform; flash.SetParent(transform, false); flash.localScale = new Vector3(.035f,.035f,.09f);
+            flashMaterial = new Material(Shader.Find("Standard")) { color = new Color(1,.65f,.15f) };
+            flashMaterial.EnableKeyword("_EMISSION"); flashMaterial.SetColor("_EmissionColor", new Color(5,2,.3f));
             burst.GetComponent<Renderer>().sharedMaterial = flashMaterial;
             burst.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            burst.SetActive(false);
+            burner = new BurnerEquipment(owner);
             UpdatePose(0, false, false, 0, 0);
         }
-
         static Transform Spawn(string name, Transform parent)
         {
             var prefab = Resources.Load<GameObject>("Equipment/" + name);
             if (prefab == null) throw new System.InvalidOperationException("Equipment prefab missing: " + name);
-            Transform result = Instantiate(prefab, parent, false).transform;
-            result.name = name;
-            foreach (Transform t in result.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 2;
-            return result;
+            var instance = Instantiate(prefab, parent, false).transform; instance.name = name;
+            foreach (var child in instance.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = 2;
+            return instance;
         }
-
-        public void OnShot() { recoil = 1; flashTime = .045f; if (player.RifleSelected) rifleView.OnShot(); }
-
+        public void OnShot() { flashTime = .045f; burner.OnShot(); }
         public void Tick(float dt)
         {
             aim = Mathf.MoveTowards(aim, player.IsAiming ? 1 : 0, dt * 7);
-            float speed = player.GetComponent<CharacterController>().velocity.magnitude;
-            motionTime += dt * Mathf.Lerp(2, 10, Mathf.Clamp01(speed / 4));
-            recoil = Mathf.MoveTowards(recoil, 0, dt * 8);
-            flashTime = Mathf.Max(0, flashTime - dt);
-            if (previousRifle != player.RifleSelected) { rifleView.ResetPose(); previousRifle = player.RifleSelected; }
-            if (player.RifleSelected) rifleView.Pose(dt, player.Reloading, player.ReloadProgress);
-            UpdatePose(aim, player.FirstPerson, player.Reloading, player.ReloadProgress, Mathf.Clamp01(speed / 4));
+            flashTime = Mathf.Max(0, flashTime - dt); burner.Tick(dt);
+            UpdatePose(aim, player.FirstPerson, player.Reloading, player.ReloadProgress, 0);
         }
-
-        // Explicit inputs also let the editor validate and render every pose without simulating mouse input.
         public void UpdatePose(float aiming, bool firstPerson, bool reloading, float reloadProgress, float moving)
         {
-            bool gun = player.GunEquipped, lamp = player.hasLight && player.flashlight.enabled;
-            foreach (var skin in handMeshes)
-                for (int i = 0; i < skin.sharedMesh.blendShapeCount; i++)
-                    if (skin.sharedMesh.GetBlendShapeName(i).Contains("Grip.")) skin.SetBlendShapeWeight(i, gun || lamp ? 100 : 0);
-            bool rifle = player.RifleSelected && gun;
-            viewArms.gameObject.SetActive(firstPerson && !rifle);
-            viewGun.gameObject.SetActive(firstPerson && gun && !rifle); worldGun.gameObject.SetActive(!firstPerson && gun && !rifle);
-            rifleView.gameObject.SetActive(firstPerson && rifle); worldRifle.gameObject.SetActive(!firstPerson && rifle);
-            viewLamp.gameObject.SetActive(firstPerson && lamp); worldLamp.gameObject.SetActive(!firstPerson && player.hasLight);
-            float reload = reloading ? Mathf.Sin(reloadProgress * Mathf.PI) : 0;
-            float bob = Mathf.Sin(motionTime) * .008f * (1-aiming) * moving;
-            // Orbiting the camera must not twist the flashlight arm around the body.
-            Quaternion direction = !firstPerson && !gun ? player.BodyLookRotation : player.view.transform.rotation;
-            Quaternion gunRotation = direction * Quaternion.Euler(-recoil * 9 - reload * 25, reload * -15, reload * -30);
-            Vector3 viewPosition = Vector3.Lerp(new Vector3(.17f, -.15f, .34f), new Vector3(0, -.08f, .34f), aiming);
-            viewPosition += new Vector3(reload * .05f, bob - reload * .14f, -recoil * .035f);
-            viewGun.SetPositionAndRotation(player.view.transform.TransformPoint(viewPosition), gunRotation);
-            Vector3 shoulderAnchor = transform.position + Vector3.up * (1.43f - .55f * player.CrouchAmount);
-            Vector3 gunPosition = shoulderAnchor + direction * Vector3.Lerp(new Vector3(.22f, -.07f + bob, .36f), new Vector3(.12f, .045f, .41f), aiming);
-            gunPosition += direction * new Vector3(reload*.04f, -reload*.16f, -recoil*.035f);
-            worldGun.SetPositionAndRotation(gunPosition, gunRotation);
-            // Keep the rifle close enough for both survivor arms to reach its grip sockets.
-            Vector3 riflePosition = Vector3.Lerp(new Vector3(.20f, -.20f, .10f), new Vector3(.20f, -.08f, .11f), aiming);
-            riflePosition.y += bob - reload * .10f;
-            worldRifle.SetPositionAndRotation(shoulderAnchor + direction * riflePosition, gunRotation);
-            rifleView.transform.localPosition = Vector3.Lerp(new Vector3(0, -1.65f, .06f), new Vector3(-.0674f, -1.58f, .06f), aiming);
-            rifleView.transform.localRotation = Quaternion.identity;
-            if (rifle) rifleView.Pose(0, reloading, reloadProgress);
-            viewLamp.SetPositionAndRotation(player.view.transform.TransformPoint(new Vector3(-.18f, -.10f + bob, .34f)), direction);
-            worldLamp.SetPositionAndRotation(lamp ? shoulderAnchor + direction * new Vector3(-.23f, -.12f + bob, .31f)
-                : transform.TransformPoint(new Vector3(-.18f, .93f - .55f * player.CrouchAmount, .035f)), lamp ? direction : transform.rotation);
-            Transform activeGun = rifle ? (firstPerson ? rifleView.transform : worldRifle) : firstPerson ? viewGun : worldGun;
-            Transform activeLamp = firstPerson ? viewLamp : worldLamp;
-            Arm right = firstPerson ? viewRight : worldRight, left = firstPerson ? viewLeft : worldLeft;
-            if (gun && !(rifle && firstPerson)) right.Pose(rifle ? activeGun.TransformPoint(RifleGrip) : activeGun.position, gunRotation, 1, rifle);
-            else if (firstPerson && !rifle) right.Pose(player.view.transform.TransformPoint(new Vector3(.32f, -.55f, .10f)), transform.rotation, 1);
-            Vector3 support = activeGun.TransformPoint(rifle ? RifleSupport : new Vector3(-.055f, -.025f - reload*.12f, .025f));
-            if (!(rifle && firstPerson) && (lamp || gun || firstPerson)) left.Pose(lamp && !rifle ? activeLamp.position : gun ? support : firstPerson ? player.view.transform.TransformPoint(new Vector3(-.32f, -.55f, .1f)) : transform.TransformPoint(new Vector3(-.25f, 1.02f, .1f)), lamp && !rifle ? direction : gunRotation, -1, rifle);
-            // On a two-handed rifle, mount the light alongside the fore-end instead of pulling a hand away.
-            if (rifle)
-                activeLamp.SetPositionAndRotation((firstPerson ? rifleView.muzzle.position : worldRifle.Find("Muzzle").position) + direction * new Vector3(-.07f, -.04f, -.12f), direction);
-            Transform lens = activeLamp.Find("Lens");
-            player.flashlight.transform.SetPositionAndRotation(lens.position, direction);
-            flash.gameObject.SetActive(gun && flashTime > 0);
-            flash.SetPositionAndRotation(rifle && firstPerson ? rifleView.muzzle.position : activeGun.Find("Muzzle").position, gunRotation);
+            burner.Pose(aiming, firstPerson, reloading, reloadProgress);
+            bool equipped = player.GunEquipped || player.KnifeEquipped || player.Healing;
+            bool on = player.hasLight && player.flashlight.enabled;
+            Quaternion look = player.BodyLookRotation;
+            viewArms.gameObject.SetActive(firstPerson && !equipped);
+            viewLamp.gameObject.SetActive(firstPerson && on); worldLamp.gameObject.SetActive(!firstPerson && player.hasLight);
+            viewLamp.SetPositionAndRotation(player.GunEquipped && !player.Healing ? burner.MuzzlePosition + look * new Vector3(-.07f,-.04f,-.12f)
+                : player.view.transform.TransformPoint(new Vector3(-.24f,-.35f,.18f)), look);
+            worldLamp.SetPositionAndRotation(on ? player.transform.position + Vector3.up * (1.35f-player.CrouchAmount*.55f) + look * new Vector3(-.24f,-.1f,.25f)
+                : player.transform.TransformPoint(new Vector3(-.18f,.93f-player.CrouchAmount*.55f,.035f)), on ? look : player.transform.rotation);
+            if (!firstPerson && equipped)
+            {
+                worldRight.Pose(burner.RightHand, burner.HandRotation, 1, burner.RifleGrip);
+                worldLeft.Pose(burner.LeftHand, burner.HandRotation, -1, burner.RifleGrip);
+            }
+            else if (firstPerson && !equipped)
+            {
+                viewRight.Pose(player.view.transform.TransformPoint(new Vector3(.32f,-.55f,.1f)), look, 1);
+                viewLeft.Pose(on ? viewLamp.position : player.view.transform.TransformPoint(new Vector3(-.32f,-.55f,.1f)), look, -1);
+            }
+            else if (on) worldLeft.Pose(worldLamp.position, look, -1);
+            Transform lens = (firstPerson ? viewLamp : worldLamp).Find("Lens");
+            player.flashlight.transform.SetPositionAndRotation(lens.position, look);
+            flash.gameObject.SetActive(player.GunEquipped && !player.Healing && flashTime > 0);
+            flash.SetPositionAndRotation(burner.MuzzlePosition, look);
         }
-
         void OnDestroy()
         {
+            if (burner != null) burner.Dispose();
             if (flashMaterial != null) Release(flashMaterial);
             if (viewArms != null) Release(viewArms.gameObject);
-            if (viewGun != null) Release(viewGun.gameObject);
             if (viewLamp != null) Release(viewLamp.gameObject);
-            if (rifleView != null) Release(rifleView.gameObject);
         }
-
         static void Release(Object value) { if (Application.isPlaying) Destroy(value); else DestroyImmediate(value); }
     }
 }
-
 

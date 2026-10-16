@@ -5,7 +5,7 @@ namespace ForestSurvival
 {
     public class LootItem : MonoBehaviour
     {
-        public enum Kind { Gun, Ammo, Food, Flashlight, Battery, Rifle }
+        public enum Kind { Gun, Ammo, Food, Flashlight, Battery, Rifle, Knife }
         public Kind kind;
         // Zero selects the default world pickup amount; dropped stacks carry an exact amount.
         public int amount;
@@ -13,15 +13,20 @@ namespace ForestSurvival
         public int Amount => amount > 0 ? amount : kind == Kind.Ammo ? 24 : 1;
         public static readonly List<LootItem> Items = new List<LootItem>();
         bool collected;
-        public string ItemName => new[] { "SUNG LUC", "HOP DAN", "TUI THUC AN", "DEN PIN", "PIN DU PHONG", "AK74U" }[(int)kind];
+        public string ItemName => new[] { "BERETTA", "HỘP ĐẠN", "ỐNG TIÊM HỒI MÁU", "ĐÈN PIN", "PIN DỰ PHÒNG", "AKM", "DAO BƯỚM" }[(int)kind];
         void OnEnable() { Items.Add(this); }
         void OnDisable() { Items.Remove(this); }
 
         public void BuildVisual(Material material)
         {
-            if (kind == Kind.Gun || kind == Kind.Rifle || kind == Kind.Flashlight)
+            if (kind == Kind.Gun || kind == Kind.Rifle || kind == Kind.Food || kind == Kind.Knife)
             {
-                GameObject prefab = Resources.Load<GameObject>("Equipment/" + (kind == Kind.Gun ? "Pistol" : kind == Kind.Rifle ? "AK74UWorld" : "Flashlight"));
+                BurnerModel.Create(kind == Kind.Gun ? "Beretta" : kind == Kind.Rifle ? "AKM" : kind == Kind.Knife ? "ButterflyKnife" : "Syringe", transform, true);
+                return;
+            }
+            if (kind == Kind.Flashlight)
+            {
+                GameObject prefab = Resources.Load<GameObject>("Equipment/Flashlight");
                 if (prefab != null)
                 {
                     var visual = Instantiate(prefab, transform, false);
@@ -79,12 +84,17 @@ namespace ForestSurvival
             return !Physics.Linecast(player.view.transform.position, transform.position, ~(1 << 2), QueryTriggerInteraction.Ignore)
                 && !Physics.Linecast(player.transform.position + Vector3.up, transform.position, ~(1 << 2), QueryTriggerInteraction.Ignore);
         }
-        public string Label => "Nhat " + ItemName + (kind == Kind.Gun || kind == Kind.Rifle || kind == Kind.Flashlight ? "" : " x" + Amount);
+        public string Label => "Nhặt " + ItemName + (kind == Kind.Gun || kind == Kind.Rifle || kind == Kind.Knife || kind == Kind.Flashlight ? "" : " ×" + Amount);
         public void Collect(Survivor player)
         {
             if (collected) return;
+            if (player.Healing && (kind == Kind.Gun || kind == Kind.Rifle || kind == Kind.Knife))
+            { player.Notify("Tiêm xong rồi hãy đổi vũ khí."); return; }
             switch (kind)
             {
+                case Kind.Knife:
+                    if (player.hasKnife) { player.Notify("Bạn đã có dao bướm."); return; }
+                    player.hasKnife = true; player.SelectKnife(); break;
                 case Kind.Gun:
                 case Kind.Rifle:
                     bool rifle = kind == Kind.Rifle;
@@ -135,10 +145,11 @@ namespace ForestSurvival
             collected = true; Items.Remove(this);
             var sounds = player.GetComponent<PlayerAudio>();
             if (sounds != null) sounds.Pickup();
-            string msg = (kind == Kind.Gun || kind == Kind.Rifle) ? "DA NHAT: " + player.WeaponName + " (" + player.Magazine + "/" + player.MagazineCapacity + " vien) — Chuot trai: ban | R: nap dan"
+            string msg = kind == Kind.Knife ? "ĐÃ NHẶT DAO BƯỚM — [3] chọn/cất · Chuột trái: chém"
+                : (kind == Kind.Gun || kind == Kind.Rifle) ? "DA NHAT: " + player.WeaponName + " (" + player.Magazine + "/" + player.MagazineCapacity + " vien) — Chuot trai: ban | R: nap dan"
                 : kind == Kind.Ammo ? "DA NHAT: HOP DAN x" + Amount + " (Sung: " + player.Magazine + "/" + player.MagazineCapacity + " | Du tru: " + player.ammo + ") — Chuot trai: ban"
                 : kind == Kind.Flashlight ? "DA NHAT: DEN PIN — F: bat den"
-                : kind == Kind.Food ? "DA NHAT: TUI THUC AN x" + Amount + " — H: hoi mau"
+                : kind == Kind.Food ? "ĐÃ NHẶT: ỐNG TIÊM ×" + Amount + " — [Q] hồi máu"
                 : "DA NHAT: PIN DU PHONG x" + Amount + " — B: thay pin";
             player.Notify(msg);
             Destroy(gameObject);

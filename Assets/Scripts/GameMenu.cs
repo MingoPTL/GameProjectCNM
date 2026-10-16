@@ -145,7 +145,8 @@ namespace ForestSurvival
         bool Button(Rect rect, string value, bool primary = false)
         {
             bool hover = rect.Contains(Event.current.mousePosition);
-            Fill(rect, primary ? accent : hover ? new Color(.22f, .3f, .25f) : new Color(.12f, .18f, .15f));
+            Fill(rect, primary ? accent : hover ? new Color(.22f, .19f, .14f) : new Color(.09f, .085f, .075f));
+            BloodwoodUI.Frame(rect, hover, false);
             Color old = GUI.backgroundColor; GUI.backgroundColor = Color.clear;
             Color oldText = GUI.contentColor; GUI.contentColor = primary ? ivory : Color.white;
             bool pressed = GUI.Button(rect, value, button);
@@ -170,7 +171,7 @@ namespace ForestSurvival
                         titleBackground != null ? titleBackground : Texture2D.blackTexture, ScaleMode.StretchToFill);
                 }
                 if (page == Page.Title) { DrawTitle(); return; }
-                Fill(new Rect(0, 0, width, height), new Color(.015f, .035f, .025f, .6f));
+                Fill(new Rect(0, 0, width, height), new Color(.015f, .017f, .02f, .65f));
                 if (page == Page.Settings) DrawSettings();
                 else if (page == Page.Credits) DrawCredits();
                 else DrawPauseOrResult();

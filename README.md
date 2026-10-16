@@ -2,6 +2,12 @@
 
 Unity **6000.0.63f1**, chơi đơn FPS/TPS. Mở `Assets/Scenes/ForestPrototype.unity`, nhấn Play → **CHƠI MỚI**. Rừng, nhân vật, vật phẩm và NavMesh được tạo lúc chạy; scene trong Editor chỉ có đối tượng điều khiển là bình thường.
 
+## Bộ vũ khí BURNER — 16/10/2026
+
+Đã thay AK74U bằng **AKM**, thay súng lục bằng **Beretta**, thêm **dao bướm** và **animation ống tiêm hồi máu**. Nhấn **1/2/3** để chọn hoặc cất AKM/Beretta/dao; **Q** tiêm hồi máu. Dao ở cạnh đồ khởi đầu, nhấn E để nhặt. Mỗi lần reload súng chọn ngẫu nhiên một trong hai động tác gốc và giữ lựa chọn đó tới khi nạp xong; FPS/TPS dùng cùng động tác.
+
+Ống tiêm phát động tác 5,7 giây, cộng 35 HP tại thời điểm tiêm; không bắn/đổi súng/nạp trong lúc tiêm. Dao phát animation xuất hiện/mở dao gốc khi chọn, rồi chuyển sang tư thế cầm ngược hai tay; nhấn **3** lần nữa phát múa cất dao rồi trở về hai tay không. **R** chỉ nạp súng. Chờ múa rút/cất kết thúc; khi sẵn sàng, chuột trái đánh luân phiên hai đòn gốc trong FBX (25 FPS). Idle giữ tư thế ổn định, ADS căn thước ngắm và chuyển động có blend. Dao hao 15 stamina, chém 35 damage và bị vật cản chặn. Tham khảo [triển khai và kiểm tra bộ BURNER](BURNER_PACK_IMPLEMENTATION.md) và [nguồn/ghi công](Assets/Art/BurnerPack/ASSET_CREDITS.md). Các ghi chép AK74U phía dưới là lịch sử trước khi thay bộ súng này.
+
 ## Bản tích hợp Quan và hai súng — 14/10/2026
 
 **Khôi phục thắng bằng câu đố nhà:** tìm chìa tủ mảnh chìa dưới thảm/tấm sàn lỏng gần cửa, nhấn E mở tủ và lấy mảnh để thắng ngay. Cách này hoạt động cả ban ngày và khi đang đánh quái. Nếu không lấy mảnh, vẫn có thể thắng bằng ba đợt quái và BossNai. Menu kết quả phân biệt hai cách thắng; chơi lại đặt lại chìa/tủ.
@@ -68,6 +74,10 @@ Súng gây 25 damage/phát; ba phát hạ một quái thường. Tham số nằm
 
 ## Điều khiển và tính năng hiện có
 
+HUD ngày 16/10: sinh lực ở góc trái trên; súng, đạn, hồi máu và pin ở góc trái dưới; minimap ở góc phải trên; thanh máu boss ở giữa phía dưới. Font và bảng màu được đồng bộ với menu Bloodwood. Xem [thiết kế và trạng thái kiểm tra HUD](HUD_DESIGN.md).
+
+Minimap luôn đánh dấu căn nhà và hiện khoảng cách tới nhà; đi xa quá tầm 50 m sẽ thấy dấu nhà ở mép bản đồ kèm mũi tên quay về. Thanh thể lực xanh nằm dưới thanh máu: chạy, nhảy và bắn đều hao thể lực. Nghỉ 1,1 giây thì bắt đầu hồi; cạn hẳn sẽ khóa ba hành động này tới khi hồi đủ 25/100, nhưng vẫn đi bộ, nhặt đồ và nạp đạn được. Mở túi/menu không làm thể lực hồi thêm.
+
 | Phím | Hành động |
 | --- | --- |
 | WASD / chuột | Di chuyển / nhìn |
@@ -75,15 +85,15 @@ Súng gây 25 damage/phát; ba phát hạ một quái thường. Tham số nằm
 | V | Đổi FPS/TPS |
 | E | Tương tác, nhặt đồ |
 | Chuột trái / chuột phải | Bắn / ngắm |
-| 1 / 2 | Chọn AK74U / súng lục; nhấn lại để cất về tay không |
+| 1 / 2 / 3 | Chọn AKM / Beretta / dao bướm; nhấn lại để cất về tay không |
 | R | Nạp đạn khẩu đang cầm |
 | F / B | Bật-tắt đèn / dùng pin dự phòng |
-| Q | Ăn, hồi 35 HP |
+| Q | Tiêm hồi 35 HP; động tác 5,7 giây |
 | N | Vào đêm sớm sau khi có súng |
 | Tab / Esc | Túi đồ / tạm dừng |
 | Enter | Chơi lại khi thắng/thua |
 
-Khi tay không, chuột trái và R không tự rút súng. Nhấn phím 1/2 để rút hoặc đổi súng. Khi hết băng và còn đạn dự trữ sẽ tự nạp. Súng lục: 12 viên, nạp 1,4 giây; AK74U: 30 viên, nạp 2,8 giây. Hai băng được giữ riêng khi đổi súng và dùng chung đạn dự trữ. Khi cất súng ở TPS, giữ chuột phải để xoay camera quanh nhân vật. Đèn có sẵn, pin dự phòng hồi 50% năng lượng.
+Khi tay không, chuột trái và R không tự rút súng. Nhấn phím 1/2 để rút hoặc đổi súng. Khi hết băng và còn đạn dự trữ sẽ tự nạp. Beretta: 12 viên, nạp 3,8 hoặc 3,47 giây; AKM: 30 viên, nạp 5,67 hoặc 6,4 giây theo động tác gốc. Hai băng được giữ riêng khi đổi súng và dùng chung đạn dự trữ. Khi cất súng ở TPS, giữ chuột phải để xoay camera quanh nhân vật. Đèn có sẵn, pin dự phòng hồi 50% năng lượng.
 
 Túi có 12 ô: đạn 48 viên/ô, thức ăn và pin 5 món/ô. Có gộp/tách/đổi chỗ, dùng và bỏ vật phẩm. Túi đầy không xóa vật phẩm ngoài map; HP/pin đầy không tiêu hao đồ hồi phục. Minimap hiện hướng, tiếp tế, quái và boss. Phím M không mở bản đồ lớn.
 
