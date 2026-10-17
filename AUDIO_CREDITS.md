@@ -43,6 +43,9 @@ License: https://creativecommons.org/publicdomain/zero/1.0/
 | Audio/Monsters/Zombie/Zombie_Death.wav | artisticdude — [Zombies Sound Pack](https://opengameart.org/content/zombies-sound-pack) | zombie-17.wav | Ghastly, agonizing zombie death collapse wail. |
 
 ## 4. Deer Boss (Boss Nai)
+
+`Audio/Boss/DeerBossArrival.mp3` is the compatibility copy of `Audio/Monsters/BossNai/BossNai_Spawn.mp3`. The alternative OGG is retained as `Audio/Boss/DeerBossArrival_Legacy.ogg`, with its original Unity GUID preserved. Keeping separate resource names makes `Resources.Load<AudioClip>("Audio/Boss/DeerBossArrival")` resolve to the MP3.
+
 | In-game asset | Creator / source | Original file | Notes |
 |---|---|---|---|
 | Audio/Monsters/BossNai/BossNai_Spawn.mp3 | Provided by user | sound_bossnai_xuathien.mp3 | Terrifying boss arrival sound on first encounter. |
