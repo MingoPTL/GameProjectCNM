@@ -7,12 +7,12 @@ namespace ForestSurvival
     public sealed class SurvivorEquipment : MonoBehaviour
     {
         Survivor player;
-        Transform worldLamp, viewLamp, viewArms, flash;
+        Transform worldLamp, viewLamp, viewArms;
+        MuzzleFlashEffect muzzleFlash;
         Arm worldRight, worldLeft, viewRight, viewLeft;
         BurnerEquipment burner;
         FirstPersonArmStyle emptyHandStyle;
-        Material flashMaterial;
-        float aim, flashTime;
+        float aim;
         public Vector3 MuzzlePosition => burner.MuzzlePosition;
         sealed class Arm
         {
@@ -93,13 +93,7 @@ namespace ForestSurvival
             viewArms.localPosition = new Vector3(0, -1.65f, -.08f);
             emptyHandStyle = new FirstPersonArmStyle(viewArms.GetComponentsInChildren<Renderer>(true));
             viewRight = new Arm(viewArms, "R", owner.view.transform); viewLeft = new Arm(viewArms, "L", owner.view.transform);
-            var burst = GameObject.CreatePrimitive(PrimitiveType.Sphere); burst.name = "Muzzle flash"; burst.layer = 2;
-            var collider = burst.GetComponent<Collider>(); collider.enabled = false; Release(collider);
-            flash = burst.transform; flash.SetParent(transform, false); flash.localScale = new Vector3(.035f,.035f,.09f);
-            flashMaterial = new Material(Shader.Find("Standard")) { color = new Color(1,.65f,.15f) };
-            flashMaterial.EnableKeyword("_EMISSION"); flashMaterial.SetColor("_EmissionColor", new Color(5,2,.3f));
-            burst.GetComponent<Renderer>().sharedMaterial = flashMaterial;
-            burst.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            muzzleFlash = MuzzleFlashEffect.Create(transform);
             burner = new BurnerEquipment(owner);
             UpdatePose(0, false, false, 0, 0);
         }
@@ -123,11 +117,20 @@ namespace ForestSurvival
             foreach (var child in instance.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = 2;
             return instance;
         }
-        public void OnShot() { flashTime = .045f; burner.OnShot(); }
+        public void OnShot(Vector3 direction = default)
+        {
+            burner.OnShot();
+            if (muzzleFlash != null)
+            {
+                Vector3 forward = direction.sqrMagnitude > .001f ? direction : player.BodyLookRotation * Vector3.forward;
+                muzzleFlash.Fire(burner.MuzzlePosition, forward, player.RifleSelected);
+            }
+        }
         public void Tick(float dt)
         {
             aim = Mathf.MoveTowards(aim, player.IsAiming ? 1 : 0, dt * 7);
-            flashTime = Mathf.Max(0, flashTime - dt); burner.Tick(dt);
+            burner.Tick(dt);
+            if (muzzleFlash != null) muzzleFlash.Tick(dt, burner.MuzzlePosition);
             UpdatePose(aim, player.FirstPerson, player.Reloading, player.ReloadProgress, 0);
         }
         public void UpdatePose(float aiming, bool firstPerson, bool reloading, float reloadProgress, float moving)
@@ -155,14 +158,12 @@ namespace ForestSurvival
             else if (on) worldLeft.Pose(worldLamp.position, look, -1);
             Transform lens = (firstPerson ? viewLamp : worldLamp).Find("Lens");
             player.flashlight.transform.SetPositionAndRotation(lens.position, look);
-            flash.gameObject.SetActive(player.GunEquipped && !player.Healing && flashTime > 0);
-            flash.SetPositionAndRotation(burner.MuzzlePosition, look);
         }
         void OnDestroy()
         {
             emptyHandStyle?.Dispose();
             if (burner != null) burner.Dispose();
-            if (flashMaterial != null) Release(flashMaterial);
+            if (muzzleFlash != null) Release(muzzleFlash.gameObject);
             if (viewArms != null) Release(viewArms.gameObject);
             if (viewLamp != null) Release(viewLamp.gameObject);
         }

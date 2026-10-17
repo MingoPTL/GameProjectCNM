@@ -430,7 +430,7 @@ namespace ForestSurvival
                 if (targetHealth != null) { targetHealth.TakeDamage(25, impact.point); HitMarkerUntil = Time.time + .15f; }
             }
             ForestRound.Active.Tracer(muzzle, target);
-            if (Equipment != null) Equipment.OnShot();
+            if (Equipment != null) Equipment.OnShot(direction);
             if (magazine == 0 && ammo > 0) BeginReload();
         }
 

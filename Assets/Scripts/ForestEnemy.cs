@@ -422,12 +422,19 @@ namespace ForestSurvival
                     if (valid.Length > 0) hurt = valid[Random.Range(0, valid.Length)];
                 }
 
-                if (hurt != null && Time.time - lastHurtSoundTime > 0.16f)
+                // Boss has high HP and takes dozens of hits; limit hurt sound with a longer cooldown
+                // and avoid interrupting active attack vocals so sustained fire doesn't spam loud screams.
+                float hurtCooldown = IsBoss ? 1.8f : 0.4f;
+                bool isBossAttacking = IsBoss && (CurrentState == State.Attack || CurrentState == State.Dash || 
+                                                  CurrentState == State.DashWarning || CurrentState == State.GroundSmash || 
+                                                  CurrentState == State.Ranged);
+
+                if (hurt != null && !isBossAttacking && Time.time - lastHurtSoundTime > hurtCooldown)
                 {
                     lastHurtSoundTime = Time.time;
                     voice.pitch = IsBoss ? Random.Range(.92f, 1.02f) : Kind == CreatureKind.Wolf ? Random.Range(.95f, 1.05f) : Random.Range(.95f, 1.05f);
-                    voice.spatialBlend = IsBoss ? .45f : .95f;
-                    voice.PlayOneShot(hurt, IsBoss ? 1f : .85f);
+                    voice.spatialBlend = IsBoss ? .75f : .95f;
+                    voice.PlayOneShot(hurt, IsBoss ? .7f : .85f);
                 }
                 // Bosses keep their telegraphed action; ordinary hits interrupt anticipation,
                 // not an already active swing. This avoids a rapid-fire permanent stun lock.
