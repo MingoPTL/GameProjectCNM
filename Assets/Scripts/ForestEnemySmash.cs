@@ -42,7 +42,7 @@ namespace ForestSurvival
             Face(dashDirection, 1);
             smashTravel = Mathf.Min(Mathf.Max(0, offset.magnitude - 1.2f * BossScale), config.dashSpeed * config.dashDuration);
             ChangeState(State.DashWarning, config.dashWarning + .25f);
-            Cue(true);
+            PlayVoice(bossDashClip, .95f, .8f);
         }
 
         void BeginSmashLeap()

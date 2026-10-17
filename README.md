@@ -8,6 +8,16 @@ Menu chính hoặc Esc → **TRANG PHỤC** → TRƯỚC/TIẾP → **TRANG BỊ
 
 Venom dùng file chủ dự án tải, texture thân đen có nhện trắng, rig và bốn animation Idle/Walk/Run/Air retarget từ nhân vật cũ. Nhân vật và animation cũ được giữ nguyên. Đã đạt 49 kiểm tra trang phục và chạy lại bộ kiểm tra gameplay; đã xem ảnh pose/cầm súng, chưa chơi tay trọn lượt. Chi tiết, nguồn và cách thêm skin: [SKINS_IMPLEMENTATION.md](SKINS_IMPLEMENTATION.md).
 
+## Tích hợp âm thanh từ feature/game-sound — 17/10/2026
+
+Đã ghép nhánh âm thanh vào bản có Venom, tay FPS đen và boss mới. Bổ sung tiếng AKM/Beretta, rút/nạp súng, dao, bước chân, nhảy, nhận sát thương, tiêm máu, nhặt đồ, chìa/tủ và từng loại quái. Ban ngày có nền rừng; ban đêm chuyển dần sang nhạc kinh dị và tiếng quạ. Âm thanh tạm dừng khi mở menu/túi đồ.
+
+Giữ thời gian tích hai cầu lửa và cơ chế nhảy đập đất của boss; gắn tiếng chiêu vào các trạng thái mới. Bước chân dựa trên chuyển động thực, tránh phát khi giữ phím đi vào tường. Menu kết quả dừng tiếng vũ khí/di chuyển nhưng cho tiếng bị thương hoặc mở tủ cuối cùng phát hết.
+
+Boss dùng MP3 xuất hiện. File OGG cũ vẫn có trong project với tên `DeerBossArrival_Legacy.ogg`, giữ nguyên GUID để tránh trùng đường dẫn Resources. Chi tiết nguồn âm thanh: [AUDIO_CREDITS.md](AUDIO_CREDITS.md).
+
+Kiểm tra trên bản sao Unity riêng: 110 mục âm thanh đạt, 61 clip import hợp lệ và không còn trùng khóa Resources; 49 mục trang phục đạt. Bộ gameplay BURNER/stamina, bắn FPS/TPS, chặn hành động khi choáng, cầu lửa, smash, combat và luồng đêm/thắng boss đều đạt lại. Log tại `Logs/GameSoundMerge` (không commit). Chưa nghe thử và chơi tay trọn lượt trong Editor.
+
 ## Tích hợp BossNai từ Quan — 17/10/2026
 
 Đã ghép nhánh Quan (`ef4b71a`) vào bản main có HUD mới, stamina và bộ BURNER. Boss có 3000 HP, scale 1,6; tích hai cầu lửa trong 2 giây và nhảy đập đất bằng hai tay thay chiêu húc. Tâm cú đập gây 42 damage, vùng rìa đẩy văng/choáng 0,65 giây. Giữ bố cục HUD, minimap chỉ hướng nhà, AKM/Beretta, dao bướm và animation tiêm hồi máu của main. Khi bị choáng không chạy/nhảy/bắn/chém/tương tác; đòn dao đang chờ gây sát thương được hủy và không hao stamina cho hành động bị chặn.

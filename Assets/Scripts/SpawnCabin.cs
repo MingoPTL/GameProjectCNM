@@ -384,6 +384,7 @@ namespace ForestSurvival
                             cabinetInteractable.enabled = false;
 
                         Physics.SyncTransforms();
+                        if (player.Sounds != null) player.Sounds.CabinetOpen();
                         player.Notify("Da mo tu sung! Lay vu khi va do tiep te ben trong.");
                     }
                     else if (Progress.CabinetUnlocked)
@@ -407,6 +408,7 @@ namespace ForestSurvival
                     if (Progress.PickWinKey())
                     {
                         if (hiddenWinKey != null) hiddenWinKey.SetActive(false);
+                        if (player.Sounds != null) player.Sounds.KeyTurn();
                         player.Notify("Tim thay chia khoa tu manh chia duoi tam san!");
                     }
                     else player.Notify("Tam san khong con gi.");
@@ -422,6 +424,7 @@ namespace ForestSurvival
                     {
                         winCabinetDoor.localRotation = Quaternion.Euler(0, 105, 0);
                         Physics.SyncTransforms();
+                        if (player.Sounds != null) player.Sounds.CabinetOpen();
                         ForestRound.Active.WinWithFragment();
                     }
                     break;
@@ -433,6 +436,7 @@ namespace ForestSurvival
             if (keySpot == spot && Progress.PickKey())
             {
                 if (hiddenKey != null) hiddenKey.SetActive(false);
+                if (player.Sounds != null) player.Sounds.KeyTurn();
                 player.Notify(foundMsg);
             }
             else

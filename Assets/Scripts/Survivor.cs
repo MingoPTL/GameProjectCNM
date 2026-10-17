@@ -76,6 +76,7 @@ namespace ForestSurvival
             RifleSelected = rifle; gunHolstered = false; blockFireUntilRelease = true;
             nextShot = Time.time + .15f;
             Notify("Da chon " + WeaponName);
+            if (sounds != null) sounds.DrawGun(rifle);
         }
         public bool gunHolstered;
         public bool GunEquipped => HasSelectedWeapon && !gunHolstered && !KnifeEquipped;
@@ -87,7 +88,11 @@ namespace ForestSurvival
             knifeRemaining = 0; pendingKnifeHit = false; blockFireUntilRelease = true;
             flourishRemaining = 0;
             BeginKnifeFlourish(!KnifeStowing);
-            if (sounds != null) sounds.CancelReload();
+            if (sounds != null)
+            {
+                sounds.CancelReload();
+                if (!KnifeStowing) sounds.DrawKnife();
+            }
         }
         void BeginKnifeFlourish(bool opening)
         {
@@ -101,6 +106,7 @@ namespace ForestSurvival
             if (!CanAct || IsStunned || Healing || !KnifeEquipped || KnifeFlourishing || KnifeStowing || KnifeAttacking || knifeCooldown > 0 || !stamina.TrySpend(15)) return;
             KnifeAttackVariant = knifeSwingCounter++ % 2;
             flourishRemaining = 0; knifeRemaining = KnifeDuration; knifeCooldown = KnifeDuration + .08f;
+            if (sounds != null) sounds.KnifeSwing();
         }
         public void EquipGun(bool equip = true)
         {
@@ -135,9 +141,11 @@ namespace ForestSurvival
         public void Notify(string message) { notification = message; notificationUntil = Time.unscaledTime + 3.5f; }
         CharacterController motor;
         PlayerAudio sounds;
+        public PlayerAudio Sounds => sounds;
         float aimBlend;
         float yaw, pitch = 12f, vertical, nextShot, reloadRemaining;
         float orbitYaw, orbitPitch;
+        float footstepTimer;
         int pistolMagazine, rifleMagazine;
         int magazine { get => RifleSelected ? rifleMagazine : pistolMagazine; set { if (RifleSelected) rifleMagazine = value; else pistolMagazine = value; } }
         bool firstPerson;
@@ -160,7 +168,7 @@ namespace ForestSurvival
 
         void Update()
         {
-            if (!CanAct) { InventoryOpen = false; sounds.StopAll(); aimBlend = 0; view.fieldOfView = 70; return; }
+            if (!CanAct) { InventoryOpen = false; sounds.StopGameplay(); aimBlend = 0; view.fieldOfView = 70; return; }
             if (!ForestRound.Active.IsPlaying) return;
             if (Input.GetKeyDown(KeyCode.Tab)) { SetInventory(!InventoryOpen); return; }
             sounds.SetPaused(InventoryOpen || Cursor.lockState != CursorLockMode.Locked);
@@ -204,7 +212,11 @@ namespace ForestSurvival
             if (motor.isGrounded)
             {
                 vertical = -2f;
-                if (!IsStunned && !IsCrouching && Input.GetKeyDown(KeyCode.Space) && stamina.TrySpend(stamina.jumpCost)) vertical = 6f;
+                if (!IsStunned && !IsCrouching && Input.GetKeyDown(KeyCode.Space) && stamina.TrySpend(stamina.jumpCost))
+                {
+                    vertical = 6f;
+                    if (sounds != null) sounds.Jump();
+                }
             }
             vertical -= 18f * Time.deltaTime;
             bool sprinting = !IsStunned && !Healing && !IsCrouching && !IsAiming && move.sqrMagnitude > .01f
@@ -212,6 +224,23 @@ namespace ForestSurvival
             float speed = IsCrouching ? 1.8f : IsAiming ? 2.4f : sprinting ? 7f : 4f;
             if (IsStunned) speed = 0;
             motor.Move((move.normalized * speed + Vector3.up * vertical + impactVelocity) * Time.deltaTime);
+
+            Vector3 actualMotion = motor.velocity; actualMotion.y = 0;
+            if (!IsStunned && motor.isGrounded && move.sqrMagnitude > .01f && actualMotion.sqrMagnitude > .04f)
+            {
+                float stepInterval = IsCrouching ? .65f : sprinting ? .32f : .46f;
+                footstepTimer -= Time.deltaTime;
+                if (footstepTimer <= 0)
+                {
+                    footstepTimer = stepInterval;
+                    if (sounds != null) sounds.Footstep(sprinting, IsCrouching);
+                }
+            }
+            else
+            {
+                footstepTimer = Mathf.Min(footstepTimer, 0.15f);
+            }
+
             impactVelocity = Vector3.MoveTowards(impactVelocity, Vector3.zero, Time.deltaTime * 13);
             impactShake = Mathf.MoveTowards(impactShake, 0, Time.deltaTime * 3.5f);
             SetBodyVisible(!firstPerson);
@@ -265,7 +294,12 @@ namespace ForestSurvival
             {
                 healingRemaining = Mathf.Max(0, healingRemaining - dt);
                 if (!healingApplied && HealingProgress >= .6f)
-                { health = Mathf.Min(100, health + 35); healingApplied = true; Notify("Đã tiêm: +35 HP."); }
+                {
+                    health = Mathf.Min(100, health + 35);
+                    healingApplied = true;
+                    if (sounds != null) sounds.Heal();
+                    Notify("Đã tiêm: +35 HP.");
+                }
             }
             if (KnifeAttacking)
             {
@@ -304,7 +338,12 @@ namespace ForestSurvival
                 if (KnifeEquipped && Physics.SphereCast(eye, .18f, view.transform.forward, out RaycastHit melee, 1.65f, WorldMask, QueryTriggerInteraction.Ignore))
                 {
                     IDamageable target = melee.collider.GetComponentInParent<IDamageable>();
-                    if (target != null) { target.TakeDamage(35, melee.point); HitMarkerUntil = Time.time + .15f; }
+                    if (target != null)
+                    {
+                        target.TakeDamage(35, melee.point);
+                        HitMarkerUntil = Time.time + .15f;
+                        if (sounds != null) sounds.MeleeHit();
+                    }
                 }
             }
             prompt = "";
@@ -379,7 +418,7 @@ namespace ForestSurvival
             // Check before ammo, sound, tracer and damage: a denied shot has no side effects.
             if (!stamina.TrySpend(RifleSelected ? stamina.rifleShotCost : stamina.pistolShotCost)) return;
             magazine--; nextShot = Time.time + (RifleSelected ? .10f : .22f);
-            sounds.Fire(); LastShotTime = Time.time;
+            if (sounds != null) sounds.Fire(RifleSelected); LastShotTime = Time.time;
             Vector3 target = ray.GetPoint(100);
             if (Physics.Raycast(ray, out RaycastHit aim, 100, WorldMask, QueryTriggerInteraction.Ignore)) target = aim.point;
             Vector3 muzzle = Equipment != null ? Equipment.MuzzlePosition : eye + transform.forward * .55f;
@@ -399,6 +438,7 @@ namespace ForestSurvival
         {
             if (amount <= 0 || !CanAct) return;
             health = Mathf.Max(PracticeInvulnerable ? 1 : 0, health - amount);
+            if (sounds != null) sounds.Hurt();
             if (health <= 0) ForestRound.Active.NightDirector.PlayerDefeated();
         }
         public void TakeDamage(float amount, Vector3 hitPoint) { Damage(amount); }
