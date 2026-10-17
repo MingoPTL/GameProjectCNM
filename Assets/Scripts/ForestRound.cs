@@ -43,6 +43,7 @@ namespace ForestSurvival
             Random.InitState(1206);
             BuildWorld();
             Random.state = previous;
+            ForestEnemy.BossArrivalAnnounced = false;
             NightDirector = gameObject.AddComponent<FirstNightDirector>();
             NightDirector.Initialize(this, firstNightConfig);
             Soundscape = gameObject.AddComponent<NightAudio>(); Soundscape.Initialize(this);

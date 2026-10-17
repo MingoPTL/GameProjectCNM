@@ -31,6 +31,11 @@ namespace ForestSurvival
         TrailRenderer leftTrail, rightTrail;
         Material effectMaterial;
         AudioSource voice;
+        public static bool BossArrivalAnnounced = false;
+        AudioClip spawnClip, attackClip, hurtClip, deathClip;
+        AudioClip[] zombieHurtClips;
+        float lastHurtSoundTime;
+        AudioClip bossArrivalClip, bossMeleeClip, bossDashClip, bossRangedClip, bossHurtClip, bossDeathClip;
         Light chargeGlow;
         readonly RaycastHit[] hits = new RaycastHit[32];
         Vector3 home, lastKnown, dashDirection, rangedTarget, knockback, previousContact;
@@ -63,12 +68,32 @@ namespace ForestSurvival
             if (kind == CreatureKind.Wolf) { hitbox.direction = 2; hitbox.height = 2.25f; hitbox.center = new Vector3(0,.72f,.03f); }
             renderers = GetComponentsInChildren<SkinnedMeshRenderer>(); tint = new MaterialPropertyBlock();
             voice = gameObject.AddComponent<AudioSource>(); voice.playOnAwake = false; voice.spatialBlend = 1;
-            voice.minDistance = 3; voice.maxDistance = 30; voice.rolloffMode = AudioRolloffMode.Linear;
-            voice.pitch = kind == CreatureKind.Wolf ? 1.3f : IsBoss ? .65f : .85f;
+            voice.minDistance = IsBoss ? 6 : 3; voice.maxDistance = IsBoss ? 60 : 35; voice.rolloffMode = AudioRolloffMode.Linear;
+            voice.pitch = 1f;
             home = transform.position; lastKnown = player.transform.position; memory = 8; dashWait = 6; rangedWait = 2;
             effectMaterial = new Material(Shader.Find("Sprites/Default"));
+
             if (IsBoss)
             {
+                bossArrivalClip = Resources.Load<AudioClip>("Audio/Monsters/BossNai/BossNai_Spawn") ?? Resources.Load<AudioClip>("Audio/Boss/DeerBossArrival");
+                bossMeleeClip = Resources.Load<AudioClip>("Audio/Monsters/BossNai/BossNai_Melee") ?? Resources.Load<AudioClip>("Audio/Boss/DeerBossMelee");
+                bossDashClip = Resources.Load<AudioClip>("Audio/Monsters/BossNai/BossNai_Dash") ?? Resources.Load<AudioClip>("Audio/Boss/DeerBossDash");
+                bossRangedClip = Resources.Load<AudioClip>("Audio/Monsters/BossNai/BossNai_Ranged") ?? Resources.Load<AudioClip>("Audio/Boss/DeerBossRanged");
+                bossHurtClip = Resources.Load<AudioClip>("Audio/Monsters/BossNai/BossNai_Hurt") ?? Resources.Load<AudioClip>("Audio/Boss/DeerBossHurt");
+                bossDeathClip = Resources.Load<AudioClip>("Audio/Monsters/BossNai/BossNai_Death") ?? Resources.Load<AudioClip>("Audio/Boss/DeerBossDeath");
+
+                // Warning roar across the entire arena when boss appears for the first time
+                if (!BossArrivalAnnounced)
+                {
+                    BossArrivalAnnounced = true;
+                    if (bossArrivalClip != null)
+                    {
+                        voice.spatialBlend = .25f;
+                        voice.pitch = 1f;
+                        voice.PlayOneShot(bossArrivalClip, 1f);
+                    }
+                }
+
                 if (rig != null) { chargeGlow = rig.castPoint.gameObject.AddComponent<Light>(); chargeGlow.color = new Color(1,.42f,.08f); chargeGlow.range = 5; chargeGlow.intensity = 0; }
                 var go = new GameObject("Boss skill telegraph"); go.transform.SetParent(transform, false);
                 warning = go.AddComponent<LineRenderer>(); warning.sharedMaterial = effectMaterial;
@@ -76,6 +101,43 @@ namespace ForestSurvival
                 warning.startColor = new Color(1,.4f,.05f,.9f); warning.endColor = new Color(1,.2f,.02f,.6f);
                 warning.enabled = false;
             }
+            else if (kind == CreatureKind.Wolf)
+            {
+                spawnClip = Resources.Load<AudioClip>("Audio/Monsters/Wolf/Wolf_Spawn") ?? Resources.Load<AudioClip>("Audio/Monsters/WolfSpawn");
+                attackClip = Resources.Load<AudioClip>("Audio/Monsters/Wolf/Wolf_Attack") ?? Resources.Load<AudioClip>("Audio/Monsters/WolfAttack");
+                hurtClip = Resources.Load<AudioClip>("Audio/Monsters/Wolf/Wolf_Hurt") ?? Resources.Load<AudioClip>("Audio/Monsters/WolfHurt");
+                deathClip = Resources.Load<AudioClip>("Audio/Monsters/Wolf/Wolf_Death") ?? Resources.Load<AudioClip>("Audio/Monsters/WolfDeath");
+
+                if (spawnClip != null)
+                {
+                    voice.spatialBlend = .9f;
+                    voice.pitch = 1f;
+                    voice.PlayOneShot(spawnClip, .85f);
+                }
+            }
+            else // Zombie (Reaper)
+            {
+                spawnClip = Resources.Load<AudioClip>("Audio/Monsters/Zombie/Zombie_Spawn") ?? Resources.Load<AudioClip>("Audio/Monsters/ReaperSpawn");
+                attackClip = Resources.Load<AudioClip>("Audio/Monsters/Zombie/Zombie_Attack") ?? Resources.Load<AudioClip>("Audio/Monsters/ReaperAttack");
+                hurtClip = Resources.Load<AudioClip>("Audio/Monsters/Zombie/Zombie_Hurt") ?? Resources.Load<AudioClip>("Audio/Monsters/ReaperHurt");
+                deathClip = Resources.Load<AudioClip>("Audio/Monsters/Zombie/Zombie_Death") ?? Resources.Load<AudioClip>("Audio/Monsters/ReaperDeath");
+
+                zombieHurtClips = new AudioClip[]
+                {
+                    hurtClip,
+                    Resources.Load<AudioClip>("Audio/Monsters/Zombie/Zombie_Hurt2"),
+                    Resources.Load<AudioClip>("Audio/Monsters/Zombie/Zombie_Hurt3"),
+                    Resources.Load<AudioClip>("Audio/Monsters/Zombie/Zombie_Hurt4")
+                };
+
+                if (spawnClip != null)
+                {
+                    voice.spatialBlend = .95f;
+                    voice.pitch = 1f;
+                    voice.PlayOneShot(spawnClip, .8f);
+                }
+            }
+
             if (kind == CreatureKind.Reaper && rig != null)
             { leftTrail = BladeTrail(rig.leftBlade); rightTrail = BladeTrail(rig.rightBlade); }
             ChangeState(State.Detect, IsBoss ? 1.2f : .55f);
@@ -138,7 +200,14 @@ namespace ForestSurvival
                     if (IsBoss && visible && distance > 5 && distance < 14 && dashWait <= 0)
                     {
                         dashDirection = delta.normalized; attackHit = false; Face(delta, 1);
-                        ChangeState(State.DashWarning, config.dashWarning + .25f); Cue(true); DrawLine(dashDirection * config.dashSpeed * config.dashDuration); break;
+                        ChangeState(State.DashWarning, config.dashWarning + .25f);
+                        if (IsBoss && bossDashClip != null)
+                        {
+                            voice.spatialBlend = .8f;
+                            voice.pitch = 1f;
+                            voice.PlayOneShot(bossDashClip, .95f);
+                        }
+                        DrawLine(dashDirection * config.dashSpeed * config.dashDuration); break;
                     }
                     if (memory <= 0 && !IsBoss) { home = transform.position; ChangeState(State.Patrol); break; }
                     if (pathWait <= 0) { MoveTo(IsBoss ? player.transform.position : lastKnown); pathWait = .2f; }
@@ -191,13 +260,30 @@ namespace ForestSurvival
             attackVariant++; attackHit = false;
             Face(player.transform.position - transform.position, 1); ChangeState(State.Attack, AttackDuration);
             rig?.Sample(0, State.Attack, .4f, attackVariant, 0); previousContact = ContactPoint();
-            rig?.Sample(0, State.Attack, 0, attackVariant, 0); Cue(false);
+            rig?.Sample(0, State.Attack, 0, attackVariant, 0);
+            voice.pitch = 1f;
+            if (IsBoss && bossMeleeClip != null)
+            {
+                voice.spatialBlend = 1f;
+                voice.PlayOneShot(bossMeleeClip, .9f);
+            }
+            else if (attackClip != null)
+            {
+                voice.spatialBlend = 1f;
+                voice.PlayOneShot(attackClip, .85f);
+            }
             if (IsBoss) DrawCircle(Range);
         }
         void BeginRanged()
         {
             released = false; rangedTarget = player.transform.position + Vector3.up * .95f;
-            ChangeState(State.Ranged, 2); Cue(true);
+            ChangeState(State.Ranged, 2);
+            if (IsBoss && bossRangedClip != null)
+            {
+                voice.spatialBlend = .85f;
+                voice.pitch = 1f;
+                voice.PlayOneShot(bossRangedClip, .9f);
+            }
             DrawLine(rangedTarget - transform.position);
         }
         Vector3 ContactPoint()
@@ -307,12 +393,37 @@ namespace ForestSurvival
             if (Health <= 0)
             {
                 ChangeState(State.Dead); agent.enabled = false; hitbox.enabled = false;
+                voice.Stop();
+                voice.pitch = IsBoss ? 0.95f : Kind == CreatureKind.Wolf ? Random.Range(0.96f, 1.02f) : 1f;
+                AudioClip death = IsBoss ? bossDeathClip : deathClip;
+                if (death != null)
+                {
+                    voice.spatialBlend = IsBoss ? .35f : .95f;
+                    voice.PlayOneShot(death, IsBoss ? 1f : .9f);
+                }
                 director.RegisterDeath(this); UpdateTint();
             }
-            // Bosses keep their telegraphed action; ordinary hits interrupt anticipation,
-            // not an already active swing. This avoids a rapid-fire permanent stun lock.
-            else if (!IsBoss && (CurrentState != State.Attack || AttackProgress < .34f) && CurrentState != State.Stunned)
-                ChangeState(State.Stunned, .22f);
+            else
+            {
+                AudioClip hurt = IsBoss ? bossHurtClip : hurtClip;
+                if (Kind == CreatureKind.Reaper && zombieHurtClips != null && zombieHurtClips.Length > 0)
+                {
+                    var valid = System.Array.FindAll(zombieHurtClips, c => c != null);
+                    if (valid.Length > 0) hurt = valid[Random.Range(0, valid.Length)];
+                }
+
+                if (hurt != null && Time.time - lastHurtSoundTime > 0.16f)
+                {
+                    lastHurtSoundTime = Time.time;
+                    voice.pitch = IsBoss ? Random.Range(.92f, 1.02f) : Kind == CreatureKind.Wolf ? Random.Range(.95f, 1.05f) : Random.Range(.95f, 1.05f);
+                    voice.spatialBlend = IsBoss ? .45f : .95f;
+                    voice.PlayOneShot(hurt, IsBoss ? 1f : .85f);
+                }
+                // Bosses keep their telegraphed action; ordinary hits interrupt anticipation,
+                // not an already active swing. This avoids a rapid-fire permanent stun lock.
+                if (!IsBoss && (CurrentState != State.Attack || AttackProgress < .34f) && CurrentState != State.Stunned)
+                    ChangeState(State.Stunned, .22f);
+            }
         }
         void OnDestroy() { if (effectMaterial != null) Destroy(effectMaterial); }
     }
