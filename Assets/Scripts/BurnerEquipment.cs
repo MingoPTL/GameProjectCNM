@@ -28,6 +28,10 @@ namespace ForestSurvival
             }
         }
         public void OnShot() { shotTime = 0; shotId++; }
+        public void SetVenomArms(bool enabled)
+        {
+            foreach (var view in views) view.SetVenomArms(enabled);
+        }
         public void Tick(float dt) { deltaTime = dt; clock += dt; shotTime += dt; }
         public void Pose(float aiming, bool firstPerson, bool reloading, float reloadProgress)
         {

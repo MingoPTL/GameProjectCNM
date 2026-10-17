@@ -61,3 +61,7 @@ The original static meshes were normalized, reduced into two LODs, skinned to 18
 # Wendigo ground smash (2026-10-15)
 
 The ground-smash animation, terrain-conforming shock front, faceted rock mesh, lava-emission shader and synthesized impact sound are authored in this project. Dust and embers reuse the project's procedural Fireball textures. No external VFX, EmberGen asset or audio recording was downloaded. The lava shader uses the owner-supplied BossNai albedo/normal textures. See `WENDIGO_SMASH_GUIDE.md` for the 18-bone rig's current limitations.
+
+## Venom player skin — 17/10/2026
+
+Marvel's Spider-Man 2 - Venom - (Rigged), Herohunter Pictures: https://sketchfab.com/3d-models/marvels-spider-man-2-venom-rigged-1a794762e12f40c4a09ad121103b7929 . Sketchfab metadata: CC Attribution (https://creativecommons.org/licenses/by/4.0/). User-supplied archive: marvels-spider-man-2-venom-rigged.zip; nested source: Venom 2018.fbx. Adapted scale, bone names, Built-in materials and retargeted existing soldier locomotion; original mesh/UVs/textures retained. See SKINS_IMPLEMENTATION.md.

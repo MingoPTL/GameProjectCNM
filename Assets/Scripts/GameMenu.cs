@@ -7,8 +7,12 @@ namespace ForestSurvival
     [DefaultExecutionOrder(-100)]
     public class GameMenu : MonoBehaviour
     {
-        enum Page { Title, Playing, Pause, Settings, Credits, ConfirmReturn, Result }
+        enum Page { Title, Playing, Pause, Settings, Skins, Credits, ConfirmReturn, Result }
         Page page = Page.Title, settingsParent;
+        Page skinsParent;
+        SkinPreview skinPreview;
+        int skinIndex;
+        string skinMessage;
         ForestRound round;
         static bool startAfterReload;
         public bool IsPlaying => page == Page.Playing;
@@ -55,6 +59,7 @@ namespace ForestSurvival
                 }
                 else if (page == Page.Pause) Resume();
                 else if (page == Page.Settings) CloseSettings();
+                else if (page == Page.Skins) CloseSkins();
                 else if (page == Page.Credits) Show(Page.Title);
                 else if (page == Page.ConfirmReturn) Show(Page.Pause);
                 return;
@@ -72,12 +77,38 @@ namespace ForestSurvival
 
         void Show(Page next)
         {
+            if (page == Page.Skins && next != Page.Skins) { skinPreview?.Dispose(); skinPreview = null; }
             page = next;
             Time.timeScale = IsPlaying ? 1 : 0;
             round.player.SetMenuPaused(!IsPlaying);
         }
 
         public void Resume() { Show(Page.Playing); }
+
+        public void OpenSkins()
+        {
+            if (page != Page.Title && page != Page.Pause) return;
+            skinsParent = page;
+            string current = round.player.GetComponent<PlayerAppearance>().CurrentId;
+            skinIndex = 0;
+            for (int i = 0; i < CharacterSkins.All.Count; i++) if (CharacterSkins.All[i].Id == current) skinIndex = i;
+            skinMessage = "";
+            Show(Page.Skins);
+            skinPreview = new SkinPreview(); skinPreview.Show(CharacterSkins.All[skinIndex]);
+        }
+        void CloseSkins() { Show(skinsParent); }
+        void SelectSkin(int index)
+        {
+            skinIndex = (index + CharacterSkins.All.Count) % CharacterSkins.All.Count;
+            skinMessage = ""; skinPreview.Show(CharacterSkins.All[skinIndex]);
+        }
+        public bool ApplySkin(string id)
+        {
+            if (page != Page.Skins) return false;
+            var choice = CharacterSkins.Find(id);
+            if (!round.player.GetComponent<PlayerAppearance>().Apply(choice)) return false;
+            CharacterSkins.Save(choice); skinMessage = "Đã lưu trang phục."; return true;
+        }
 
         void OpenSettings()
         {
@@ -110,7 +141,7 @@ namespace ForestSurvival
         }
 
         void OnApplicationQuit() { GamePreferences.Save(); }
-        void OnDestroy() { Time.timeScale = 1; }
+        void OnDestroy() { skinPreview?.Dispose(); Time.timeScale = 1; }
 
         void Styles()
         {
@@ -164,7 +195,8 @@ namespace ForestSurvival
             GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
             try
             {
-                if (page == Page.Title || page == Page.Credits || (page == Page.Settings && settingsParent == Page.Title))
+                if (page == Page.Title || page == Page.Credits || (page == Page.Settings && settingsParent == Page.Title)
+                    || (page == Page.Skins && skinsParent == Page.Title))
                 {
                     Fill(new Rect(0, 0, width, height), Color.black);
                     GUI.DrawTexture(new Rect((width - 1280) / 2, (height - 720) / 2, 1280, 720),
@@ -173,6 +205,7 @@ namespace ForestSurvival
                 if (page == Page.Title) { DrawTitle(); return; }
                 Fill(new Rect(0, 0, width, height), new Color(.015f, .017f, .02f, .65f));
                 if (page == Page.Settings) DrawSettings();
+                else if (page == Page.Skins) DrawSkins();
                 else if (page == Page.Credits) DrawCredits();
                 else DrawPauseOrResult();
             }
@@ -191,9 +224,10 @@ namespace ForestSurvival
             Label(logo, "BLOODWOOD", wordmark, ivory);
             Label(new Rect(x + 106, top + 294, 300, 36), "S  U  R  V  I  V  A  L", subtitle, ivory);
             if (TitleLink(new Rect(x + 102, top + 359, 310, 48), "CHƠI MỚI", true)) { Resume(); return; }
-            if (TitleLink(new Rect(x + 102, top + 413, 310, 48), "CÀI ĐẶT")) { OpenSettings(); return; }
-            if (TitleLink(new Rect(x + 102, top + 467, 310, 48), "GIỚI THIỆU")) { Show(Page.Credits); return; }
-            if (TitleLink(new Rect(x + 102, top + 521, 310, 48), "THOÁT")) Quit();
+            if (TitleLink(new Rect(x + 102, top + 409, 310, 44), "TRANG PHỤC")) { OpenSkins(); return; }
+            if (TitleLink(new Rect(x + 102, top + 457, 310, 44), "CÀI ĐẶT")) { OpenSettings(); return; }
+            if (TitleLink(new Rect(x + 102, top + 505, 310, 44), "GIỚI THIỆU")) { Show(Page.Credits); return; }
+            if (TitleLink(new Rect(x + 102, top + 553, 310, 44), "THOÁT")) Quit();
             Fill(new Rect(x + 103, top + 618, 260, 1), new Color(.45f, .40f, .32f, .45f));
             Label(new Rect(x + 103, top + 630, 320, 28), "ĐÊM 1  •  RỪNG HUYẾT MỘC", small, muted);
         }
@@ -219,6 +253,36 @@ namespace ForestSurvival
             Label(new Rect(x + 36, y + 98, 568, 240),
                 "BLOODWOOD SURVIVAL\n\nTìm chìa khóa trong căn nhà để thắng sớm, hoặc vượt qua ba đợt quái và hạ BossNai để sống qua Đêm 1.\n\nFont: Bebas Neue và Noto Serif (SIL Open Font License).\nẢnh nền menu: concept tạo bằng AI cho project.", text, ivory);
             if (Button(new Rect(x + 36, y + 374, 568, 52), "QUAY LẠI   [Esc]", true)) Show(Page.Title);
+        }
+
+        void DrawSkins()
+        {
+            float x = (width - 960) / 2, y = (height - 610) / 2;
+            Fill(new Rect(x, y, 960, 610), ink);
+            Fill(new Rect(x, y, 4, 610), accent);
+            Label(new Rect(x + 34, y + 22, 500, 52), "TRANG PHỤC", title, ivory);
+            Label(new Rect(x + 36, y + 81, 380, 58), "Chọn diện mạo cho hành trình trong rừng Huyết Mộc.", text, muted);
+            var choice = CharacterSkins.All[skinIndex];
+            Label(new Rect(x + 36, y + 166, 370, 68), choice.Name, title, ivory);
+            Label(new Rect(x + 36, y + 246, 370, 104), choice.Description, text, muted);
+            bool equipped = round.player.GetComponent<PlayerAppearance>().CurrentId == choice.Id;
+            Label(new Rect(x + 36, y + 359, 370, 30), equipped ? "ĐANG SỬ DỤNG" : "CHƯA TRANG BỊ", small, ivory);
+            Label(new Rect(x + 36, y + 391, 370, 38), "Diện mạo TPS, lưu trên máy này.\nGiữ nguyên chỉ số và animation tay FPS.", small, muted);
+            if (!string.IsNullOrEmpty(skinMessage)) Label(new Rect(x + 36, y + 437, 370, 26), skinMessage, small, ivory);
+            if (skinPreview?.Texture != null)
+                GUI.DrawTexture(new Rect(x + 450, y + 28, 474, 494), skinPreview.Texture, ScaleMode.ScaleToFit);
+            if (Button(new Rect(x + 450, y + 536, 92, 44), "↶")) skinPreview.Rotate(-30);
+            if (Button(new Rect(x + 832, y + 536, 92, 44), "↷")) skinPreview.Rotate(30);
+            Label(new Rect(x + 555, y + 543, 260, 28), (skinIndex + 1) + " / " + CharacterSkins.All.Count, subtitle, muted);
+            bool enabled = GUI.enabled;
+            GUI.enabled = enabled && CharacterSkins.All.Count > 1;
+            if (Button(new Rect(x + 36, y + 468, 175, 44), "‹  TRƯỚC")) SelectSkin(skinIndex - 1);
+            if (Button(new Rect(x + 223, y + 468, 183, 44), "TIẾP  ›")) SelectSkin(skinIndex + 1);
+            GUI.enabled = enabled && !equipped;
+            if (Button(new Rect(x + 36, y + 532, 175, 48), equipped ? "ĐÃ CHỌN" : "TRANG BỊ", true))
+            { if (!ApplySkin(choice.Id)) skinMessage = "Chưa thể đổi trang phục. Hãy thử lại."; }
+            GUI.enabled = enabled;
+            if (Button(new Rect(x + 223, y + 532, 183, 48), "QUAY LẠI")) CloseSkins();
         }
 
         void DrawSettings()
@@ -255,8 +319,9 @@ namespace ForestSurvival
             Label(new Rect(x + 36, y + 105, 448, 60), result ? (round.finished ? (round.WonWithFragment ? "Da mo tu va lay manh chia.\nHoan thanh ban choi Dem 1." : "Boss Nai da bi ha. Binh minh da toi.\nHoan thanh ban choi Dem 1.") : "Thu mot luot moi va chuan bi tot hon cho dem toi.") : "Khu rung se cho ban.\nTiep tuc khi ban san sang.", text, muted);
             if (Button(new Rect(x + 36, y + 194, 448, 54), result ? "CHOI LAI   [Enter]" : "TIEP TUC   [Esc]", true))
             { if (result) Reload(true); else Resume(); return; }
-            if (Button(new Rect(x + 36, y + 264, 448, 54), "CAI DAT")) { OpenSettings(); return; }
-            if (Button(new Rect(x + 36, y + 334, 448, 54), "VE MENU CHINH"))
+            if (!result && Button(new Rect(x + 36, y + 256, 448, 48), "TRANG PHỤC")) { OpenSkins(); return; }
+            if (Button(new Rect(x + 36, y + (result ? 264 : 312), 448, 48), "CAI DAT")) { OpenSettings(); return; }
+            if (Button(new Rect(x + 36, y + (result ? 334 : 368), 448, 48), "VE MENU CHINH"))
             { if (result) Reload(false); else Show(Page.ConfirmReturn); }
         }
     }

@@ -34,6 +34,7 @@ namespace ForestSurvival
         Quaternion[] blendRotations;
         int motionId = int.MinValue;
         float blendTime;
+        FirstPersonArmStyle armStyle;
         static readonly Dictionary<string, Definition> definitions = new Dictionary<string, Definition>();
         public static Definition GetDefinition(string key)
         {
@@ -134,6 +135,17 @@ namespace ForestSurvival
         {
             foreach (var renderer in GetComponentsInChildren<Renderer>()) renderer.enabled = renderer.name == Data.weaponMesh;
         }
+        public void SetVenomArms(bool enabled)
+        {
+            if (armStyle == null)
+            {
+                var arms = new List<Renderer>();
+                foreach (var renderer in GetComponentsInChildren<Renderer>(true))
+                    if (renderer.name != Data.weaponMesh) arms.Add(renderer);
+                armStyle = new FirstPersonArmStyle(arms);
+            }
+            armStyle.SetVenom(enabled);
+        }
         public void Sample(float frame)
         {
             if (frameCount == 0) return;
@@ -171,6 +183,6 @@ namespace ForestSurvival
         static string ReadString(BinaryReader r) => Encoding.UTF8.GetString(r.ReadBytes(r.ReadInt32()));
         static Vector3 ReadVector(BinaryReader r) => new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
         static Vector3 ReadVector(float[] values, int index) => new Vector3(values[index], values[index+1], values[index+2]);
-        void OnDestroy() { foreach (var obj in owned) if (obj != null) { if (Application.isPlaying) Destroy(obj); else DestroyImmediate(obj); } }
+        void OnDestroy() { armStyle?.Dispose(); foreach (var obj in owned) if (obj != null) { if (Application.isPlaying) Destroy(obj); else DestroyImmediate(obj); } }
     }
 }

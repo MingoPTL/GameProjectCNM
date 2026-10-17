@@ -10,6 +10,7 @@ namespace ForestSurvival
         Transform worldLamp, viewLamp, viewArms, flash;
         Arm worldRight, worldLeft, viewRight, viewLeft;
         BurnerEquipment burner;
+        FirstPersonArmStyle emptyHandStyle;
         Material flashMaterial;
         float aim, flashTime;
         public Vector3 MuzzlePosition => burner.MuzzlePosition;
@@ -86,12 +87,11 @@ namespace ForestSurvival
         public void Initialize(Survivor owner, GameObject model)
         {
             player = owner;
-            var animator = model.GetComponentInChildren<Animator>();
-            if (animator != null && animator.runtimeAnimatorController != null) { animator.Rebind(); animator.Update(0); }
-            worldRight = new Arm(model.transform, "R", transform); worldLeft = new Arm(model.transform, "L", transform);
+            BindModel(model);
             worldLamp = Spawn("Flashlight", transform); viewLamp = Spawn("Flashlight", owner.view.transform);
             viewArms = Spawn("FirstPersonArms", owner.view.transform);
             viewArms.localPosition = new Vector3(0, -1.65f, -.08f);
+            emptyHandStyle = new FirstPersonArmStyle(viewArms.GetComponentsInChildren<Renderer>(true));
             viewRight = new Arm(viewArms, "R", owner.view.transform); viewLeft = new Arm(viewArms, "L", owner.view.transform);
             var burst = GameObject.CreatePrimitive(PrimitiveType.Sphere); burst.name = "Muzzle flash"; burst.layer = 2;
             var collider = burst.GetComponent<Collider>(); collider.enabled = false; Release(collider);
@@ -102,6 +102,18 @@ namespace ForestSurvival
             burst.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             burner = new BurnerEquipment(owner);
             UpdatePose(0, false, false, 0, 0);
+        }
+        public void BindModel(GameObject model)
+        {
+            var animator = model.GetComponentInChildren<Animator>();
+            if (animator != null && animator.runtimeAnimatorController != null) { animator.Rebind(); animator.Update(0); }
+            worldRight = new Arm(model.transform, "R", transform); worldLeft = new Arm(model.transform, "L", transform);
+        }
+        public void SetFirstPersonSkin(string skinId)
+        {
+            bool venom = skinId == "venom";
+            emptyHandStyle?.SetVenom(venom);
+            burner?.SetVenomArms(venom);
         }
         static Transform Spawn(string name, Transform parent)
         {
@@ -148,6 +160,7 @@ namespace ForestSurvival
         }
         void OnDestroy()
         {
+            emptyHandStyle?.Dispose();
             if (burner != null) burner.Dispose();
             if (flashMaterial != null) Release(flashMaterial);
             if (viewArms != null) Release(viewArms.gameObject);

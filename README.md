@@ -2,6 +2,12 @@
 
 Unity **6000.0.63f1**, chơi đơn FPS/TPS. Mở `Assets/Scenes/ForestPrototype.unity`, nhấn Play → **CHƠI MỚI**. Rừng, nhân vật, vật phẩm và NavMesh được tạo lúc chạy; scene trong Editor chỉ có đối tượng điều khiển là bình thường.
 
+## Trang phục người lính / Venom — 17/10/2026
+
+Menu chính hoặc Esc → **TRANG PHỤC** → TRƯỚC/TIẾP → **TRANG BỊ**. Có preview 3D và nút xoay nhân vật; lựa chọn lưu trên máy và giữ qua lượt chơi mới. Có thể đổi lại người lính bất cứ lúc nào ở menu. Skin đổi model TPS, không đổi chỉ số, túi đồ hoặc trang bị. Chọn Venom sẽ đổi tay FPS sang đen hơi bóng cho súng, dao, ống tiêm và tay không; chọn người lính trả lại màu tay gốc. Giữ nguyên mesh/animation BURNER và màu vũ khí.
+
+Venom dùng file chủ dự án tải, texture thân đen có nhện trắng, rig và bốn animation Idle/Walk/Run/Air retarget từ nhân vật cũ. Nhân vật và animation cũ được giữ nguyên. Đã đạt 49 kiểm tra trang phục và chạy lại bộ kiểm tra gameplay; đã xem ảnh pose/cầm súng, chưa chơi tay trọn lượt. Chi tiết, nguồn và cách thêm skin: [SKINS_IMPLEMENTATION.md](SKINS_IMPLEMENTATION.md).
+
 ## Tích hợp BossNai từ Quan — 17/10/2026
 
 Đã ghép nhánh Quan (`ef4b71a`) vào bản main có HUD mới, stamina và bộ BURNER. Boss có 3000 HP, scale 1,6; tích hai cầu lửa trong 2 giây và nhảy đập đất bằng hai tay thay chiêu húc. Tâm cú đập gây 42 damage, vùng rìa đẩy văng/choáng 0,65 giây. Giữ bố cục HUD, minimap chỉ hướng nhà, AKM/Beretta, dao bướm và animation tiêm hồi máu của main. Khi bị choáng không chạy/nhảy/bắn/chém/tương tác; đòn dao đang chờ gây sát thương được hủy và không hao stamina cho hành động bị chặn.

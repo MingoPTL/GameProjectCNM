@@ -147,6 +147,7 @@ namespace ForestSurvival
             lamp.enabled = false; player.flashlight = lamp;
             player.Equipment = hero.AddComponent<SurvivorEquipment>();
             player.Equipment.Initialize(player, mesh);
+            hero.AddComponent<PlayerAppearance>().Initialize(player, mesh);
             lootColors = new[] { Mat(Color.yellow), Mat(new Color(1, .5f, 0)), Mat(Color.green), Mat(Color.cyan), Mat(Color.magenta) };
             LootItem.Kind[] starterItems = { LootItem.Kind.Gun, LootItem.Kind.Ammo, LootItem.Kind.Food, LootItem.Kind.Battery };
             for (int i = 0; i < starterItems.Length; i++)
