@@ -8,7 +8,7 @@ namespace ForestSurvival
         [Range(0, 1)] public float effectsVolume = .7f;
 
         AudioSource actions, weapon, reload, movement, body;
-        AudioClip switchOn, switchOff, pistolShot, rifleShot, knifeSwing, knifeHit, emptyClickClip;
+        AudioClip switchOn, switchOff, pistolShot, rifleShot, knifeSwing, knifeHit, knifeDeflect, emptyClickClip;
         AudioClip knifeDraw, pistolDraw, rifleDraw;
         AudioClip reloadClip, pickup, jump, hurt, heal, keyTurn, cabinetOpen;
         AudioClip[] footsteps;
@@ -29,6 +29,7 @@ namespace ForestSurvival
             rifleShot = Load("Weapons/RifleShot", "PistolShot");
             knifeSwing = Load("Weapons/KnifeSwing");
             knifeHit = Load("Weapons/KnifeHit");
+            knifeDeflect = Load("Weapons/KnifeDeflect");
             knifeDraw = Load("Weapons/KnifeDraw", "Weapons/KnifeSwing");
             pistolDraw = Load("Weapons/PistolDraw", "Weapons/Reload");
             rifleDraw = Load("Weapons/RifleDraw", "Weapons/Reload");
@@ -109,6 +110,8 @@ namespace ForestSurvival
             }
         }
 
+        public void CancelKnifeDraw() { weapon.Stop(); }
+
         public void KnifeSwing()
         {
             if (knifeSwing != null)
@@ -125,6 +128,12 @@ namespace ForestSurvival
                 weapon.pitch = Random.Range(.92f, 1.05f);
                 weapon.PlayOneShot(knifeHit, effectsVolume * .9f);
             }
+        }
+        public void Deflect()
+        {
+            if (knifeDeflect == null) return;
+            weapon.pitch = 1;
+            weapon.PlayOneShot(knifeDeflect, effectsVolume * .9f);
         }
 
         public void Footstep(bool sprinting, bool crouching)

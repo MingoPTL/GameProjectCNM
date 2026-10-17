@@ -10,6 +10,7 @@ License: https://creativecommons.org/publicdomain/zero/1.0/
 | Audio/Weapons/RifleShot.wav | kurt — [Gunshots](https://opengameart.org/content/gunshots) | Unkown.wav | First shot cut (0.38s), 48 kHz mono, normalized for AKM rifle. |
 | Audio/Weapons/KnifeSwing.wav | artisticdude — [Swishes Sound Pack](https://opengameart.org/content/swishes-sound-pack) | swish-1.wav | Fast melee swing / slash whoosh. |
 | Audio/Weapons/KnifeHit.ogg | rubberduck — [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | hit_01.ogg | Melee blade impact on flesh. |
+| Audio/Weapons/KnifeDeflect.wav | Original synthesis for this project | Tools/generate_knife_deflect.py | Metallic "keng", 44.1 kHz mono, 0.36 s; played once per successful melee/fireball deflect. No external recording. |
 | Audio/Weapons/KnifeDraw.wav | Ben Jaszczak & Brian Nelson / MedicineStorm — [Weapon Textures](https://opengameart.org/content/medieval-sound-effects-weapon-textures) | Dagger Draw Fast | Sharp metallic flick / butterfly knife flip opening. |
 | Audio/Weapons/RifleDraw.wav | SpringySpringo — [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds) | Slide rack cut (0.38s) | Solid AKM charging handle pull & metallic draw. |
 | Audio/Weapons/PistolDraw.wav | SpringySpringo — [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds) | Hammer cock & slide cut (0.28s) | Crisp Beretta pistol draw & cock. |

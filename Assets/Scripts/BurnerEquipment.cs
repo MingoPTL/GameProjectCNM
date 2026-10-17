@@ -11,6 +11,8 @@ namespace ForestSurvival
         int active;
         bool firstPersonView;
         public Vector3 MuzzlePosition => (firstPersonView ? views[active] : worlds[active]).Muzzle.position;
+        public Vector3 MuzzleForward => (firstPersonView ? views[active] : worlds[active]).MuzzleForward;
+        public Vector3 BladeTip => (firstPersonView ? views[active] : worlds[active]).BladeTip;
         public Vector3 RightHand => worlds[active].RightHand.position;
         public Vector3 LeftHand => worlds[active].LeftHand.position;
         public Quaternion HandRotation => worlds[active].transform.rotation;
@@ -28,6 +30,12 @@ namespace ForestSurvival
             }
         }
         public void OnShot() { shotTime = 0; shotId++; }
+        public void SkipKnifeDraw()
+        {
+            // Finish the transition too, so later frames cannot blend back into the flourish.
+            views[2].Transition(views[2].Data.idle[0], 0, 1, 0);
+            worlds[2].Transition(worlds[2].Data.idle[0], 0, 1, 0);
+        }
         public void SetVenomArms(bool enabled)
         {
             foreach (var view in views) view.SetVenomArms(enabled);
@@ -59,14 +67,20 @@ namespace ForestSurvival
         {
             int motion = 0; int[] range = model.Data.idle; float t = 0;
             if (player.Healing) { motion = 1; range = model.Data.heal; t = player.HealingProgress; }
+            else if (player.KnifeDeflecting) { motion = 8; }
             else if (player.KnifeEquipped && player.KnifeAttacking)
             { motion = 2 + player.KnifeAttackVariant * 5; range = player.KnifeAttackVariant == 0 ? model.Data.attack : model.Data.attack2; t = player.KnifeAttackProgress; }
             else if (player.KnifeEquipped && player.KnifeFlourishing)
             { motion = player.KnifeOpening ? 3 : 4; range = player.KnifeOpening ? model.Data.draw : model.Data.holster; t = player.KnifeFlourishProgress; }
             else if (active < 2 && reloading) { motion = 5 + player.ReloadVariant; range = player.ReloadVariant == 0 ? model.Data.reload1 : model.Data.reload2; t = progress; }
-            else if (active < 2 && shotTime < BurnerModel.Duration(model.Data, model.Data.shoot))
-            { motion = 10 + shotId; range = model.Data.shoot; t = shotTime / BurnerModel.Duration(model.Data, range); }
-            model.Transition(Mathf.Lerp(range[0], range[1], Mathf.Clamp01(t)), motion, deltaTime, motion >= 10 ? .035f : .18f);
+            else if (active < 2 && shotTime < BurnerModel.ShotDuration(model.Data))
+            { motion = 10 + shotId; range = model.Data.shoot; t = shotTime / BurnerModel.ShotDuration(model.Data); }
+            float blendSeconds = motion >= 10 ? .035f : .18f;
+            if (player.KnifeDeflecting) blendSeconds = .04f;
+            if (player.KnifeEquipped && player.KnifeAttacking) blendSeconds /= Survivor.KnifeAttackSpeed;
+            else if (player.KnifeEquipped && player.KnifeFlourishing) blendSeconds /= Survivor.KnifeFlourishSpeed;
+            model.Transition(Mathf.Lerp(range[0], range[1], Mathf.Clamp01(t)), motion, deltaTime, blendSeconds);
+            if (player.KnifeDeflecting) model.PoseKnifeDeflect(player.KnifeDeflectAmount);
         }
         public void Dispose()
         {

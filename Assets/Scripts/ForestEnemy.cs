@@ -300,7 +300,7 @@ namespace ForestSurvival
             bool touches = CreatureCombat.TouchesPlayer(player, previousContact, contact, radius)
                 || CreatureCombat.TouchesPlayer(player, basePoint, contact, radius);
             if (!attackHit && touches && HasSight() && Vector3.Dot(transform.forward, (player.transform.position - transform.position).normalized) > .05f)
-            { player.ReceiveImpact(AttackDamage, transform.position, IsBoss ? 6 : Kind == CreatureKind.Wolf ? 2.8f : 3.8f); attackHit = true; }
+            { player.ReceiveMeleeImpact(AttackDamage, transform.position, IsBoss ? 6 : Kind == CreatureKind.Wolf ? 2.8f : 3.8f); attackHit = true; }
             previousContact = contact;
         }
         Vector3 HandFireballPosition(int index)

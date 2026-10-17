@@ -16,14 +16,20 @@ namespace ForestSurvival
         {
             public string key, weaponMesh;
             public int firstFrame, fps, muzzleNode;
+            public float shootDuration;
             public int[] idle, shoot, reload1, reload2, draw, attack, attack2, heal, inspect, holster;
             public int attackHitFrame, attack2HitFrame;
+            public int deflectFrame;
             public float[] aimPosition;
             public float[] muzzleLocal, worldMuzzle, support, grip;
+            public float[] bladeTipLocal;
             public Surface[] materials;
         }
         public Definition Data { get; private set; }
         public Transform Muzzle { get; private set; }
+        Vector3 muzzleForward;
+        public Vector3 MuzzleForward => Muzzle.TransformDirection(muzzleForward).normalized;
+        public Vector3 BladeTip => Data.bladeTipLocal != null ? Muzzle.parent.TransformPoint(Vector(Data.bladeTipLocal)) : Muzzle.position;
         public Transform RightHand { get; private set; }
         public Transform LeftHand { get; private set; }
         public Vector3 IdleRightHand { get; private set; }
@@ -46,6 +52,7 @@ namespace ForestSurvival
             return data;
         }
         public static float Duration(Definition data, int[] range) => Mathf.Max(0, range[1] - range[0]) / (float)data.fps;
+        public static float ShotDuration(Definition data) => data.shootDuration > 0 ? data.shootDuration : Duration(data, data.shoot);
         readonly List<UnityEngine.Object> owned = new List<UnityEngine.Object>();
         public static Vector3 Vector(float[] a) => a != null && a.Length >= 3 ? new Vector3(a[0], a[1], a[2]) : Vector3.zero;
 
@@ -130,6 +137,9 @@ namespace ForestSurvival
             Muzzle.SetParent(world ? transform : bones[Data.muzzleNode], false);
             Muzzle.localPosition = Vector(world ? Data.worldMuzzle : Data.muzzleLocal);
             if (!world) { Sample(Data.idle[0]); IdleRightHand = transform.InverseTransformPoint(RightHand.position); }
+            // The exported weapon bones use different axes. Calibrate the barrel once at rest,
+            // then let the animated bone carry that direction through recoil and reloads.
+            muzzleForward = Muzzle.InverseTransformDirection(transform.forward);
         }
         public void ShowWeaponOnly()
         {
@@ -148,17 +158,29 @@ namespace ForestSurvival
         }
         public void Sample(float frame)
         {
+            Sample(frame, 1);
+        }
+        void Sample(float frame, float blend)
+        {
             if (frameCount == 0) return;
             float f = Mathf.Clamp(frame - Data.firstFrame, 0, frameCount - 1); int a = Mathf.FloorToInt(f), b = Mathf.Min(a + 1, frameCount - 1); float t = f - a;
             for (int i = 0; i < bones.Length; i++)
             {
                 int x = (a * bones.Length + i) * 10, y = (b * bones.Length + i) * 10;
-                bones[i].localPosition = Vector3.Lerp(ReadVector(frames, x), ReadVector(frames, y), t);
-                bones[i].localRotation = Quaternion.Slerp(new Quaternion(frames[x+3], frames[x+4], frames[x+5], frames[x+6]), new Quaternion(frames[y+3], frames[y+4], frames[y+5], frames[y+6]), t);
-                bones[i].localScale = Vector3.Lerp(ReadVector(frames, x+7), ReadVector(frames, y+7), t);
+                Vector3 position = Vector3.Lerp(ReadVector(frames, x), ReadVector(frames, y), t);
+                Quaternion rotation = Quaternion.Slerp(new Quaternion(frames[x+3], frames[x+4], frames[x+5], frames[x+6]), new Quaternion(frames[y+3], frames[y+4], frames[y+5], frames[y+6]), t);
+                Vector3 scale = Vector3.Lerp(ReadVector(frames, x+7), ReadVector(frames, y+7), t);
+                bones[i].localPosition = Vector3.Lerp(bones[i].localPosition, position, blend);
+                bones[i].localRotation = Quaternion.Slerp(bones[i].localRotation, rotation, blend);
+                bones[i].localScale = Vector3.Lerp(bones[i].localScale, scale, blend);
             }
         }
         public void Play(int[] range, float progress) { Sample(Mathf.Lerp(range[0], range[1], Mathf.Clamp01(progress))); }
+        public void PoseKnifeDeflect(float amount)
+        {
+            // Blend both authored rigs to the raised blade pose together, preserving skinning.
+            if (amount > 0 && Data.deflectFrame > 0) Sample(Data.deflectFrame, Mathf.Clamp01(amount));
+        }
         // These source takes are demonstrations, not seamless idle loops. Hold the authored rest pose.
         public void Idle(float time) { Sample(Data.idle[0]); }
         public void Transition(float frame, int motion, float dt, float seconds = .18f)

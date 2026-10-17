@@ -18,7 +18,7 @@ FBX nguồn gom các động tác vào một timeline dài và dùng hai rig ri�
 | Bộ | Idle | Bắn | Reload 1 | Reload 2 | Động tác khác |
 | --- | --- | --- | --- | --- | --- |
 | AKM | 190 (giữ) | 384–412 | 212–382 | 450–642 | Nguồn có đoạn rút súng 2–30 |
-| Beretta | 335 (giữ) | 170–205 | 216–330 | 382–486 | Nguồn có đoạn rút súng 2–30 |
+| Beretta | 335 (giữ) | 341–355 (0,20 giây) | 216–330 | 382–486 | Nguồn có đoạn rút súng 2–30 |
 | Dao bướm | 700 (giữ) | — | — | — | Xuất hiện 2–362; múa cất 392–662; đánh 758–792 và 798–824 |
 | Ống tiêm | 40–41 | — | — | — | Hồi máu 2–173 |
 
@@ -51,3 +51,26 @@ Kiểm tra Unity trên bản sao `CharacterLab/KnifeSourceValidation` đạt 290
 ## Điều khiển dao bằng phím 3
 
 Phím 3 khi tay không/cầm súng bắt đầu múa rút dao (2–362), sau đó về tư thế chiến đấu 700. Phím 3 khi đang cầm dao bắt đầu múa cất (392–662), kết thúc mới ẩn dao và bật FirstPersonArms. Bấm 3 nhiều lần lúc cất không khởi động lại động tác. Đòn đánh bị khóa trong khi rút/cất, không hao stamina khi bị khóa. R chỉ nạp súng. Chuyển sang súng bằng 1/2 vẫn hủy trạng thái dao.
+
+## Chỉnh bắn lục, tốc độ dao và lửa đầu nòng (17/10/2026)
+
+- Beretta dùng đoạn recoil 341–355 thay cho 170–205 chứa động tác đưa tay rời báng súng. Phát trong 0,20 giây để kết thúc trước nhịp bắn 0,22 giây; hai tay và vũ khí vẫn dùng cùng dữ liệu xương nguồn. `shootDuration` chỉ ghi đè thời gian bắn của Beretta, không đổi reload hay tốc độ bắn gameplay. Bộ xuất dữ liệu giữ cùng metadata.
+- Múa rút/cất dao chạy ở 2× tốc độ nguồn: 7,20/5,40 giây. Hai nhát chém chạy ở 2×: 0,68/0,52 giây, nghỉ 0,04 giây. Thời điểm sát thương vẫn ở frame 772/805 nên tăng tốc cùng animation, mỗi nhát chỉ có một lần trúng. Blend vào động tác cũng rút ngắn tương ứng. Các timing này thay thế timing trong ghi chú kiểm tra cũ ở trên.
+- Thay quả cầu phát sáng bằng lửa ngắn, tia lửa mảnh và đèn chớp 45 ms; không có khói. Hướng nòng được hiệu chỉnh từ xương vũ khí ở tư thế nghỉ rồi theo recoil. Hiệu ứng cập nhật vị trí/hướng sau khi sample pose mỗi frame ở cả FPS và TPS. Hạt tia lửa ở world space, có texture mềm và mờ dần. Đèn/lửa tự tắt ngay cả khi player ngừng tick vì túi đồ hoặc bị hạ.
+- `Forest Survival → Validate Combat Polish` chạy kiểm tra nền Burner Pack, bắn lục liên tục ở 30/60/120 FPS (tay di chuyển tối đa khoảng 4–4,3 cm), vị trí/hướng hiệu ứng ở cả hai góc nhìn, tự tắt chớp và timing hai nhát chém. Ảnh render trong `Logs/CombatPolish`. Xác minh Unity batch trên bản sao `CharacterLab/QuanBossMergeValidation`, mã và dữ liệu liên quan khớp với project chính; chưa thay thế chơi thử bằng chuột/bàn phím.
+
+## Gạt đòn bằng dao bướm
+
+Khi dao đã rút xong, bấm chuột phải để đưa dao lên và mở cửa sổ gạt 0,18 giây. Gạt được đòn cận chiến phía trước hoặc cầu lửa đang bay tới. Không có thanh mất thăng bằng, phản đòn tự động hay cơ chế giữ nút để đỡ thường. Bấm hụt cần 0,26 giây trước lần thử tiếp; gạt trúng cho phép bấm tiếp ngay để theo nhịp chuỗi đòn. Không vừa chém vừa gạt. Menu, túi đồ, đổi vũ khí, tiêm và đập đất làm choáng đều hủy cửa sổ đang mở.
+
+Gạt cận chiến ngăn sát thương và lực đẩy của lần va chạm đó; đòn quái vẫn được đánh dấu đã chạm để không đánh trúng lại trong cùng cú vung. Tia lửa được phát ở đầu lưỡi dao sau khi pose cập nhật, kèm đúng một tiếng kim loại `KnifeDeflect.wav` mỗi lần gạt trúng. Cả rig tay và dao blend tới tư thế giơ lưỡi dao ở frame 768 của nguồn, giữ skinning và cách cầm gốc. `bladeTipLocal` lấy từ đỉnh lưỡi dao trong dữ liệu mesh, độc lập với điểm muzzle dành cho súng. Góc nhìn thứ ba dùng cùng trạng thái và IK tay theo rig vũ khí.
+
+Gạt cầu lửa đổi chủ projectile sang người chơi, đổi hướng về collider boss, làm mới thời gian bay và xóa vệt cũ. Quả cầu phản lại gây sát thương gấp 3 lần sát thương gốc (chỉ nhân một lần khi gạt thành công) và vẫn kiểm tra vật cản bằng sweep; không nổ hay gây sát thương người gạt tại tiếp xúc. Hai quả trong loạt đôi chạm trong 40 ms được tính là cùng một lần gạt, cùng một tiếng keng; khoảng này không tự gia hạn và không tạo miễn nhiễm cận chiến. Đòn từ sau lưng, gạt lệch nhịp và đập đất vẫn gây tác động như trước.
+
+`Forest Survival → Validate Knife Deflect (Fresh Play Mode)` chạy lại kiểm tra súng/dao, bộ kiểm tra fireball và các ca gạt cận chiến/cầu lửa, loạt đôi, đổi chủ, sát thương trả về boss, tường chắn và hủy gạt. Chạy trên project kiểm tra riêng; các ca physics được điều khiển trực tiếp để không phụ thuộc focus chuột native trong Unity batch. Ảnh tư thế sẵn sàng/gạt/va chạm nằm trong `Logs/CombatPolish/knife-*.png`.
+
+## Bỏ qua múa rút dao và giảm stamina (18/10/2026)
+
+Trong lúc múa rút dao, bấm chuột trái đưa ngay cả rig FPS/TPS về tư thế sẵn sàng, dừng âm thanh rút dao và không trừ stamina. Lần bấm này chỉ bỏ qua animation; thả rồi bấm lại để chém. Có thể gạt ngay sau khi bỏ qua. Không hủy đoạn múa cất dao; túi đồ, menu, choáng và tiêm vẫn khóa thao tác.
+
+Mỗi nhát chém tiêu hao 8 stamina thay vì 15, cấu hình bằng PlayerStamina.knifeSlashCost. Giữ nguyên tốc độ chém/múa 2×. DeflectValidation kiểm tra bỏ qua đầu/giữa/cuối đoạn rút ở FPS/TPS, pose không bật trở lại, stamina cạn vẫn bỏ qua được và mỗi nhát chém chỉ trừ stamina một lần.

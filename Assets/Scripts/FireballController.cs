@@ -8,6 +8,7 @@ namespace ForestSurvival
     [RequireComponent(typeof(Rigidbody), typeof(SphereCollider))]
     public sealed class FireballController : MonoBehaviour
     {
+        public const float DeflectDamageMultiplier = 3f;
         [Header("Flight")]
         [Min(0)] public float speed = 18;
         [Min(.01f)] public float maxLifetime = 5;
@@ -38,6 +39,7 @@ namespace ForestSurvival
         public UnityEvent<bool> onPauseChanged = new UnityEvent<bool>();
 
         public bool Spent { get; private set; }
+        public bool Deflected { get; private set; }
         public bool IsCharging { get; private set; }
         public float Age { get; private set; }
         Transform owner;
@@ -209,6 +211,26 @@ namespace ForestSurvival
         void Impact(Collider other, Vector3 point, Vector3 normal)
         {
             if (Spent) return;
+            var defender = other.GetComponentInParent<Survivor>();
+            if (!Deflected && defender != null && defender.TryDeflect(defender.transform.position - direction, true))
+            {
+                // Transfer ownership so the reflected ball ignores the defender's whole rig
+                // and can hit its original caster. Keep all swept wall/target checks intact.
+                Vector3 target = Center - direction * 20;
+                if (owner != null)
+                {
+                    var casterCollider = owner.GetComponent<Collider>();
+                    target = casterCollider != null ? casterCollider.bounds.center : owner.position + Vector3.up;
+                }
+                Vector3 reflected = target - Center;
+                Initialize(defender.transform, reflected.sqrMagnitude > .0001f ? reflected : -direction);
+                Deflected = true; cancelOnOwnerDeath = false; Age = 0;
+                damage *= DeflectDamageMultiplier;
+                foreach (var ps in particles)
+                    if (ps.main.simulationSpace == ParticleSystemSimulationSpace.World)
+                    { ps.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear); ps.Play(false); }
+                return;
+            }
             Spent = true; sphere.enabled = false;
             if (normal.sqrMagnitude < .0001f) normal = -direction;
             normal.Normalize();

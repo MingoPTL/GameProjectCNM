@@ -9,8 +9,8 @@ reports=json.loads((root/'inspection.json').read_text())
 reference=Matrix(next(o['matrix'] for o in reports['AKM']['objects'] if o['type']=='CAMERA')).normalized()
 specs={
  'AKM':dict(idle=[190,190],aimPosition=[-.06313,.026,.06],shoot=[384,412],reload1=[212,382],reload2=[450,642],draw=[2,30]),
- 'Beretta':dict(idle=[335,335],aimPosition=[-.03944,.024,.04],shoot=[170,205],reload1=[216,330],reload2=[382,486],draw=[2,30]),
- 'ButterflyKnife':dict(idle=[700,700],attack=[758,792],attack2=[798,824],attackHitFrame=772,attack2HitFrame=805,draw=[2,362],inspect=[392,632],holster=[392,662]),
+ 'Beretta':dict(idle=[335,335],aimPosition=[-.03944,.024,.04],shoot=[341,355],shootDuration=.2,reload1=[216,330],reload2=[382,486],draw=[2,30]),
+ 'ButterflyKnife':dict(idle=[700,700],attack=[758,792],attack2=[798,824],attackHitFrame=772,attack2HitFrame=805,draw=[2,362],inspect=[392,632],holster=[392,662],bladeTipLocal=[0,.124548,-.00504],deflectFrame=768),
  'Syringe':dict(idle=[40,41],heal=[2,173])}
 
 def ints(file,*values):file.write(struct.pack('<'+'i'*len(values),*values))
@@ -134,5 +134,8 @@ for key,clips in specs.items():
  metadata={'key':key,'firstFrame':start,'fps':scene.render.fps,'idle':clips['idle'],'shoot':clips.get('shoot',[0,0]),'reload1':clips.get('reload1',[0,0]),'reload2':clips.get('reload2',[0,0]),'draw':clips.get('draw',[0,0]),'attack':clips.get('attack',[0,0]),'heal':clips.get('heal',[0,0]),'materials':mat_report,'muzzleNode':muzzle_index,'muzzleLocal':list(muzzle_local),'worldMuzzle':list(tip-anchor),'support':list(world[left_index].translation-anchor),'grip':[0,0,0]}
  metadata['attack2']=clips.get('attack2',[0,0]);metadata['attackHitFrame']=clips.get('attackHitFrame',0);metadata['attack2HitFrame']=clips.get('attack2HitFrame',0)
  metadata['inspect']=clips.get('inspect',[0,0]);metadata['holster']=clips.get('holster',[0,0]);metadata['aimPosition']=clips.get('aimPosition',[0,0,0])
+ if 'shootDuration' in clips:metadata['shootDuration']=clips['shootDuration']
+ if 'bladeTipLocal' in clips:metadata['bladeTipLocal']=clips['bladeTipLocal']
+ if 'deflectFrame' in clips:metadata['deflectFrame']=clips['deflectFrame']
  (directory/'Definition.json').write_text(json.dumps(metadata,indent=2),encoding='utf-8')
  print('BURNER_EXPORT',key,len(nodes),len(frames),'world vertices',len(static[1]),'materials',len(materials))

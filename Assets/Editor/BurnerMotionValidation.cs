@@ -89,7 +89,7 @@ namespace ForestSurvival.Editor
                     player.BeginKnifeAttack();
                     Require(player.KnifeAttacking && !player.KnifeFlourishing,"ready knife can attack");
                     Require(player.KnifeAttackVariant==variant,"authored attacks alternate");
-                    Require(Mathf.Abs(player.KnifeDuration-(variant==0?34:26)/25f)<.001f,"knife uses original 25 FPS timing");
+                    Require(Mathf.Abs(player.KnifeDuration-(variant==0?34:26)/25f/2)<.001f,"knife attacks use double source speed");
                     int frame=0;Vector3 start=Vector3.zero;float displacement=0;
                     while(player.KnifeAttacking)
                     {

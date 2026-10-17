@@ -148,7 +148,7 @@ namespace ForestSurvival
             Label(new Rect(ammoX, y + 3, 180, 20), player.KnifeEquipped ? "SÁT THƯƠNG / THỂ LỰC" : "BĂNG ĐẠN / DỰ TRỮ", tiny, Muted);
             Label(new Rect(ammoX, y + 23, 72, 49), player.KnifeEquipped ? "35" : player.HasSelectedWeapon ? player.Magazine.ToString("00") : "--", number, !player.KnifeEquipped && player.HasSelectedWeapon && player.Magazine == 0 ? Red : Ivory);
             Label(new Rect(ammoX + 68, y + 39, 105, 24), player.KnifeEquipped ? "/ 15" : "/ " + player.ammo.ToString("00"), text, Muted);
-            Label(new Rect(ammoX, y + 76, 180, 20), player.Healing ? "ĐANG TIÊM HỒI MÁU…" : player.Reloading ? "ĐANG NẠP ĐẠN…" : player.stamina.Exhausted ? "KIỆT SỨC · CHỜ HỒI" : player.KnifeEquipped ? "CHUỘT TRÁI: CHÉM" : player.HasSelectedWeapon && player.Magazine == 0 ? player.ammo > 0 ? "[R] NẠP ĐẠN" : "HẾT ĐẠN DỰ TRỮ" : "[R] Nạp đạn", tiny, player.Reloading || player.stamina.Exhausted ? Amber : Muted);
+            Label(new Rect(ammoX, y + 76, 180, 20), player.Healing ? "ĐANG TIÊM HỒI MÁU…" : player.Reloading ? "ĐANG NẠP ĐẠN…" : player.stamina.Exhausted ? "KIỆT SỨC · CHỜ HỒI" : player.KnifeEquipped ? "TRÁI: CHÉM · PHẢI: GẠT" : player.HasSelectedWeapon && player.Magazine == 0 ? player.ammo > 0 ? "[R] NẠP ĐẠN" : "HẾT ĐẠN DỰ TRỮ" : "[R] Nạp đạn", tiny, player.Reloading || player.stamina.Exhausted ? Amber : Muted);
             if (player.Reloading) BloodwoodUI.Bar(new Rect(ammoX, y + 103, 142, 4), player.ReloadProgress, Amber);
             else if (player.Healing) BloodwoodUI.Bar(new Rect(ammoX, y + 103, 142, 4), player.HealingProgress, Ivory);
             QuickItem(new Rect(x, y + 102, 76, 70), SupplyKind.Food, "Q", player.food);

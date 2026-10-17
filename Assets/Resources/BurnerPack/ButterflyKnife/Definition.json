@@ -88,5 +88,7 @@
     824
   ],
   "attackHitFrame": 772,
-  "attack2HitFrame": 805
+  "attack2HitFrame": 805,
+  "bladeTipLocal": [0, 0.124548, -0.00504],
+  "deflectFrame": 768
 }
