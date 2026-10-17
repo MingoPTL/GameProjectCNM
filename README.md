@@ -2,6 +2,14 @@
 
 Unity **6000.0.63f1**, chơi đơn FPS/TPS. Mở `Assets/Scenes/ForestPrototype.unity`, nhấn Play → **CHƠI MỚI**. Rừng, nhân vật, vật phẩm và NavMesh được tạo lúc chạy; scene trong Editor chỉ có đối tượng điều khiển là bình thường.
 
+## Tích hợp BossNai từ Quan — 17/10/2026
+
+Đã ghép nhánh Quan (`ef4b71a`) vào bản main có HUD mới, stamina và bộ BURNER. Boss có 3000 HP, scale 1,6; tích hai cầu lửa trong 2 giây và nhảy đập đất bằng hai tay thay chiêu húc. Tâm cú đập gây 42 damage, vùng rìa đẩy văng/choáng 0,65 giây. Giữ bố cục HUD, minimap chỉ hướng nhà, AKM/Beretta, dao bướm và animation tiêm hồi máu của main. Khi bị choáng không chạy/nhảy/bắn/chém/tương tác; đòn dao đang chờ gây sát thương được hủy và không hao stamina cho hành động bị chặn.
+
+Mở `Assets/Scenes/BossNaiPractice.unity` để thử trực tiếp boss bằng AKM; hoặc `BossAnimationLab.unity` để xem/tua animation. Hướng dẫn: [cầu lửa](FIREBALL_GUIDE.md), [nhảy đập đất](WENDIGO_SMASH_GUIDE.md). Các ghi chép kiểm tra theo ngày bên dưới là lịch sử từng lần triển khai.
+
+Kiểm tra bản merge: Unity biên dịch thành công; 293 mục BURNER, 371 mục stamina/chỉ hướng nhà, 22 mục cầu lửa, 81 mục smash, 88 mục combat, 222 mục luồng đêm/boss và 21/23 mục thắng bằng chìa ban ngày/ban đêm đều đạt. Bắn raycast thực bằng hai súng ở FPS/TPS, tường chặn đạn, choáng chặn bắn/chém mà không hao stamina và hoạt động lại sau choáng đều đạt. Animation lab đạt 241 mẫu; live smash có một impact, HP 100 → 58, nhảy cao 3,283 m, đẩy người chơi 0,606 m và tự hết choáng. Bài kiểm tra gameplay chạy trên bản sao riêng, chỉ bỏ qua yêu cầu khóa chuột khi chạy batch mode trong bản sao; project chính giữ kiểm tra khóa chuột. Log tại `Logs/QuanMerge`, không commit. Đã xem ảnh pose; chưa chơi tay trọn lượt hoặc benchmark FPS/Windows build.
+
 ## Bộ vũ khí BURNER — 16/10/2026
 
 Đã thay AK74U bằng **AKM**, thay súng lục bằng **Beretta**, thêm **dao bướm** và **animation ống tiêm hồi máu**. Nhấn **1/2/3** để chọn hoặc cất AKM/Beretta/dao; **Q** tiêm hồi máu. Dao ở cạnh đồ khởi đầu, nhấn E để nhặt. Mỗi lần reload súng chọn ngẫu nhiên một trong hai động tác gốc và giữ lựa chọn đó tới khi nạp xong; FPS/TPS dùng cùng động tác.
@@ -46,12 +54,12 @@ Nếu chưa có nhánh main ở máy, dùng `git switch --track origin/main`. Kh
 ## Thay đổi quái — chốt ngày 13/10/2026
 
 - Gỡ các prefab/controller quái cũ khỏi gameplay. Ba đợt 4/6/8 con luân phiên **Soi** và **ThayMa2**; sau đó là **BossNai**.
-- Dùng đúng model và texture gốc do chủ dự án cung cấp. `thosan.glb` là bản gốc của ThayMa2. Mesh tĩnh được dựng rig 18 xương, skin và hai LOD.
+- Dùng đúng model và texture gốc do chủ dự án cung cấp. `thosan.glb` là bản gốc của ThayMa2. Mesh tĩnh được dựng rig (Soi/ThayMa2: 18 xương; BossNai: 58 xương), skin và hai LOD.
 - Animation bằng code: thở, đi/chạy theo vận tốc, lấy đà, ra đòn, giật khi trúng đạn, tích năng lượng và ngã chết. Chân chỉnh theo cao độ đất; lưỡi hái gắn riêng với từng tay.
-- Sói chạy nhanh và chồm cạp; ThayMa2 vung luân phiên hai lưỡi hái; boss quật tay, bắn ba tia từ gạc và húc có cảnh báo.
+- Sói chạy nhanh và chồm cạp; ThayMa2 vung luân phiên hai lưỡi hái; boss quật tay, giơ hai tay tích hai cầu lửa trong 2 giây rồi ném; chiêu húc đã thay bằng lao tới đấm đất. Không còn vạch/vòng cảnh báo dưới đất hoặc chữ nhắc né.
 - Damage theo đường quét của mõm/lưỡi hái/tay trong cửa sổ ra đòn. Khóa hướng sau lấy đà để né được; mỗi đòn chỉ gây damage một lần. Đã chỉnh khoảng cách AI bắt đầu đánh khớp tầm chạm thực của animation.
 - Quái trúng đạn giật người và lùi có kiểm tra va chạm. Người chơi trúng đòn bị đẩy bằng CharacterController, rung camera nhẹ và hiện viền đỏ. Xác quái ngã rồi thu hồi sau 6 giây mô phỏng.
-- Tường/cây chặn đòn gần, đạn và húc. Quái đứng cùng đàn không làm AI mất dấu người chơi. Túi đồ/menu tạm dừng combat.
+- Tường/cây chặn đòn gần, đạn và cú lao đấm đất. Quái đứng cùng đàn không làm AI mất dấu người chơi. Túi đồ/menu tạm dừng combat.
 - Dọn dấu xung đột merge trong script/package/README để team mở project và biên dịch được.
 
 Xem [chi tiết triển khai quái](CREATURES_IMPLEMENTATION.md). Ghi chép đêm đầu trước khi đổi roster được giữ ở [NIGHT1_IMPLEMENTATION.md](NIGHT1_IMPLEMENTATION.md).
@@ -61,14 +69,14 @@ Xem [chi tiết triển khai quái](CREATURES_IMPLEMENTATION.md). Ghi chép đê
 1. **Ban ngày:** 180 giây để tìm súng, đạn, thức ăn và pin. Có súng thì nhấn **N** để vào đêm sớm.
 2. **Căn nhà:** tìm chìa tủ súng ở giường/ngăn kéo/kệ sách; mở tủ để lấy đồ. Chìa tủ mảnh chìa nằm dưới thảm/tấm sàn lỏng gần cửa. Mở tủ mảnh chìa để **thắng ngay**; chìa nhiệm vụ không chiếm ô túi.
 3. **Ba đợt quái:** 4/6/8 con, tối đa 8 con sống. Diệt hết đợt mới sang đợt tiếp theo. Giữa đợt nghỉ 8 giây và có tiếp tế; mỗi ba quái bị hạ rơi thêm đạn.
-4. **BossNai:** xuất hiện sau cả ba đợt. Né ngang khi tích năng lượng từ gạc/húc; ra khỏi tầm quật tay. Dụ húc vào vật cản để boss choáng 2 giây.
+4. **BossNai:** xuất hiện sau cả ba đợt. Quan sát động tác giơ tay và hai cầu lửa lớn dần để né; cầu bay thẳng, không tự đuổi theo người chơi. Khi boss hạ thấp người và kéo tay ra sau, né ngang ra khỏi tâm đấm đất; tránh đứng gần mép sóng vì có đẩy văng/choáng. Boss khóa hướng từ lúc lấy đà và không gây damage bằng thân khi lao.
 5. **Bình minh:** nếu đi theo đường combat, hạ boss → chuyển sáng trong 5 giây → hoàn thành Đêm 1. Hết HP là thua. Đồng hồ không tự thắng; lấy mảnh chìa trong nhà là đường thắng sớm riêng.
 
 | Quái | HP | Tốc độ | Sát thương |
 | --- | --- | --- | --- |
 | Soi | 75 | 4,8 m/s | Cạp 10 |
 | ThayMa2 | 75 | 1,8 m/s | Lưỡi hái 12 |
-| BossNai | 600 | 2,4 m/s | Quật 24, tia gạc 18, húc 32 |
+| BossNai | 3000 | 2,4 m/s | Quật 24, mỗi cầu lửa 18, tâm đấm đất 42 |
 
 Súng gây 25 damage/phát; ba phát hạ một quái thường. Tham số nằm trong `Assets/Resources/FirstNight.asset`. Tên field `zombie*` và `hunter*` giữ để tương thích dữ liệu, tương ứng ThayMa2 và BossNai.
 
@@ -101,15 +109,15 @@ Nhân vật Low Poly Soldier có khuôn mặt riêng, animation di chuyển và 
 
 ## Xem và chỉnh animation
 
-- **Forest Survival → Preview Creature Animations**: chọn quái, Idle/Run/Attack/Ranged/Hit/Death, góc camera và tốc độ phát. Ranged dành cho BossNai.
+- **Forest Survival → Preview Creature Animations**: chọn quái, Idle/Run/Attack/Ranged/Hit/Death/Smash, góc camera và tốc độ phát. Ranged và Smash dành cho BossNai.
 - **Forest Survival → Rebuild Night 1 Creatures**: dựng lại mesh tối ưu, rig, vật liệu và prefab từ asset đã có trong repo. Menu Rebuild Monsters cũng gọi bộ dựng mới.
-- Prefab: `Assets/Resources/Creatures`. Animation: `Assets/Scripts/CreatureRig.cs`. AI/combat: `ForestEnemy.cs`, `CreatureCombat.cs`, `AntlerBolt.cs`.
+- Prefab: `Assets/Resources/Creatures`. Animation: `Assets/Scripts/CreatureRig.cs`. AI/combat: `ForestEnemy.cs`, `ForestEnemySmash.cs`, `CreatureCombat.cs`, `FireballController.cs`.
 
 Animation hiện được dựng bằng code cho các mesh gốc chưa có xương; động tác chết là ngã có điều khiển, chưa phải ragdoll Rigidbody toàn thân. Âm quái còn là âm tổng hợp tạm.
 
 ## Kiểm tra và chơi thử
 
-Unity đã chạy qua **75 kiểm tra combat** và **222 kiểm tra luồng đêm đầu** sau khi khôi phục thắng bằng chìa. Combat bao gồm cả hai tay đánh ở khoảng cách AI bắt đầu vung, lấy đà, né đòn, vật cản, projectile/húc ở frame dài, pause, chết và quái không che tầm nhìn đồng đội. Luồng đêm kiểm tra 18 quái + 1 boss, tiếp tế, spawn có đường đi và bình minh. Đường thắng bằng chìa được kiểm tra riêng bằng `CabinVictoryValidation`.
+Ngày 15/10/2026, Unity đạt **88 kiểm tra combat + 46 kiểm tra đấm đất**, **22 kiểm tra controller cầu lửa** và **222 kiểm tra luồng đêm đầu**. Combat gồm hai tay tích cầu, lớn dần, giữ đủ 2 giây, nhả đúng hai cầu, né ngang sau khóa hướng, tường chặn đạn, pause và hủy cầu khi boss chết. Lượt chạy thực ghi nhận nhả ở 2,001 giây, 2 cầu/2 impact, lõi xoay, không còn projectile sau đòn. Luồng đêm kiểm tra 18 quái + 1 boss, tiếp tế, spawn có đường đi và bình minh. Đường thắng bằng chìa đã được kiểm tra riêng bằng `CabinVictoryValidation` trong lượt trước.
 
 Chạy Play một lượt mới, dùng **Forest Survival → Validate Creatures → Combat (Play Mode)**. Với luồng đêm, chạy **Validate Night 1 → Flow to Boss**, rồi **Boss and Victory**. Dừng/Play lại sau kiểm thử luồng. Log/ảnh QA nằm trong `Logs/Creatures` (không commit).
 
@@ -118,7 +126,7 @@ Team kiểm tra bằng tay:
 1. Nhặt súng/đạn, thử bắn/ngắm, nạp, FPS/TPS và túi đồ.
 2. Nhấn N; quan sát sói áp sát cạp và hai tay của ThayMa2 chém. Lùi/né ngang để kiểm tra hit thực tế.
 3. Thử nấp sau nhà/cây, bị quái vây, mở Tab/Esc giữa đòn đánh và khi projectile đang bay.
-4. Qua ba đợt, thử né tia gạc, dụ boss húc vật cản, hạ boss và chơi lại.
+4. Qua ba đợt, thử né hai cầu lửa khi boss hạ tay ném, né cú đấm đất, thử vùng rìa và núp sau vật cản, hạ boss và chơi lại.
 5. Báo lỗi kèm commit (`git rev-parse --short HEAD`), bước tái hiện, ảnh/video và Console.
 
 Kiểm thử tự động không thay thế một lượt chơi tay để cân bằng độ khó. Chưa có benchmark FPS hoặc bản Windows build mới. Bản gửi team hiện chơi trong Unity Editor.
@@ -138,6 +146,8 @@ Mỗi người commit thay đổi vào nhánh được phân công; kiểm tra `
 
 Nguồn asset: [ASSET_CREDITS.md](ASSET_CREDITS.md), [AUDIO_CREDITS.md](AUDIO_CREDITS.md), [trang bị](Assets/Art/Equipment/ASSET_CREDITS.md). Thiết kế: [GAME_DESIGN.md](GAME_DESIGN.md).
 
+Demo cầu lửa tự sinh (không EmberGen): mở `Assets/Scenes/FireballLab.unity` rồi Play. Hiệu ứng đã thay chiêu bắn cũ của BossNai trong ForestPrototype; lab vẫn dùng để xem riêng. Hướng dẫn Inspector, C#, VFX Graph và Shader Graph: [FIREBALL_GUIDE.md](FIREBALL_GUIDE.md). Không gán thêm phím cho người chơi.
+
 ## Lỗi thường gặp
 
 - Scene trống ngoài Play: bình thường, mở đúng ForestPrototype rồi Play.
@@ -146,3 +156,26 @@ Nguồn asset: [ASSET_CREDITS.md](ASSET_CREDITS.md), [AUDIO_CREDITS.md](AUDIO_CR
 - Chưa thấy bản mới: kiểm tra nhánh main, pull đúng repo, chờ import/compile và dừng/Play lại.
 - Không có âm: xem âm lượng trong game, âm lượng máy và Mute Audio ở Game view.
 - Lỗi đỏ: gửi lỗi đầu tiên trong Console cùng phiên bản Unity và commit đang chơi.
+
+## Wendigo: lao tới đấm đất (15/10/2026)
+
+Boss dùng **smash hai tay**, thay chiêu húc và smash một tay cũ: tụ lực 2,05 s, hạ trọng tâm và đưa hai tay ra sau → bật lên khoảng 3,3 m, ưỡn ngực và đưa hai nắm đấm trên đầu → cùng đập xuống, chân giữ độ rộng bình thường, khuỷu gập tự nhiên → rút tay và hồi 1,4 s. Aura hai tay tăng 2,5 lần khi bay. Impact có shockwave, 110 hạt bụi, 56 mảnh đá, rung camera và decal nứt đất 12 s. Một vùng sát thương tại trung điểm hai tay; không có cảnh báo trước. Rig 58 xương có blendshape nắm tay và skin weight chuyển tiếp mềm.
+
+Tâm bán kính 1,5 m gây 42 HP; vành ngoài đến 3,8 m không trừ HP, nhưng đẩy văng và choáng 0,65 s. Lực đẩy dùng CharacterController nên vẫn bị địa hình/tường chặn. Boss có 3000 HP (gấp 5), kích thước nhân 1,6 (cao khoảng 5,6 m gồm gạc). Hai cầu lửa tích đúng 2 giây, kích thước nhân 1,8 và lõi tiếp tục xoay khi bay.
+
+Chi tiết timeline, Inspector, event và giới hạn rig: [WENDIGO_SMASH_GUIDE.md](WENDIGO_SMASH_GUIDE.md). Xem nhanh pose bằng **Preview Creature Animations → BossNai → Smash**. Kiểm thử trực tiếp: lượt Play mới → **Forest Survival → Wendigo → Validate Smash Live**. Log/ảnh ở `Logs/Wendigo` (Git bỏ qua). Live probe đã xác nhận một lần impact, HP 100 → 58, bụi/đá phát ra và tự thu hồi, có di chuyển do knockback và stun tự kết thúc; chưa phải playtest cân bằng hoặc benchmark FPS.
+
+Scene thử riêng: mở `Assets/Scenes/BossNaiPractice.unity` và Play. F6 thử cú nhảy đấm đất, F7 thử hai cầu lửa, F8 bật/tắt AI, G bật/tắt bất tử, L đèn xem động tác, F5 chơi lại. Scene dùng cấu hình riêng `Assets/Settings/BossNaiPractice.asset`; thông số mới cũng đã áp dụng cho boss trong game chính.
+
+Cập nhật animation 16/10/2026: smash hai tay qua 88 kiểm tra combat + 71 kiểm tra smash và live probe (nhảy 3,28 m, đúng một impact, HP 100 → 58, knockback/stun, VFX thu hồi và decal còn lại). Ảnh pose tại `Logs/Wendigo/TwinSmash`; xem giới hạn rig trong hướng dẫn.
+
+Cập nhật đơn giản hóa tay: lấy đà với hai tay phía sau, chỉ nâng tay giống chiêu cầu lửa sau khi bật khỏi đất rồi đập xuống, bỏ IK ép khuỷu và biến dạng xoắn/corrective cẳng tay. Không dang rộng chân khi đáp. Phòng tập dùng H để bật/tắt tên và thanh máu boss, mặc định ẩn; không ảnh hưởng HUD trận chính.
+
+
+### Lab chỉnh animation BossNai
+
+Mở `Assets/Scenes/BossAnimationLab.unity` rồi Play. Có dừng/tua từng pha lấy đà–trên không–đập đất, tốc độ 0,05–1,5x, góc trước/bên/sau, zoom, hiện xương và bật/tắt aura. Phòng nền trơn không có HUD boss. Menu: **Forest Survival → Wendigo → Open Animation Lab**.
+
+Đã căn lại khớp vai/khuỷu/cổ tay và chân theo model, sửa skin ở lưng/hông và giữ bàn tay thẳng trục cẳng tay lúc đập đất. Cùng rig được dùng trong game. Kiểm tra sau sửa: 81 smash + 88 combat; quét 241 mẫu animation không có đầu gối xuyên sàn, cổ tay lệch trục tối đa 0,028°, chuyển tiếp chân lúc đáp đất khoảng 0,001 m. Chi tiết và giới hạn: [WENDIGO_SMASH_GUIDE.md](WENDIGO_SMASH_GUIDE.md).
+
+Cập nhật nhịp nhảy: giữ phần lấy đà, duỗi cả hai chân lúc đạp và suốt pha bay; gối chỉ gập chịu lực sau khi đáp đất. Hai nắm tay hoàn tất cú đập sau 0,13 s, sát thương và VFX đồng bộ theo contact.

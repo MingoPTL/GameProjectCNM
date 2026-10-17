@@ -227,6 +227,10 @@ namespace ForestSurvival
                 : daySeconds + Mathf.Lerp(nightSeconds * .75f, nightSeconds, Mathf.Clamp01(NightDirector.PhaseTime / 5));
             sky.SetTime(skyTime, daySeconds, nightSeconds, lightingBlend);
         }
+        public void SetPracticeNightLighting()
+        {
+            lightingBlend=1;nightSkyTime=30;UpdateLighting();
+        }
 
         public ForestEnemy SpawnNightEnemy(bool boss)
         {

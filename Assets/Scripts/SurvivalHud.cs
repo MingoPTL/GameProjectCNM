@@ -100,14 +100,16 @@ namespace ForestSurvival
             Label(new Rect(width / 2 - 140, 53, 280, 26), phase, centered);
             BloodwoodUI.Line(new Vector2(width / 2 - 78, 85), new Vector2(width / 2 + 78, 85), Brass);
             BloodwoodUI.Diamond(new Vector2(width / 2, 85), 5, Brass);
-            if (night.Boss != null && night.Boss.Health > 0)
+            var practice=round.GetComponent<BossPracticeArena>();
+            bool showBoss=practice==null || practice.showBossHud;
+            if (showBoss && night.Boss != null && night.Boss.Health > 0)
             {
                 float x = width / 2 - 230, y = height - 82;
                 Label(new Rect(x, y - 31, 460, 26), "B O S S   N A I", centered);
                 BloodwoodUI.Bar(new Rect(x, y, 460, 12), night.Boss.HealthFraction, Red);
                 Label(new Rect(x, y + 24, 460, 28), night.Boss.SkillLabel, centerSmall, Amber);
             }
-            if (night.BannerRemaining > 0)
+            if (showBoss && night.BannerRemaining > 0)
             {
                 float alpha = Mathf.Min(1, night.BannerRemaining);
                 Color color = Ivory; color.a = alpha;

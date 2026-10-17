@@ -42,14 +42,14 @@ namespace ForestSurvival.Editor
                     UnityEngine.Object.Instantiate(prefab,root.transform,false);
                     var enemy=root.AddComponent<ForestEnemy>();enemy.Initialize(round.NightDirector,(CreatureKind)k);enemy.enabled=false;
                     var agent=enemy.GetComponent<NavMeshAgent>();var rig=enemy.GetComponentInChildren<CreatureRig>();
-                    Check(agent.isOnNavMesh && rig.bones.Length==18,names[k]+" navigation and rig ready");
+                    Check(agent.isOnNavMesh && rig.bones.Length==(k==2?BossRigUpgrade.BoneCount:18),names[k]+" navigation and rig ready");
                     Check(rig.GetComponent<LODGroup>().lodCount==2,names[k]+" has two LODs");
                     foreach(var skin in rig.GetComponentsInChildren<SkinnedMeshRenderer>())
                     {
                         Check(skin.sharedMaterial.mainTexture != null,names[k]+" texture linked");
                         Check(skin.sharedMesh.triangles.Length/3<150000,names[k]+" reduced triangle budget");
                     }
-                    float distance=k==0?1.45f:k==1?1.25f:1.8f;
+                    float distance=k==0?1.45f:k==1?1.25f:enemy.MeleeRange;
                     player.transform.position=point.position+Vector3.forward*distance;player.health=100;
                     Set(player,"impactRecoveryUntil",-1f);Physics.SyncTransforms();
                     Call(enemy,"BeginAttack");enemy.Tick(enemy.AttackDuration*.3f);
@@ -91,8 +91,24 @@ namespace ForestSurvival.Editor
                     Call(enemy,"BeginAttack");enemy.Tick(.1f);float before=enemy.AttackProgress;
                     player.SetInventory(true);enemy.Tick(2);
                     Check(enemy.AttackProgress==before,names[k]+" inventory freezes attack");player.SetInventory(false);
-                    if(k==2) { Ranged(round,enemy,point.position,spawned); Charge(round,enemy,point.position,spawned); }
+                    if(k==2) { Ranged(round,enemy,point.position,spawned); BossSmashValidation.RunForBoss(round,enemy,point.position); }
+                    FireballController[] deathBalls=null;
+                    if(k==2)
+                    {
+                        Call(enemy,"BeginRanged");enemy.Tick(2);
+                        Call(enemy,"BeginRanged");
+                        deathBalls=UnityEngine.Object.FindObjectsByType<FireballController>(FindObjectsSortMode.None);
+                        Check(deathBalls.Length==4,"death test includes two flying and two charging fireballs");
+                        Call(enemy,"BeginGroundSmash");enemy.Tick(round.NightDirector.Config.dashWarning+.26f);enemy.Tick(.3f);
+                        Check(enemy.IsAirborne,"death test interrupts an airborne boss");
+                    }
                     enemy.TakeDamage(10000,enemy.transform.position);
+                    if(k==2)Check(!enemy.IsAirborne && agent.updatePosition,"death restores navigation ownership without landing attack");
+                    if(deathBalls!=null)
+                    {
+                        foreach(var ball in deathBalls){ball.Tick(.02f);Check(ball.Spent,"boss death cancels held or flying fireball");}
+                        ClearFireballs();
+                    }
                     Check(enemy.CurrentState==ForestEnemy.State.Dead && !enemy.GetComponent<Collider>().enabled,names[k]+" death disables combat collider");
                     enemy.Tick(.55f);Check(rig.bones[0].localRotation!=rig.restRotations[0],names[k]+" death visibly falls");
                     root.SetActive(false);
@@ -102,7 +118,7 @@ namespace ForestSurvival.Editor
             finally
             {
                 foreach(var go in spawned)if(go!=null)UnityEngine.Object.DestroyImmediate(go);
-                foreach(var bolt in UnityEngine.Object.FindObjectsByType<AntlerBolt>(FindObjectsSortMode.None))UnityEngine.Object.DestroyImmediate(bolt.gameObject);
+                ClearFireballs();
                 player.transform.position=originalPosition;player.health=100;controller.enabled=true;
                 Set(player,"impactVelocity",Vector3.zero);Set(player,"impactRecoveryUntil",-1f);
                 player.SetInventory(false);round.enabled=true;player.enabled=true;round.Menu.enabled=true;Time.timeScale=1;
@@ -112,48 +128,50 @@ namespace ForestSurvival.Editor
         static void Ranged(ForestRound round,ForestEnemy boss,Vector3 position,List<GameObject> objects)
         {
             var player=round.player;var agent=boss.GetComponent<NavMeshAgent>();
+            var motor=player.GetComponent<CharacterController>();motor.enabled=true;Time.timeScale=1;
             agent.Warp(position);player.transform.position=position+Vector3.forward*8;player.health=100;Set(player,"impactRecoveryUntil",-1f);
             Physics.SyncTransforms();Call(boss,"BeginRanged");boss.Tick(.5f);
-            Check(UnityEngine.Object.FindObjectsByType<AntlerBolt>(FindObjectsSortMode.None).Length==0,"ranged windup spawns no early projectiles");
-            boss.Tick(.65f);
-            var bolts=UnityEngine.Object.FindObjectsByType<AntlerBolt>(FindObjectsSortMode.None);
-            Check(bolts.Length==3,"boss releases three visible bolts");
-            foreach(var bolt in bolts) {objects.Add(bolt.gameObject);bolt.enabled=false;}
-            // Test the central trajectory explicitly; delayed Destroy is irrelevant to subsequent frames.
-            AntlerBolt central=null;float closest=float.MaxValue;
-            foreach(var bolt in bolts)
-            {
-                Vector3 v=(Vector3)typeof(AntlerBolt).GetField("velocity",Private).GetValue(bolt);
-                float angle=Vector3.Angle(v,player.transform.position+Vector3.up*.95f-bolt.transform.position);
-                if(angle<closest){closest=angle;central=bolt;}
-            }
-            central.Tick(1);
+            var balls=UnityEngine.Object.FindObjectsByType<FireballController>(FindObjectsSortMode.None);
+            Check(balls.Length==2 && balls[0].IsCharging && balls[1].IsCharging,"two held fireballs, not launched early");
+            float small=balls[0].transform.localScale.x;boss.Tick(.7f);
+            Check(balls[0].transform.localScale.x>small && !balls[0].GetComponent<Collider>().enabled,"held fireball grows without damage hitbox");
+            var rig=boss.GetComponentInChildren<CreatureRig>();
+            Check(rig.bones[8].position.y>rig.bones[6].position.y && rig.bones[11].position.y>rig.bones[9].position.y,"both hands raised above shoulders");
+            Check(boss.GetComponentsInChildren<LineRenderer>(true).Length==0 && boss.SkillLabel=="BOSS NAI","no ground telegraph or dodge warning text");
+            player.SetInventory(true);float phase=boss.AttackProgress;Vector3 held=balls[0].transform.position;boss.Tick(.5f);balls[0].Tick(.5f);
+            Check(boss.AttackProgress==phase && balls[0].transform.position==held && balls[0].Age==0,"pause freezes charging and projectile lifetime");player.SetInventory(false);
+            boss.Tick(round.NightDirector.Config.fireballChargeTime-1.2f-.04f);
+            Check(balls[0].IsCharging && balls[1].IsCharging,"charge lasts configured 2 seconds");
+            boss.Tick(.06f);Physics.SyncTransforms();
+            Check(!balls[0].IsCharging && !balls[1].IsCharging && balls[0].GetComponent<Collider>().enabled,"both hands release together");
+            Check(Mathf.Abs(balls[0].transform.localScale.x-1.15f*round.NightDirector.Config.bossFireballScale)<.01f,"released ball preserves enlarged charge size");
+            boss.Tick(.02f);Check(UnityEngine.Object.FindObjectsByType<FireballController>(FindObjectsSortMode.None).Length==2,"release happens once");
+            foreach(var ball in balls){objects.Add(ball.gameObject);ball.enabled=false;}
+            balls[0].Tick(2);
             Check(player.health==100-round.NightDirector.Config.rangedDamage,"swept projectile reaches player on a long frame");
-            foreach(var bolt in bolts)UnityEngine.Object.DestroyImmediate(bolt.gameObject);
+            ClearFireballs();
             var wall=GameObject.CreatePrimitive(PrimitiveType.Cube);objects.Add(wall);
             wall.transform.position=position+new Vector3(0,2,4);wall.transform.localScale=new Vector3(6,4,.2f);Physics.SyncTransforms();
             player.health=100;Set(player,"impactRecoveryUntil",-1f);
-            var blocked=AntlerBolt.Launch(boss,player,position+Vector3.up*2.5f,(player.transform.position+Vector3.up-position-Vector3.up*2.5f).normalized,10,18);
-            objects.Add(blocked.gameObject);blocked.Tick(1);
+            Call(boss,"BeginRanged");boss.Tick(10);
+            balls=UnityEngine.Object.FindObjectsByType<FireballController>(FindObjectsSortMode.None);
+            Check(balls.Length==2 && !balls[0].IsCharging && !balls[1].IsCharging,"long frame releases exactly two and exits cast");
+            foreach(var ball in balls)ball.Tick(2);
             Check(player.health==100,"projectile stops at wall before reaching player");
-            UnityEngine.Object.DestroyImmediate(blocked.gameObject);UnityEngine.Object.DestroyImmediate(wall);
+            ClearFireballs();UnityEngine.Object.DestroyImmediate(wall);
+
+            Call(boss,"BeginRanged");boss.Tick(round.NightDirector.Config.fireballChargeTime*.84f);player.transform.position+=Vector3.right*5;Physics.SyncTransforms();boss.Tick(.5f);
+            balls=UnityEngine.Object.FindObjectsByType<FireballController>(FindObjectsSortMode.None);
+            foreach(var ball in balls)ball.Tick(2);
+            Check(player.health==100,"sideways dodge after aim lock avoids both fireballs");ClearFireballs();
+            Call(boss,"BeginRanged");Call(boss,"ChangeState",ForestEnemy.State.Stunned,.2f);
+            Check(UnityEngine.Object.FindObjectsByType<FireballController>(FindObjectsSortMode.None).Length==0,"interrupted cast removes both held fireballs");
+            motor.enabled=false;Time.timeScale=0;
         }
-        static void Charge(ForestRound round,ForestEnemy boss,Vector3 position,List<GameObject> objects)
+        static void ClearFireballs()
         {
-            var agent=boss.GetComponent<NavMeshAgent>();var player=round.player;
-            agent.Warp(position);player.transform.position=position+Vector3.forward*1.6f;player.health=100;
-            Set(player,"impactRecoveryUntil",-1f);Set(boss,"dashDirection",Vector3.forward);Set(boss,"attackHit",false);
-            Call(boss,"ChangeState",ForestEnemy.State.Dash,.85f);Physics.SyncTransforms();boss.Tick(.2f);
-            Check(player.health==100-round.NightDirector.Config.dashDamage,"charge sweeps through player on long frame");
-            boss.Tick(.02f);Check(player.health==100-round.NightDirector.Config.dashDamage,"charge hits only once");
-            var wall=GameObject.CreatePrimitive(PrimitiveType.Cube);objects.Add(wall);
-            wall.transform.position=position+new Vector3(0,1.5f,2);wall.transform.localScale=new Vector3(6,3,.2f);
-            agent.Warp(position);player.transform.position=position+Vector3.forward*4;player.health=100;
-            Set(player,"impactRecoveryUntil",-1f);Set(boss,"attackHit",false);Call(boss,"ChangeState",ForestEnemy.State.Dash,.85f);
-            Physics.SyncTransforms();boss.Tick(.4f);
-            Check(boss.CurrentState==ForestEnemy.State.Stunned,"wall collision stuns deer boss");
-            Check(player.health==100 && agent.nextPosition.z<position.z+2,"charge cannot tunnel through wall");
-            UnityEngine.Object.DestroyImmediate(wall);
+            foreach(var ball in UnityEngine.Object.FindObjectsByType<FireballController>(FindObjectsInactive.Include,FindObjectsSortMode.None))UnityEngine.Object.DestroyImmediate(ball.gameObject);
+            foreach(var effect in UnityEngine.Object.FindObjectsByType<FireballImpact>(FindObjectsInactive.Include,FindObjectsSortMode.None))UnityEngine.Object.DestroyImmediate(effect.gameObject);
         }
     }
 }

@@ -27,17 +27,30 @@ MonoBehaviour:
   zombieSpeed: 1.8
   zombieDamage: 12
   hunterPrefab: {fileID: 5511350577427577991, guid: ae6040cfdfd4016409157f80684d8291, type: 3}
-  hunterHealth: 600
+  hunterHealth: 3000
+  bossScale: 1.6
   hunterSpeed: 2.4
   hunterDamage: 24
-  dashWarning: 0.8
+  dashWarning: 1.8
   dashSpeed: 13
   dashDuration: 0.85
   dashCooldown: 7
   wallStun: 2
   dashDamage: 32
+  smashStrikeTime: 0.65
+  smashRecovery: 1.4
+  smashCenterRadius: 1.5
+  smashOuterRadius: 3.8
+  smashDamage: 42
+  smashKnockback: 10
+  smashStun: 0.65
+  leapHeight: 3.3
+  leapGravity: 22
   rangedDamage: 18
   rangedSpeed: 9
   rangedCooldown: 6
+  fireballPrefab: {fileID: 8629518732759175370, guid: e657a49d131f7c74d8936b2a8e90c79f, type: 3}
+  fireballChargeTime: 2
+  bossFireballScale: 1.8
   lightDrainPerSecond: 0.35
   nightFogDensity: 0.012
