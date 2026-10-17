@@ -29,6 +29,8 @@ namespace ForestSurvival.Editor
             Debug.Log("CREATURE_BUILD_PASS: Soi, ThayMa2, BossNai; skinned meshes, two LODs, original GLB textures.");
         }
 
+        [MenuItem("Forest Survival/Wendigo/Rebuild Boss Rig and Skin")]
+        public static void RebuildBoss() { BuildOne(2); AssetDatabase.SaveAssets(); }
         static void BuildOne(int index)
         {
             string name = Names[index];
@@ -56,6 +58,7 @@ namespace ForestSurvival.Editor
                     bone.SetParent(Parents[i] < 0 ? root.transform : rig.bones[Parents[i]], false);
                     bone.position = joints[i] * height; rig.bones[i] = bone;
                 }
+                if(index==2)BossRigUpgrade.Extend(rig);
                 rig.CaptureRest();
                 rig.mouth = Socket("Bite contact", rig.bones[3], new Vector3(0, .51f, .88f) * height);
                 rig.leftBlade = Socket("Left blade tip", rig.bones[8], new Vector3(.31f, .38f, .37f) * height);
@@ -69,8 +72,13 @@ namespace ForestSurvival.Editor
                     mesh.name = name + "_LOD" + lod;
                     var weights = new BoneWeight[mesh.vertexCount];
                     var vertices = mesh.vertices;
-                    for (int v = 0; v < vertices.Length; v++) weights[v] = Weights(vertices[v] / height, joints, index);
+                    for (int v = 0; v < vertices.Length; v++)
+                    {
+                        weights[v] = Weights(vertices[v] / height, joints, index);
+                        if(index==2)weights[v]=BossRigUpgrade.Remap(weights[v],vertices[v]/height);
+                    }
                     mesh.boneWeights = weights;
+                    if(index==2)BossRigUpgrade.AddFistShape(mesh,height);
                     mesh.bindposes = rig.bones.Select(b => b.worldToLocalMatrix * root.transform.localToWorldMatrix).ToArray();
                     string path = Output + "/" + mesh.name + ".asset";
                     SaveAsset(mesh, path); mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
@@ -108,6 +116,13 @@ namespace ForestSurvival.Editor
                     target.uv = source.uv; target.tangents = source.tangents;
                     target.triangles = source.triangles; target.boneWeights = source.boneWeights;
                     target.bindposes = source.bindposes; target.bounds = source.bounds;
+                    target.ClearBlendShapes();
+                    for(int shape=0;shape<source.blendShapeCount;shape++)
+                    {
+                        var dv=new Vector3[source.vertexCount];var dn=new Vector3[source.vertexCount];var dt=new Vector3[source.vertexCount];
+                        source.GetBlendShapeFrameVertices(shape,0,dv,dn,dt);
+                        target.AddBlendShapeFrame(source.GetBlendShapeName(shape),100,dv,dn,dt);
+                    }
                 }
                 else EditorUtility.CopySerialized(value, existing);
                 EditorUtility.SetDirty(existing); UnityEngine.Object.DestroyImmediate(value);
@@ -149,12 +164,12 @@ namespace ForestSurvival.Editor
                 new Vector3(.075f,.43f,-.16f), new Vector3(.12f,.20f,-.14f), new Vector3(.115f,.025f,-.24f),
                 new Vector3(-.075f,.43f,-.16f), new Vector3(-.12f,.20f,-.21f), new Vector3(-.115f,.04f,-.30f) };
             return new[] {
-                new Vector3(0,.29f,-.08f), new Vector3(0,.49f,-.055f), new Vector3(0,.60f,.00f), new Vector3(0,.66f,.055f),
-                new Vector3(0,.64f,.08f), new Vector3(0,.29f,-.12f),
-                new Vector3(.16f,.55f,-.055f), new Vector3(.25f,.40f,-.015f), new Vector3(.28f,.235f,.10f),
-                new Vector3(-.16f,.55f,-.055f), new Vector3(-.25f,.40f,-.015f), new Vector3(-.28f,.235f,.10f),
-                new Vector3(.08f,.29f,-.08f), new Vector3(.12f,.175f,.08f), new Vector3(.095f,.045f,-.015f),
-                new Vector3(-.08f,.29f,-.08f), new Vector3(-.12f,.175f,.08f), new Vector3(-.095f,.045f,-.015f) };
+                new Vector3(0,.36f,-.08f), new Vector3(0,.49f,-.055f), new Vector3(0,.60f,.00f), new Vector3(0,.66f,.055f),
+                new Vector3(0,.64f,.08f), new Vector3(0,.36f,-.12f),
+                new Vector3(.17f,.60f,-.105f), new Vector3(.25f,.485f,-.105f), new Vector3(.30f,.35f,-.018f),
+                new Vector3(-.17f,.60f,-.105f), new Vector3(-.25f,.485f,-.105f), new Vector3(-.30f,.35f,-.018f),
+                new Vector3(.10f,.34f,-.12f), new Vector3(.135f,.205f,.005f), new Vector3(.17f,.045f,-.015f),
+                new Vector3(-.10f,.34f,-.12f), new Vector3(-.135f,.205f,.005f), new Vector3(-.17f,.045f,-.015f) };
         }
         static BoneWeight Pair(int a, int b, float blend)
         {
@@ -175,11 +190,15 @@ namespace ForestSurvival.Editor
                 return Blend(body, head, Fade(.35f,.60f,p.z) * Mathf.Max(Fade(.32f,.48f,p.y), Fade(.55f,.68f,p.z)));
             }
             float neck = kind == 1 ? .79f : .61f;
-            float hips = kind == 1 ? .435f : .29f;
-            float shoulder = kind == 1 ? .71f : .55f;
+            float hips = kind == 1 ? .435f : .36f;
+            float shoulder = kind == 1 ? .71f : .60f;
             float torsoHalfWidth = kind == 1 ? Mathf.Lerp(.10f, .115f, Mathf.InverseLerp(hips, shoulder, p.y)) : Mathf.Lerp(.14f, .16f, Mathf.InverseLerp(hips, shoulder, p.y));
             var result = Pair(0,1,Fade(hips,shoulder-.03f,p.y));
-            result = Blend(result, Limb(p,joints,p.x > 0 ? 12 : 15), Fade(hips+.015f,hips-.07f,p.y));
+            float legBlend=Fade(hips+.015f,hips-.07f,p.y);
+            // The central hanging hide belongs to the pelvis, not alternately to
+            // opposite thighs on either side of x=0 (which tears the rear seam).
+            if(kind==2)legBlend*=Fade(.025f,.08f,Mathf.Abs(p.x));
+            result = Blend(result, Limb(p,joints,p.x > 0 ? 12 : 15), legBlend);
             int arm = p.x > 0 ? 6 : 9;
             var armWeight = Limb(p,joints,arm);
             if (kind == 1)
@@ -192,7 +211,7 @@ namespace ForestSurvival.Editor
                 result = Blend(result,Pair(arm+2,arm+2,0),Fade(.005f,.035f,p.z)*Fade(.16f,.20f,Mathf.Abs(p.x))*Fade(.56f,.52f,p.y)*Fade(.20f,.24f,p.y));
             float headBlend = Fade(neck-.045f,neck+.025f,p.y);
             // Boss antlers carry dangling skulls in front of the shoulder line.
-            if (kind == 2) headBlend = Mathf.Max(headBlend, Fade(.52f,.59f,p.y) * Fade(.00f,.08f,p.z));
+            if (kind == 2) headBlend = Mathf.Max(Fade(.65f,.73f,p.y),Fade(.55f,.62f,p.y)*Fade(-.09f,.02f,p.z));
             return Blend(result,Pair(2,3,Fade(neck-.035f,neck+.01f,p.y)),headBlend);
         }
         static float Fade(float a,float b,float t) => Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,t));

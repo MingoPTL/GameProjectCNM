@@ -10,6 +10,7 @@ namespace ForestSurvival
         public Renderer body;
         Renderer[] bodyRenderers;
         public float health = 100f;
+        public bool PracticeInvulnerable { get; set; }
         public float LastShotTime { get; private set; } = -100;
         public float HitMarkerUntil { get; private set; }
         public PlayerInventory Inventory { get; } = new PlayerInventory();
@@ -88,6 +89,9 @@ namespace ForestSurvival
         bool firstPerson;
         bool blockFireUntilRelease;
         Vector3 impactVelocity;
+        float stunRemaining, groundShakeRemaining, groundShakePower;
+        public bool IsStunned => stunRemaining > 0;
+        public float StunRemaining => stunRemaining;
         float impactRecoveryUntil, impactShake;
         public float DamageFlash => Mathf.Clamp01(impactShake);
         const int WorldMask = ~(1 << 2);
@@ -106,6 +110,8 @@ namespace ForestSurvival
             if (Input.GetKeyDown(KeyCode.Tab)) { SetInventory(!InventoryOpen); return; }
             sounds.SetPaused(InventoryOpen || Cursor.lockState != CursorLockMode.Locked);
             if (InventoryOpen || Cursor.lockState != CursorLockMode.Locked) return;
+            stunRemaining = Mathf.Max(0, stunRemaining - Time.deltaTime);
+            groundShakeRemaining = Mathf.Max(0, groundShakeRemaining - Time.deltaTime);
             if (crouchPose != null) crouchPose.Restore();
             if (Input.GetKeyDown(KeyCode.C)) SetCrouching(!IsCrouching);
             CrouchAmount = Mathf.MoveTowards(CrouchAmount, IsCrouching ? 1 : 0, Time.deltaTime * 7);
@@ -140,10 +146,11 @@ namespace ForestSurvival
             if (motor.isGrounded)
             {
                 vertical = -2f;
-                if (!IsCrouching && Input.GetKeyDown(KeyCode.Space)) vertical = 6f;
+                if (!IsStunned && !IsCrouching && Input.GetKeyDown(KeyCode.Space)) vertical = 6f;
             }
             vertical -= 18f * Time.deltaTime;
             float speed = IsCrouching ? 1.8f : IsAiming ? 2.4f : Input.GetKey(KeyCode.LeftShift) ? 7f : 4f;
+            if (IsStunned) speed = 0;
             motor.Move((move.normalized * speed + Vector3.up * vertical + impactVelocity) * Time.deltaTime);
             impactVelocity = Vector3.MoveTowards(impactVelocity, Vector3.zero, Time.deltaTime * 13);
             impactShake = Mathf.MoveTowards(impactShake, 0, Time.deltaTime * 3.5f);
@@ -160,6 +167,7 @@ namespace ForestSurvival
                 flashlight.range = Mathf.Lerp(16, 28, Mathf.Clamp01(battery / 20));
                 if (battery <= 0) flashlight.enabled = false;
             }
+            if (IsStunned) return;
             if (Input.GetKeyDown(KeyCode.Q)) UseFood();
             if (Input.GetKeyDown(KeyCode.B)) UseBattery();
             if (Reloading)
@@ -192,9 +200,17 @@ namespace ForestSurvival
             view.transform.SetPositionAndRotation(firstPerson ? eye : destination, rotation);
             if (impactShake > 0)
                 view.transform.rotation *= Quaternion.Euler(-impactShake * 2, 0, Mathf.Sin(Time.time * 32) * impactShake * 1.3f);
+            if (groundShakeRemaining > 0)
+            {
+                float envelope = groundShakePower * Mathf.Pow(groundShakeRemaining / .7f, 2);
+                float clock = Time.time * 43;
+                view.transform.rotation *= Quaternion.Euler(Mathf.Sin(clock)*5.5f*envelope, Mathf.Sin(clock*1.37f)*2.8f*envelope, Mathf.Cos(clock*.83f)*4*envelope);
+                view.transform.position += Vector3.up * (Mathf.Sin(clock*1.8f)*.055f*envelope);
+            }
             if (crouchPose != null) crouchPose.Apply(CrouchAmount);
             if (Equipment != null) Equipment.Tick(Time.deltaTime);
             prompt = "";
+            if (IsStunned) { selectedLoot = null; return; }
             Ray ray = view.ViewportPointToRay(new Vector3(.5f, .5f));
             selectedLoot = null;
             bool cabinSelected = false;
@@ -276,7 +292,7 @@ namespace ForestSurvival
         public void Damage(float amount)
         {
             if (amount <= 0 || !CanAct) return;
-            health = Mathf.Max(0, health - amount);
+            health = Mathf.Max(PracticeInvulnerable ? 1 : 0, health - amount);
             if (health <= 0) ForestRound.Active.NightDirector.PlayerDefeated();
         }
         public void TakeDamage(float amount, Vector3 hitPoint) { Damage(amount); }
@@ -288,6 +304,25 @@ namespace ForestSurvival
             Vector3 direction = transform.position - source; direction.y = 0;
             impactVelocity = direction.normalized * Mathf.Clamp(force, 0, 8);
             impactShake = Mathf.Clamp01(amount / 24f);
+        }
+        public void ShakeGroundSmash(float strength)
+        {
+            if (strength <= 0 || !CanAct) return;
+            groundShakePower = Mathf.Max(groundShakePower * groundShakeRemaining / .7f, Mathf.Clamp01(strength));
+            groundShakeRemaining = .7f;
+        }
+        public void ReceiveGroundSmash(float amount, Vector3 source, float force, float stun)
+        {
+            if (!CanAct) return;
+            // This one-shot event is independent of ordinary contact-hit immunity.
+            Damage(amount);
+            Vector3 direction = transform.position - source; direction.y = 0;
+            if (direction.sqrMagnitude < .001f) direction = -transform.forward;
+            impactVelocity = direction.normalized * Mathf.Clamp(force, 0, 12);
+            stunRemaining = Mathf.Max(stunRemaining, stun);
+            impactShake = 1;
+            blockFireUntilRelease = true;
+            ShakeGroundSmash(1);
         }
         public void SetBody(GameObject visual)
         {

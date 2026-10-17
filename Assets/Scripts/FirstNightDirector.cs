@@ -19,6 +19,7 @@ namespace ForestSurvival
         public string Banner { get; private set; }
         public float BannerRemaining { get; private set; }
         public bool IsNight => CurrentPhase == Phase.Waves || CurrentPhase == Phase.Boss;
+        public bool IsBossPractice { get; private set; }
         public event Action<Phase> PhaseChanged;
         public event Action<int> WaveStarted;
         public event Action<ForestEnemy> EnemyKilled;
@@ -40,7 +41,8 @@ namespace ForestSurvival
             Announce("NGAY 1  /  CHUAN BI TRUOC KHI TROI TOI");
         }
 
-        public string Objective => round.WonWithFragment ? "Da lay manh chia. Hoan thanh Dem 1."
+        public string Objective => IsBossPractice ? "BOSS LAB  |  F6: dam dat  |  F7: cau lua  |  F5: choi lai"
+            : round.WonWithFragment ? "Da lay manh chia. Hoan thanh Dem 1."
             : CurrentPhase == Phase.Day ? "Tim chia duoi tham/tam san de thang som. [N] vao dem de danh boss."
             : CurrentPhase == Phase.Waves ? "Dot " + WaveNumber + "/" + WaveCount + "  |  Con " +
                 (enemies.Count + Mathf.Max(0, Config.waveSizes[WaveNumber - 1] - spawned)) + " soi va thay ma 2"
@@ -54,6 +56,7 @@ namespace ForestSurvival
             if (round.player.health <= 0) { if (CurrentPhase != Phase.Defeat) ChangePhase(Phase.Defeat); return; }
             PhaseTime += dt;
             BannerRemaining = Mathf.Max(0, BannerRemaining - dt);
+            if (IsBossPractice) return;
             if (CurrentPhase == Phase.Day)
             {
                 if (PhaseTime >= round.daySeconds || (Input.GetKeyDown(KeyCode.N) && round.player.HasAnyWeapon)) BeginNight();
@@ -87,7 +90,7 @@ namespace ForestSurvival
                 if (spawnWait <= 0)
                 {
                     Boss = round.SpawnNightEnemy(true);
-                    if (Boss != null) { enemies.Add(Boss); Announce("BOSS NAI  /  NE DAN TU GAC - LUI KHI QUAT TAY"); }
+                    if (Boss != null) { enemies.Add(Boss); Announce("BOSS NAI"); }
                     else spawnWait = 1;
                 }
             }
@@ -103,6 +106,15 @@ namespace ForestSurvival
             if (CurrentPhase != Phase.Day || !Navigation.Ready) return;
             ChangePhase(Phase.Waves);
             StartWave(1);
+        }
+        public ForestEnemy BeginBossPractice(Vector3 position)
+        {
+            if (CurrentPhase != Phase.Day || !Navigation.Ready || enemies.Count != 0) return null;
+            IsBossPractice = true; ChangePhase(Phase.Boss);
+            var prefab = Config.hunterPrefab != null ? Config.hunterPrefab : Resources.Load<GameObject>("Creatures/BossNai");
+            var root = new GameObject("BossNai - Practice");root.transform.SetParent(round.transform);root.transform.position=position;
+            Instantiate(prefab,root.transform,false);Boss=root.AddComponent<ForestEnemy>();Boss.Initialize(this,CreatureKind.DeerBoss);
+            enemies.Add(Boss);Announce("BOSS LAB  /  F6 DAM DAT - F7 CAU LUA");return Boss;
         }
 
         public void PlayerDefeated()
@@ -125,6 +137,7 @@ namespace ForestSurvival
             if (enemy == Boss)
             {
                 BossDefeated?.Invoke();
+                if(IsBossPractice){Announce("DA HA BOSS  /  F5 THU LAI");return;}
                 ChangePhase(Phase.Dawn);
                 Announce("BINH MINH  /  DA HA BOSS NAI");
             }

@@ -105,14 +105,16 @@ namespace ForestSurvival
             CabinProgress quest = round.Cabin.Progress;
             Label(new Rect(24, 150, 640, 24), quest.FragmentRecovered ? "Da lay manh chia — hoan thanh!" : quest.HasWinKey ? "Da co chia tu manh chia. Mo tu de thang ngay [E]." : "Tim chia duoi tham/tam san gan cua [E], mo tu manh chia de thang ngay.", small, muted);
             FirstNightDirector night = round.NightDirector;
-            if (night.Boss != null && night.Boss.Health > 0)
+            var practice=round.GetComponent<BossPracticeArena>();
+            bool showBoss=practice==null || practice.showBossHud;
+            if (showBoss && night.Boss != null && night.Boss.Health > 0)
             {
                 Rect bossPanel = new Rect(width / 2 - 230, 185, 460, 66);
                 Fill(bossPanel, panel);
                 Label(new Rect(bossPanel.x + 12, bossPanel.y + 8, 430, 24), night.Boss.SkillLabel, text, new Color(1, .55f, .4f));
                 Bar(new Rect(bossPanel.x + 12, bossPanel.y + 42, 436, 10), night.Boss.HealthFraction, new Color(.8f, .18f, .12f));
             }
-            if (night.BannerRemaining > 0)
+            if (showBoss && night.BannerRemaining > 0)
             {
                 Rect banner = new Rect(width / 2 - 350, height * .38f, 700, 55);
                 Fill(banner, panel);

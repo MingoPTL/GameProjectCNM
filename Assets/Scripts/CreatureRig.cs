@@ -8,7 +8,7 @@ namespace ForestSurvival
 
     // Authored for the supplied static meshes. The combat clock also samples this pose,
     // so the damaging part of an attack cannot drift away from its visible motion.
-    public sealed class CreatureRig : MonoBehaviour
+    public sealed partial class CreatureRig : MonoBehaviour
     {
         public CreatureKind kind;
         public Transform[] bones;
@@ -16,6 +16,11 @@ namespace ForestSurvival
         public Vector3[] restPositions;
         public Quaternion[] restRotations;
         public float height;
+        public const float RangedReleasePhase = .8f;
+        public const float SmashContactPhase = .46f;
+        public const float SmashLandingPhase = .26f;
+        public Vector3 SmashGroundTarget { get; set; }
+        public void OnGroundSmashImpact() { GetComponentInParent<ForestEnemy>()?.OnGroundSmashImpact(); }
         float gait, breath, moving, recoil;
         Vector3 recoilDirection;
         public void CaptureRest()
@@ -35,7 +40,7 @@ namespace ForestSurvival
         }
         public void Sample(float speed, ForestEnemy.State state, float phase, int variant, float dt)
         {
-            if (bones == null || bones.Length != 18) return;
+            if (bones == null || bones.Length < 18) return;
             breath += dt; gait += dt * speed * (kind == CreatureKind.Wolf ? 4.9f : 4.1f);
             moving = Mathf.MoveTowards(moving, Mathf.Clamp01(speed / (kind == CreatureKind.Wolf ? 3 : 1.6f)), dt * 7);
             recoil = Mathf.MoveTowards(recoil, 0, dt * 3.8f);
@@ -81,22 +86,30 @@ namespace ForestSurvival
                     Rotate(CreatureBone.RightArm, -105 * wind - 45 * strike, 0, 12 * wind);
                     Rotate(CreatureBone.LeftForearm, -28 * wind);
                     Rotate(CreatureBone.RightForearm, -28 * wind);
-                    bones[0].localPosition += new Vector3(0, .09f * wind - .18f * strike, .12f * strike);
+                    bones[0].localPosition += new Vector3(0, .09f * wind - .40f * strike, .12f * strike);
                 }
             }
             else if (state == ForestEnemy.State.Ranged)
             {
-                float charge = Smooth(0, .45f, p) * (1 - Smooth(.65f, 1, p));
-                Rotate(CreatureBone.Spine, -12 * charge);
-                Rotate(CreatureBone.Head, -18 * charge + 26 * Smooth(.49f, .6f, p) * (1 - Smooth(.65f, 1, p)));
-                Rotate(CreatureBone.LeftArm, -40 * charge, 0, -30 * charge);
-                Rotate(CreatureBone.RightArm, -40 * charge, 0, 30 * charge);
-                bones[0].localPosition += Vector3.up * .06f * charge;
+                float lift = Smooth(0, .28f, p);
+                float toss = Smooth(.70f, .84f, p);
+                float settle = 1 - Smooth(.88f, 1, p);
+                float arm = Mathf.Lerp(-145 * lift, -66, toss) * settle;
+                float elbow = Mathf.Lerp(-22 * lift, -8, toss) * settle;
+                Rotate(CreatureBone.Spine, (-10 * lift + 27 * toss) * settle);
+                Rotate(CreatureBone.Head, (-8 * lift + 12 * toss) * settle);
+                Rotate(CreatureBone.LeftArm, arm, -10 * lift * settle, -12 * lift * settle);
+                Rotate(CreatureBone.RightArm, arm, 10 * lift * settle, 12 * lift * settle);
+                Rotate(CreatureBone.LeftForearm, elbow);
+                Rotate(CreatureBone.RightForearm, elbow);
+                Rotate(CreatureBone.LeftHand, -14 * lift * (1 - toss) * settle);
+                Rotate(CreatureBone.RightHand, -14 * lift * (1 - toss) * settle);
+                bones[0].localPosition += new Vector3(0, (.06f * lift - .10f * toss) * settle, .12f * toss * settle);
             }
-            else if (state == ForestEnemy.State.DashWarning || state == ForestEnemy.State.Dash)
+            else if (kind == CreatureKind.DeerBoss && (state == ForestEnemy.State.DashWarning || state == ForestEnemy.State.Dash
+                || state == ForestEnemy.State.GroundSmash || state == ForestEnemy.State.SmashRecovery))
             {
-                Rotate(CreatureBone.Spine, 23); Rotate(CreatureBone.Head, 17);
-                Rotate(CreatureBone.LeftArm, 25); Rotate(CreatureBone.RightArm, 25);
+                SmashPose(state, p);
             }
             else if (state == ForestEnemy.State.Dead)
             {
@@ -108,26 +121,47 @@ namespace ForestSurvival
                 Rotate(CreatureBone.LeftArm, -30 * fall); Rotate(CreatureBone.RightArm, 26 * fall);
                 Rotate(CreatureBone.Head, 18 * fall); Rotate(CreatureBone.Jaw, 9 * fall);
             }
-            if (state != ForestEnemy.State.Dead && recoil > 0)
+            if (kind == CreatureKind.DeerBoss) ApplyBossRig(state,p);
+            if (state != ForestEnemy.State.Dead && state != ForestEnemy.State.GroundSmash && state != ForestEnemy.State.Dash && recoil > 0)
             {
                 bones[(int)CreatureBone.Spine].localRotation *= Quaternion.Euler(-12 * recoil, 0, -recoilDirection.x * 9 * recoil);
                 bones[(int)CreatureBone.Head].localRotation *= Quaternion.Euler(-9 * recoil, 0, 4 * recoil);
             }
-            if (state != ForestEnemy.State.Dead && ForestRound.Active != null)
+            if (state != ForestEnemy.State.Dead && !(kind == CreatureKind.DeerBoss && state == ForestEnemy.State.Dash) && ForestRound.Active != null)
             {
                 GroundFoot(12); GroundFoot(15);
                 if (kind == CreatureKind.Wolf) { GroundFoot(6); GroundFoot(9); }
             }
+            if(kind==CreatureKind.DeerBoss) { FinishBossContacts(state,p); ApplyBossCorrectives(); }
+        }
+        void PlantFoot(int first, Vector3 localOffset)
+        {
+            Vector3 target = transform.TransformPoint(localOffset);
+            target.y = ForestRound.Active != null ? ForestRound.Active.Landscape.Height(target.x,target.z)+height*.035f*transform.lossyScale.y : transform.position.y+height*.035f*transform.lossyScale.y;
+            SolveLimb(first,target,transform.forward);
+            bones[first+2].rotation=transform.rotation;
+        }
+        void SolveLimb(int first, Vector3 target, Vector3 bend)
+        {
+            Transform upper=bones[first], lower=bones[first+1], end=bones[first+2];
+            float a=Vector3.Distance(upper.position,lower.position), b=Vector3.Distance(lower.position,end.position);
+            Vector3 direction=target-upper.position;
+            float length=Mathf.Clamp(direction.magnitude,Mathf.Abs(a-b)+.0001f,a+b-.0001f);direction.Normalize();
+            Vector3 pole=Vector3.ProjectOnPlane(bend,direction).normalized;
+            float along=(a*a+length*length-b*b)/(2*length);
+            Vector3 joint=upper.position+direction*along+pole*Mathf.Sqrt(Mathf.Max(0,a*a-along*along));
+            upper.rotation=Quaternion.FromToRotation(lower.position-upper.position,joint-upper.position)*upper.rotation;
+            lower.rotation=Quaternion.FromToRotation(end.position-lower.position,target-lower.position)*lower.rotation;
         }
         void GroundFoot(int first)
         {
             Transform upper=bones[first], lower=bones[first+1], foot=bones[first+2];
             Vector3 target=foot.position;
-            float ground=ForestRound.Active.Landscape.Height(target.x,target.z)+height*.035f;
+            float ground=ForestRound.Active.Landscape.Height(target.x,target.z)+height*.035f*transform.lossyScale.y;
             if(target.y>=ground)return;
             target.y=Mathf.Min(ground,target.y+height*.16f);
             float a=Vector3.Distance(upper.position,lower.position), b=Vector3.Distance(lower.position,foot.position);
-            Vector3 direction=target-upper.position;float length=Mathf.Clamp(direction.magnitude,.001f,a+b-.0001f);
+            Vector3 direction=target-upper.position;float length=Mathf.Clamp(direction.magnitude,Mathf.Abs(a-b)+.0001f,a+b-.0001f);
             direction.Normalize();
             Vector3 pole=Vector3.ProjectOnPlane(lower.position-upper.position,direction);
             if(pole.sqrMagnitude<.00001f)pole=Vector3.ProjectOnPlane(transform.forward,direction);

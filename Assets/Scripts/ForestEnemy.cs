@@ -4,9 +4,9 @@ using UnityEngine.AI;
 namespace ForestSurvival
 {
     [RequireComponent(typeof(NavMeshAgent), typeof(CapsuleCollider))]
-    public class ForestEnemy : MonoBehaviour, IDamageable
+    public partial class ForestEnemy : MonoBehaviour, IDamageable
     {
-        public enum State { Patrol, Detect, Chase, Attack, Recover, DashWarning, Dash, Stunned, Dead, Ranged }
+        public enum State { Patrol, Detect, Chase, Attack, Recover, DashWarning, Dash, Stunned, Dead, Ranged, GroundSmash, SmashRecovery }
         public State CurrentState { get; private set; }
         public CreatureKind Kind { get; private set; }
         public bool IsBoss => Kind == CreatureKind.DeerBoss;
@@ -14,11 +14,7 @@ namespace ForestSurvival
         public float MaxHealth { get; private set; }
         public float HealthFraction => MaxHealth > 0 ? Health / MaxHealth : 0;
         public float AttackProgress => duration > 0 ? Mathf.Clamp01(elapsed / duration) : 0;
-        public string SkillLabel => CurrentState == State.Ranged ? "GAC DANG TICH NANG LUONG - NE NGANG"
-            : CurrentState == State.DashWarning ? "SAP HUC! NE SANG HAI BEN"
-            : CurrentState == State.Dash ? "DANG HUC"
-            : CurrentState == State.Stunned ? "CHOANG - BAN NGAY!"
-            : CurrentState == State.Attack ? "QUAT TAY - LUI RA NGOAI TAM" : "BOSS NAI";
+        public string SkillLabel => CurrentState == State.Stunned ? "BOSS NAI - CHOANG" : "BOSS NAI";
         NavMeshAgent agent;
         CapsuleCollider hitbox;
         Survivor player;
@@ -27,11 +23,10 @@ namespace ForestSurvival
         CreatureRig rig;
         Renderer[] renderers;
         MaterialPropertyBlock tint;
-        LineRenderer warning;
         TrailRenderer leftTrail, rightTrail;
         Material effectMaterial;
         AudioSource voice;
-        Light chargeGlow;
+        readonly FireballController[] heldFireballs = new FireballController[2];
         readonly RaycastHit[] hits = new RaycastHit[32];
         Vector3 home, lastKnown, dashDirection, rangedTarget, knockback, previousContact;
         float elapsed, duration, pathWait, dashWait, rangedWait, memory, flashRemaining, corpseTime;
@@ -39,7 +34,8 @@ namespace ForestSurvival
         int attackVariant;
         // Match the actual reach of the authored mouth/weapon/hand poses. Starting an
         // attack outside this distance makes a stationary target impossible to hit.
-        public float MeleeRange => Kind == CreatureKind.Reaper ? 1.5f : 1.8f;
+        public float MeleeRange => Kind == CreatureKind.Reaper ? 1.5f : IsBoss ? 1.6f * BossScale : 1.8f;
+        public float BossScale => IsBoss && config != null ? config.bossScale : 1;
         float Range => MeleeRange;
         public float AttackDuration => Kind == CreatureKind.Wolf ? .95f : IsBoss ? 1.75f : 1.4f;
         public float AttackDamage => Kind == CreatureKind.Wolf ? config.wolfDamage : IsBoss ? config.hunterDamage : config.zombieDamage;
@@ -54,12 +50,13 @@ namespace ForestSurvival
             director = owner; config = owner.Config; player = ForestRound.Active.player; Kind = kind;
             Health = MaxHealth = IsBoss ? config.hunterHealth : kind == CreatureKind.Wolf ? config.wolfHealth : config.zombieHealth;
             agent = GetComponent<NavMeshAgent>(); hitbox = GetComponent<CapsuleCollider>();
-            agent.radius = IsBoss ? .55f : .4f; agent.height = IsBoss ? 2.5f : kind == CreatureKind.Wolf ? 1.2f : 2.1f;
+            agent.radius = IsBoss ? .55f * BossScale : .4f; agent.height = IsBoss ? 2.5f * BossScale : kind == CreatureKind.Wolf ? 1.2f : 2.1f;
             agent.speed = IsBoss ? config.hunterSpeed : kind == CreatureKind.Wolf ? config.wolfSpeed : config.zombieSpeed;
             agent.acceleration = kind == CreatureKind.Wolf ? 18 : 10; agent.angularSpeed = kind == CreatureKind.Wolf ? 480 : 300;
             agent.stoppingDistance = Range * .83f; agent.autoBraking = true;
             hitbox.height = agent.height; hitbox.radius = agent.radius; hitbox.center = Vector3.up * agent.height * .5f;
             rig = GetComponentInChildren<CreatureRig>();
+            if (IsBoss && rig != null) rig.transform.localScale = Vector3.one * BossScale;
             if (kind == CreatureKind.Wolf) { hitbox.direction = 2; hitbox.height = 2.25f; hitbox.center = new Vector3(0,.72f,.03f); }
             renderers = GetComponentsInChildren<SkinnedMeshRenderer>(); tint = new MaterialPropertyBlock();
             voice = gameObject.AddComponent<AudioSource>(); voice.playOnAwake = false; voice.spatialBlend = 1;
@@ -67,18 +64,10 @@ namespace ForestSurvival
             voice.pitch = kind == CreatureKind.Wolf ? 1.3f : IsBoss ? .65f : .85f;
             home = transform.position; lastKnown = player.transform.position; memory = 8; dashWait = 6; rangedWait = 2;
             effectMaterial = new Material(Shader.Find("Sprites/Default"));
-            if (IsBoss)
-            {
-                if (rig != null) { chargeGlow = rig.castPoint.gameObject.AddComponent<Light>(); chargeGlow.color = new Color(1,.42f,.08f); chargeGlow.range = 5; chargeGlow.intensity = 0; }
-                var go = new GameObject("Boss skill telegraph"); go.transform.SetParent(transform, false);
-                warning = go.AddComponent<LineRenderer>(); warning.sharedMaterial = effectMaterial;
-                warning.startWidth = .08f; warning.endWidth = .08f;
-                warning.startColor = new Color(1,.4f,.05f,.9f); warning.endColor = new Color(1,.2f,.02f,.6f);
-                warning.enabled = false;
-            }
             if (kind == CreatureKind.Reaper && rig != null)
             { leftTrail = BladeTrail(rig.leftBlade); rightTrail = BladeTrail(rig.rightBlade); }
             ChangeState(State.Detect, IsBoss ? 1.2f : .55f);
+            if (IsBoss) InitializeSmashGlow();
         }
         TrailRenderer BladeTrail(Transform tip)
         {
@@ -101,6 +90,7 @@ namespace ForestSurvival
             if (wasPaused) { voice.UnPause(); wasPaused = false; SetAgentMovement(); }
             if (CurrentState == State.Dead)
             {
+                UpdateSmashGlow(0);
                 corpseTime += dt;
                 flashRemaining -= dt; UpdateTint();
                 rig?.Sample(0, State.Dead, corpseTime / 1.1f, 0, dt);
@@ -111,7 +101,7 @@ namespace ForestSurvival
             if (!agent.enabled || !agent.isOnNavMesh) return;
             float previousPhase = AttackProgress;
             elapsed += dt; pathWait -= dt; dashWait -= dt; rangedWait -= dt; memory -= dt; flashRemaining -= dt;
-            if (knockback.sqrMagnitude > .001f)
+            if (!IsAirborne && knockback.sqrMagnitude > .001f)
             { MoveSwept(knockback.normalized, knockback.magnitude * dt); knockback = Vector3.MoveTowards(knockback, Vector3.zero, dt * 14); }
             Vector3 delta = player.transform.position - transform.position; delta.y = 0;
             float distance = delta.magnitude;
@@ -137,8 +127,7 @@ namespace ForestSurvival
                     { BeginRanged(); break; }
                     if (IsBoss && visible && distance > 5 && distance < 14 && dashWait <= 0)
                     {
-                        dashDirection = delta.normalized; attackHit = false; Face(delta, 1);
-                        ChangeState(State.DashWarning, config.dashWarning + .25f); Cue(true); DrawLine(dashDirection * config.dashSpeed * config.dashDuration); break;
+                        BeginGroundSmash(); break;
                     }
                     if (memory <= 0 && !IsBoss) { home = transform.position; ChangeState(State.Patrol); break; }
                     if (pathWait <= 0) { MoveTo(IsBoss ? player.transform.position : lastKnown); pathWait = .2f; }
@@ -162,21 +151,30 @@ namespace ForestSurvival
                     if (elapsed >= duration) ChangeState(State.Recover, IsBoss ? 1.05f : Kind == CreatureKind.Wolf ? .55f : .65f);
                     break;
                 case State.Ranged:
-                    if (AttackProgress < .30f) { Face(delta, dt); rangedTarget = player.transform.position + Vector3.up * .95f; DrawLine(rangedTarget-transform.position); }
-                    if (!released && AttackProgress >= .55f)
+                    // Lock aim for the final ~0.3 seconds so sideways movement can dodge.
+                    if (AttackProgress < .66f) { Face(delta, dt); rangedTarget = player.transform.position + Vector3.up * .95f; }
+                    if (!released && AttackProgress >= CreatureRig.RangedReleasePhase)
                     {
-                        rig?.Sample(0, State.Ranged, .55f, 0, 0); FireBolts(); released = true; warning.enabled = false;
+                        rig?.Sample(0, State.Ranged, CreatureRig.RangedReleasePhase, 0, 0);
+                        UpdateHeldFireballs(1); ReleaseFireballs(); released = true;
                     }
                     if (elapsed >= duration) { rangedWait = config.rangedCooldown; ChangeState(State.Recover, .8f); }
                     break;
                 case State.DashWarning:
-                    if (elapsed >= duration) ChangeState(State.Dash, config.dashDuration); break;
+                    if (elapsed >= duration) BeginSmashLeap(); break;
                 case State.Dash:
-                    bool blocked = MoveSwept(dashDirection, config.dashSpeed * dt);
-                    if (!attackHit && CreatureCombat.TouchesPlayer(player, previousContact, transform.position + Vector3.up, .7f) && HasSight())
-                    { player.ReceiveImpact(config.dashDamage, transform.position, 8); attackHit = true; }
-                    previousContact = transform.position + Vector3.up;
-                    if (blocked || elapsed >= duration) { dashWait = config.dashCooldown; ChangeState(blocked ? State.Stunned : State.Recover, blocked ? config.wallStun : 1.2f); }
+                    TickSmashLeap(dt);
+                    break;
+                case State.GroundSmash:
+                    if (!smashImpacted && AttackProgress >= CreatureRig.SmashContactPhase)
+                    {
+                        rig?.Sample(0, State.GroundSmash, CreatureRig.SmashContactPhase, 0, 0);
+                        OnGroundSmashImpact();
+                    }
+                    if (elapsed >= duration) { ChangeState(State.SmashRecovery, config.smashRecovery); Cue(true); }
+                    break;
+                case State.SmashRecovery:
+                    if (elapsed >= duration) { dashWait = config.dashCooldown; ChangeState(State.Chase); }
                     break;
                 case State.Recover:
                 case State.Stunned:
@@ -184,7 +182,8 @@ namespace ForestSurvival
             }
             rig?.Sample(CurrentState == State.Chase || CurrentState == State.Patrol ? agent.velocity.magnitude : CurrentState == State.Dash ? config.dashSpeed : 0,
                 CurrentState, AttackProgress, attackVariant, dt);
-            if (chargeGlow != null) chargeGlow.intensity = CurrentState == State.Ranged && !released ? Mathf.Lerp(.5f,4,AttackProgress/.55f) : 0;
+            if (CurrentState == State.Ranged && !released) UpdateHeldFireballs(elapsed / config.fireballChargeTime);
+            if (IsBoss) UpdateSmashGlow(dt);
         }
         void BeginAttack()
         {
@@ -192,13 +191,22 @@ namespace ForestSurvival
             Face(player.transform.position - transform.position, 1); ChangeState(State.Attack, AttackDuration);
             rig?.Sample(0, State.Attack, .4f, attackVariant, 0); previousContact = ContactPoint();
             rig?.Sample(0, State.Attack, 0, attackVariant, 0); Cue(false);
-            if (IsBoss) DrawCircle(Range);
         }
         void BeginRanged()
         {
             released = false; rangedTarget = player.transform.position + Vector3.up * .95f;
-            ChangeState(State.Ranged, 2); Cue(true);
-            DrawLine(rangedTarget - transform.position);
+            ChangeState(State.Ranged, config.fireballChargeTime / CreatureRig.RangedReleasePhase); Cue(true);
+            var prefab = config.fireballPrefab != null ? config.fireballPrefab : Resources.Load<GameObject>("Fireball/Fireball");
+            if (prefab == null || prefab.GetComponent<FireballController>() == null)
+            { Debug.LogError("BossNai requires the Fireball prefab.", this); rangedWait = config.rangedCooldown; ChangeState(State.Recover, .8f); return; }
+            for (int i = 0; i < 2; i++)
+            {
+                var ball = Instantiate(prefab, HandFireballPosition(i), transform.rotation).GetComponent<FireballController>();
+                ball.transform.SetParent(ForestRound.Active.transform, true);
+                ball.speed = config.rangedSpeed; ball.damage = config.rangedDamage; ball.playerImpactForce = 3;
+                ball.sizeMultiplier = config.bossFireballScale;
+                ball.cancelOnOwnerDeath = true; ball.HoldForCharge(transform); heldFireballs[i] = ball;
+            }
         }
         Vector3 ContactPoint()
         {
@@ -210,7 +218,7 @@ namespace ForestSurvival
         void CheckMelee()
         {
             Vector3 contact = ContactPoint();
-            float radius = Kind == CreatureKind.Wolf ? .32f : IsBoss ? .55f : .28f;
+            float radius = Kind == CreatureKind.Wolf ? .32f : IsBoss ? .55f * BossScale : .28f;
             Vector3 basePoint = rig != null && IsBoss ? rig.bones[8].position
                 : Kind == CreatureKind.Reaper && rig != null ? rig.bones[attackVariant % 2 == 0 ? 11 : 8].position : contact;
             bool touches = CreatureCombat.TouchesPlayer(player, previousContact, contact, radius)
@@ -219,11 +227,33 @@ namespace ForestSurvival
             { player.ReceiveImpact(AttackDamage, transform.position, IsBoss ? 6 : Kind == CreatureKind.Wolf ? 2.8f : 3.8f); attackHit = true; }
             previousContact = contact;
         }
-        void FireBolts()
+        Vector3 HandFireballPosition(int index)
         {
-            Vector3 origin = rig != null ? rig.castPoint.position : transform.position + Vector3.up * 2.5f;
-            Vector3 direction = (rangedTarget - origin).normalized;
-            for (int i = -1; i <= 1; i++) AntlerBolt.Launch(this, player, origin, Quaternion.Euler(0, i * 13, 0) * direction, config.rangedSpeed, config.rangedDamage);
+            Vector3 hand = rig != null ? rig.bones[index == 0 ? (int)CreatureBone.LeftHand : (int)CreatureBone.RightHand].position
+                : transform.position + Vector3.up * 2.5f + transform.right * (index == 0 ? .6f : -.6f);
+            return hand + Vector3.up * (.24f * config.bossFireballScale) + transform.forward * (.12f * BossScale);
+        }
+        void UpdateHeldFireballs(float progress)
+        {
+            for (int i = 0; i < heldFireballs.Length; i++)
+                if (heldFireballs[i] != null) heldFireballs[i].SetChargePose(HandFireballPosition(i), progress);
+        }
+        void ReleaseFireballs()
+        {
+            for (int i = 0; i < heldFireballs.Length; i++)
+            {
+                var ball = heldFireballs[i];
+                if (ball != null) ball.Release(rangedTarget - ball.transform.position);
+                heldFireballs[i] = null;
+            }
+        }
+        void CancelHeldFireballs()
+        {
+            for (int i = 0; i < heldFireballs.Length; i++)
+            {
+                if (heldFireballs[i] != null) heldFireballs[i].Cancel();
+                heldFireballs[i] = null;
+            }
         }
         bool HasSight() => CreatureCombat.ClearPath(transform.position + Vector3.up * (Kind == CreatureKind.Wolf ? .85f : 1.3f), player.transform.position + Vector3.up, transform, player);
         void MoveTo(Vector3 destination)
@@ -251,10 +281,10 @@ namespace ForestSurvival
         }
         void ChangeState(State state, float seconds = 0)
         {
+            if (IsAirborne && state != State.Dash) CancelSmashLeap();
+            if (CurrentState == State.Ranged) CancelHeldFireballs();
             CurrentState = state; elapsed = 0; duration = seconds;
             SetAgentMovement(); SetTrails(false);
-            if (warning != null) warning.enabled = false;
-            if (chargeGlow != null) chargeGlow.intensity = 0;
             if (state == State.Dash) previousContact = transform.position + Vector3.up;
         }
         void SetAgentMovement()
@@ -272,21 +302,6 @@ namespace ForestSurvival
         {
             if (leftTrail != null) leftTrail.emitting = enabled && attackVariant % 2 != 0;
             if (rightTrail != null) rightTrail.emitting = enabled && attackVariant % 2 == 0;
-        }
-        void DrawLine(Vector3 delta)
-        {
-            warning.enabled = true; warning.loop = false; warning.positionCount = 24;
-            for(int i=0;i<24;i++)
-            {
-                Vector3 p=transform.position+new Vector3(delta.x,0,delta.z)*(i/23f);
-                p.y=ForestRound.Active.Landscape.Height(p.x,p.z)+.10f;warning.SetPosition(i,p);
-            }
-        }
-        void DrawCircle(float radius)
-        {
-            warning.enabled = true; warning.loop = true; warning.positionCount = 40;
-            for (int i = 0; i < 40; i++)
-            { float a = i * Mathf.PI * 2 / 40; Vector3 p=transform.position+new Vector3(Mathf.Sin(a)*radius,0,Mathf.Cos(a)*radius);p.y=ForestRound.Active.Landscape.Height(p.x,p.z)+.10f;warning.SetPosition(i,p); }
         }
         void UpdateTint()
         {
@@ -314,6 +329,6 @@ namespace ForestSurvival
             else if (!IsBoss && (CurrentState != State.Attack || AttackProgress < .34f) && CurrentState != State.Stunned)
                 ChangeState(State.Stunned, .22f);
         }
-        void OnDestroy() { if (effectMaterial != null) Destroy(effectMaterial); }
+        void OnDestroy() { CancelHeldFireballs(); if (effectMaterial != null) Destroy(effectMaterial); }
     }
 }
