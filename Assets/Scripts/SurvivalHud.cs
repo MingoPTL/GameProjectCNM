@@ -8,6 +8,7 @@ namespace ForestSurvival
         int selected = -1, dragging = -1;
         GUIStyle text, title, small, tiny, number, centered, right, centerSmall;
         float width, height, scale;
+        Texture2D edgeVignette;
         static Color Ivory => BloodwoodUI.Ivory;
         static Color Muted => BloodwoodUI.Muted;
         static Color Brass => BloodwoodUI.Brass;
@@ -59,12 +60,8 @@ namespace ForestSurvival
             Matrix4x4 previous = GUI.matrix; GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
             try
             {
-                if (player.DamageFlash > 0)
-                {
-                    Color damage = new Color(.65f, .06f, .035f, player.DamageFlash * .4f);
-                    Fill(new Rect(0, 0, 12, height), damage); Fill(new Rect(width - 12, 0, 12, height), damage);
-                    Fill(new Rect(0, 0, width, 10), damage); Fill(new Rect(0, height - 10, width, 10), damage);
-                }
+                if(player.DamageFlash>0)DrawEdgeFlash(new Color(.85f,.035f,.015f,player.DamageFlash*.32f));
+                if(player.PoisonFlash>0)DrawEdgeFlash(new Color(.27f,.9f,.06f,player.PoisonFlash*.24f));
                 if (player.InventoryOpen && player.CanAct) DrawInventory();
                 else
                 {
@@ -82,6 +79,19 @@ namespace ForestSurvival
             }
             finally { GUI.matrix = previous; }
         }
+        void DrawEdgeFlash(Color color)
+        {
+            if(edgeVignette==null)
+            {
+                const int size=128;edgeVignette=new Texture2D(size,size,TextureFormat.RGBA32,false){name="Damage edge fade",wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
+                var pixels=new Color[size*size];
+                for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+                {float edge=Mathf.Max(Mathf.Abs(x/(float)(size-1)*2-1),Mathf.Abs(y/(float)(size-1)*2-1));pixels[y*size+x]=new Color(1,1,1,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.72f,1,edge)));}
+                edgeVignette.SetPixels(pixels);edgeVignette.Apply(false,true);
+            }
+            Color old=GUI.color;GUI.color=color;GUI.DrawTexture(new Rect(0,0,width,height),edgeVignette);GUI.color=old;
+        }
+        void OnDestroy(){if(edgeVignette!=null)Destroy(edgeVignette);}
         void DrawHud()
         {
             ForestRound round = ForestRound.Active;
@@ -96,12 +106,15 @@ namespace ForestSurvival
             }
             else if (night.CurrentPhase == FirstNightDirector.Phase.Waves)
                 phase = "ĐỢT " + night.WaveNumber + " / " + night.WaveCount + "   ·   " + night.AliveCount + " QUÁI";
-            else phase = night.IsNight ? "BOSS NAI" : "BÌNH MINH";
+            else phase = night.IsNight ? (night.IsSpiderBoss ? "BOSS NHỆN" : "BOSS NAI") : "BÌNH MINH";
             Label(new Rect(width / 2 - 140, 53, 280, 26), phase, centered);
             BloodwoodUI.Line(new Vector2(width / 2 - 78, 85), new Vector2(width / 2 + 78, 85), Brass);
             BloodwoodUI.Diamond(new Vector2(width / 2, 85), 5, Brass);
             var practice=round.GetComponent<BossPracticeArena>();
-            bool showBoss=practice==null || practice.showBossHud;
+            var spiderPractice=round.GetComponent<SpiderBossArena>();
+            bool showBoss=spiderPractice!=null?spiderPractice.showBossHud:practice==null || practice.showBossHud;
+            if(showBoss&&night.SpiderBoss!=null&&night.SpiderBoss.Health>0)
+            {float x=width/2-230,y=height-82;Label(new Rect(x,y-31,460,26),"B O S S   N H Ệ N",centered);BloodwoodUI.Bar(new Rect(x,y,460,12),night.SpiderBoss.HealthFraction,new Color(.3f,.7f,.15f));}
             if (showBoss && night.Boss != null && night.Boss.Health > 0)
             {
                 float x = width / 2 - 230, y = height - 82;
@@ -179,9 +192,10 @@ namespace ForestSurvival
             BloodwoodUI.Line(new Vector2(questX, 284), new Vector2(width - 34, 284), Brass);
             Label(new Rect(questX, 294, 252, 21), "MỤC TIÊU", small, Amber);
             FirstNightDirector night = round.NightDirector;
-            string objective = night.CurrentPhase == FirstNightDirector.Phase.Day ? "Chuẩn bị trước khi trời tối."
+            string objective = night.CurrentPhase == FirstNightDirector.Phase.Boss && night.IsSpiderBoss ? "Hạ Boss Nhện. Né vòng cảnh báo và tránh vũng axit."
+                : night.CurrentPhase == FirstNightDirector.Phase.Day ? "Chuẩn bị trước khi trời tối."
                 : night.CurrentPhase == FirstNightDirector.Phase.Waves ? "Sống sót qua ba đợt quái."
-                : night.CurrentPhase == FirstNightDirector.Phase.Boss ? "Hạ Boss Nai. Né tia gạc và cú húc." : "Đón bình minh.";
+                : night.CurrentPhase == FirstNightDirector.Phase.Boss ? "Hạ Boss Nai. Né cầu lửa và cú đập đất." : "Đón bình minh.";
             Label(new Rect(questX, 322, 252, 49), objective, text);
             string quest = round.Cabin.Progress.HasWinKey ? "Đã có chìa. Mở tủ mảnh chìa trong nhà để hoàn thành."
                 : "Khám phá căn nhà. Tìm chìa dưới tấm sàn lỏng để mở lối thắng sớm.";

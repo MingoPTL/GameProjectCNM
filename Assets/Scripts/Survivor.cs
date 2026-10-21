@@ -171,6 +171,9 @@ namespace ForestSurvival
         bool firstPerson;
         bool blockFireUntilRelease;
         Vector3 impactVelocity;
+        SurvivorHitFeedback hitFeedback;
+        public Vector3 KnockbackVelocity => impactVelocity;
+        public float PoisonFlash => hitFeedback!=null?hitFeedback.PoisonFlash:0;
         float stunRemaining, groundShakeRemaining, groundShakePower;
         public bool IsStunned => stunRemaining > 0;
         public float StunRemaining => stunRemaining;
@@ -243,7 +246,7 @@ namespace ForestSurvival
                 && Input.GetKey(KeyCode.LeftShift) && stamina.TrySprint(Time.deltaTime);
             float speed = IsCrouching ? 1.8f : IsAiming ? 2.4f : sprinting ? 7f : 4f;
             if (IsStunned) speed = 0;
-            motor.Move((move.normalized * speed + Vector3.up * vertical + impactVelocity) * Time.deltaTime);
+            motor.Move((move.normalized * speed + Vector3.up * vertical) * Time.deltaTime + ConsumeKnockbackStep(Time.deltaTime));
 
             Vector3 actualMotion = motor.velocity; actualMotion.y = 0;
             if (!IsStunned && motor.isGrounded && move.sqrMagnitude > .01f && actualMotion.sqrMagnitude > .04f)
@@ -261,7 +264,6 @@ namespace ForestSurvival
                 footstepTimer = Mathf.Min(footstepTimer, 0.15f);
             }
 
-            impactVelocity = Vector3.MoveTowards(impactVelocity, Vector3.zero, Time.deltaTime * 13);
             impactShake = Mathf.MoveTowards(impactShake, 0, Time.deltaTime * 3.5f);
             SetBodyVisible(!firstPerson);
             if (Input.GetKeyDown(KeyCode.F) && hasLight && battery > 0)
@@ -465,6 +467,34 @@ namespace ForestSurvival
             if (health <= 0) ForestRound.Active.NightDirector.PlayerDefeated();
         }
         public void TakeDamage(float amount, Vector3 hitPoint) { Damage(amount); }
+        public Vector3 ConsumeKnockbackStep(float dt)
+        {
+            if(dt<=0||float.IsNaN(dt)||float.IsInfinity(dt))return Vector3.zero;
+            float speed=impactVelocity.magnitude;if(speed<.0001f){impactVelocity=Vector3.zero;return Vector3.zero;}
+            const float drag=13;
+            // Integrate deceleration, including the exact stop inside a long frame.
+            float movingTime=Mathf.Min(dt,speed/drag);
+            Vector3 direction=impactVelocity/speed;
+            Vector3 distance=direction*(speed*movingTime-.5f*drag*movingTime*movingTime);
+            impactVelocity=direction*Mathf.Max(0,speed-drag*dt);return distance;
+        }
+        public void ReceiveToxicImpact(float amount, Vector3 incomingVelocity, float force)
+        {
+            if(amount<=0||!CanAct||!ForestRound.Active.SimulationRunning)return;
+            Damage(amount);
+            Vector3 push=Vector3.ProjectOnPlane(incomingVelocity,Vector3.up);
+            if(push.sqrMagnitude<.001f)push=-transform.forward;
+            impactVelocity=push.normalized*Mathf.Clamp(force,0,12);
+            impactShake=Mathf.Max(impactShake,.7f);
+            ShakeGroundSmash(.3f);
+        }
+        public void ReceivePoisonTick(float amount,Vector3 point)
+        {
+            if(amount<=0||!CanAct||!ForestRound.Active.SimulationRunning)return;
+            Damage(amount);
+            if(hitFeedback==null){hitFeedback=gameObject.AddComponent<SurvivorHitFeedback>();if(bodyRenderers!=null)hitFeedback.Bind(bodyRenderers);}
+            hitFeedback.PoisonTick();
+        }
         public bool BeginKnifeDeflect()
         {
             if (!CanAct || !ForestRound.Active.IsPlaying || InventoryOpen || !KnifeEquipped || Healing || IsStunned
@@ -528,6 +558,8 @@ namespace ForestSurvival
         {
             crouchPose = new SurvivorCrouchPose(visual.transform, transform);
             bodyRenderers = visual.GetComponentsInChildren<Renderer>(true);
+            if(hitFeedback==null)hitFeedback=GetComponent<SurvivorHitFeedback>()??gameObject.AddComponent<SurvivorHitFeedback>();
+            hitFeedback.Bind(bodyRenderers);
             body = bodyRenderers.Length > 0 ? bodyRenderers[0] : null;
             SetBodyVisible(!firstPerson);
         }

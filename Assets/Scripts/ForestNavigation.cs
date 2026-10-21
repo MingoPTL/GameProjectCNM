@@ -34,7 +34,7 @@ namespace ForestSurvival
             if (!Ready) Debug.LogError("First night: player spawn has no reachable NavMesh.");
         }
 
-        public bool TrySpawn(ForestRound round, FirstNightConfig config, out Vector3 position)
+        public bool TrySpawn(ForestRound round, FirstNightConfig config, out Vector3 position,float clearanceRadius=.48f,float clearanceHeight=2)
         {
             position = default;
             if (!Ready || !NavMesh.SamplePosition(round.player.transform.position, out NavMeshHit target, 5, NavMesh.AllAreas)) return false;
@@ -50,8 +50,8 @@ namespace ForestSurvival
                     Mathf.Abs(hit.position.y - candidate.y) > 1) continue;
                 if (!NavMesh.CalculatePath(hit.position, target.position, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete) continue;
                 bool blocked = false;
-                foreach (Collider c in Physics.OverlapCapsule(hit.position + Vector3.up * .55f,
-                    hit.position + Vector3.up * 1.55f, .48f, ~(1 << 2), QueryTriggerInteraction.Ignore))
+                foreach (Collider c in Physics.OverlapCapsule(hit.position + Vector3.up * (clearanceRadius+.07f),
+                    hit.position + Vector3.up * (clearanceHeight-clearanceRadius+.03f), clearanceRadius, ~(1 << 2), QueryTriggerInteraction.Ignore))
                     if (c != round.Landscape.GroundCollider) { blocked = true; break; }
                 if (blocked) continue;
                 Vector3 viewport = round.player.view.WorldToViewportPoint(hit.position + Vector3.up);

@@ -7,13 +7,20 @@ namespace ForestSurvival
     public class FirstNightDirector : MonoBehaviour
     {
         public enum Phase { Day, Waves, Boss, Dawn, Complete, Defeat }
+        public enum BossKind { Deer, Spider }
+        public BossKind SelectedBoss { get; private set; }
+        public bool IsSpiderBoss => SelectedBoss == BossKind.Spider;
+        public string BossName => IsSpiderBoss ? "Boss Nhện" : "Boss Nai";
+        string BossBanner => IsSpiderBoss ? "BOSS NHEN" : "BOSS NAI";
         public Phase CurrentPhase { get; private set; } = Phase.Day;
         public FirstNightConfig Config { get; private set; }
         public ForestNavigation Navigation { get; private set; }
         public ForestEnemy Boss { get; private set; }
+        public SpiderBossCombat SpiderBoss {get;private set;}
+        public bool IsSpiderPractice {get;private set;}
         public int WaveNumber { get; private set; }
         public int Kills { get; private set; }
-        public int AliveCount => enemies.Count;
+        public int AliveCount => enemies.Count+(SpiderBoss!=null&&SpiderBoss.Health>0?1:0);
         public int WaveCount => Config.waveSizes.Length;
         public float PhaseTime { get; private set; }
         public string Banner { get; private set; }
@@ -30,6 +37,9 @@ namespace ForestSurvival
         float spawnWait, rest;
         int spawned;
         bool ownsConfig;
+        bool bossSpawned,bossDeathRegistered;
+
+        public static BossKind ChooseBoss(float roll) => roll < .5f ? BossKind.Deer : BossKind.Spider;
 
         public void Initialize(ForestRound owner, FirstNightConfig config)
         {
@@ -41,13 +51,14 @@ namespace ForestSurvival
             Announce("NGAY 1  /  CHUAN BI TRUOC KHI TROI TOI");
         }
 
-        public string Objective => IsBossPractice ? "BOSS LAB  |  F6: dam dat  |  F7: cau lua  |  F5: choi lai"
+        public string Objective => IsSpiderPractice ? "BOSS NHEN  |  F6: danh gan  |  F7: cau doc  |  F9: mua axit  |  F5: choi lai"
+            : IsBossPractice ? "BOSS LAB  |  F6: dam dat  |  F7: cau lua  |  F5: choi lai"
             : round.WonWithFragment ? "Da lay manh chia. Hoan thanh Dem 1."
             : CurrentPhase == Phase.Day ? "Tim chia duoi tham/tam san de thang som. [N] vao dem de danh boss."
             : CurrentPhase == Phase.Waves ? "Dot " + WaveNumber + "/" + WaveCount + "  |  Con " +
                 (enemies.Count + Mathf.Max(0, Config.waveSizes[WaveNumber - 1] - spawned)) + " soi va thay ma 2"
-            : CurrentPhase == Phase.Boss ? "Ha Boss Nai. Ne dan tu gac va don quat gan!"
-            : CurrentPhase == Phase.Dawn || CurrentPhase == Phase.Complete ? "Da ha Boss Nai. Dem 1 hoan thanh."
+            : CurrentPhase == Phase.Boss ? (IsSpiderBoss ? "Ha Boss Nhen. Ne cau doc, vong mua axit va vung doc!" : "Ha Boss Nai. Ne cau lua va don dam dat!")
+            : CurrentPhase == Phase.Dawn || CurrentPhase == Phase.Complete ? "Da ha " + BossBanner + ". Dem 1 hoan thanh."
             : "Ban da bi ha guc.";
 
         public void Tick(float dt)
@@ -81,17 +92,30 @@ namespace ForestSurvival
                         StartWave(WaveNumber + 1);
                         rest = Config.waveRest;
                     }
-                    else { ChangePhase(Phase.Boss); spawnWait = 2; Announce("BOSS NAI DANG DEN"); }
+                    else
+                    {
+                        SelectedBoss=ChooseBoss(UnityEngine.Random.value);
+                        ChangePhase(Phase.Boss);spawnWait=2;Announce(BossBanner+" DANG DEN");
+                    }
                 }
             }
-            else if (CurrentPhase == Phase.Boss && Boss == null)
+            else if (CurrentPhase == Phase.Boss && !bossSpawned)
             {
                 spawnWait -= dt;
                 if (spawnWait <= 0)
                 {
-                    Boss = round.SpawnNightEnemy(true);
-                    if (Boss != null) { enemies.Add(Boss); Announce("BOSS NAI"); }
-                    else spawnWait = 1;
+                    if(IsSpiderBoss)
+                    {
+                        var prefab=Resources.Load<GameObject>("SpiderBoss/BossNhenCombat");
+                        if(prefab!=null&&Navigation.TrySpawn(round,Config,out Vector3 position,.9f,3.6f))
+                        {SpiderBoss=Instantiate(prefab,position,Quaternion.identity,round.transform).GetComponent<SpiderBossCombat>();SpiderBoss.Initialize(round);bossSpawned=true;}
+                    }
+                    else
+                    {
+                        Boss=round.SpawnNightEnemy(true);
+                        if(Boss!=null){enemies.Add(Boss);bossSpawned=true;}
+                    }
+                    if(bossSpawned)Announce(BossBanner);else spawnWait=1;
                 }
             }
             else if (CurrentPhase == Phase.Dawn && PhaseTime >= 5)
@@ -110,7 +134,7 @@ namespace ForestSurvival
         public ForestEnemy BeginBossPractice(Vector3 position)
         {
             if (CurrentPhase != Phase.Day || !Navigation.Ready || enemies.Count != 0) return null;
-            IsBossPractice = true; ChangePhase(Phase.Boss);
+            SelectedBoss=BossKind.Deer;bossSpawned=true;IsBossPractice = true; ChangePhase(Phase.Boss);
             var prefab = Config.hunterPrefab != null ? Config.hunterPrefab : Resources.Load<GameObject>("Creatures/BossNai");
             var root = new GameObject("BossNai - Practice");root.transform.SetParent(round.transform);root.transform.position=position;
             Instantiate(prefab,root.transform,false);Boss=root.AddComponent<ForestEnemy>();Boss.Initialize(this,CreatureKind.DeerBoss);
@@ -120,6 +144,32 @@ namespace ForestSurvival
         public void PlayerDefeated()
         {
             if (CurrentPhase != Phase.Complete) ChangePhase(Phase.Defeat);
+        }
+        public SpiderBossCombat BeginSpiderPractice(Vector3 position)
+        {
+            if(CurrentPhase!=Phase.Day||!Navigation.Ready||enemies.Count!=0)return null;
+            var prefab=Resources.Load<SpiderBossCombat>("SpiderBoss/BossNhenCombat");
+            if(prefab==null){Debug.LogError("Missing BossNhenCombat prefab");return null;}
+            SelectedBoss=BossKind.Spider;bossSpawned=true;IsSpiderPractice=IsBossPractice=true;ChangePhase(Phase.Boss);
+            SpiderBoss=Instantiate(prefab,position,Quaternion.identity,round.transform);SpiderBoss.Initialize(round);Announce("BOSS NHEN / NE CAU DOC VA VUNG ACID");return SpiderBoss;
+        }
+        public void RegisterSpiderDeath(SpiderBossCombat boss)
+        {
+            if(boss==null||boss!=SpiderBoss||boss.Health>0||bossDeathRegistered)return;
+            Kills++;FinishBossEncounter();
+        }
+
+        void FinishBossEncounter()
+        {
+            if(bossDeathRegistered)return;
+            bossDeathRegistered=true;
+            // Never turn defeat or a fragment victory into another result.
+            if(CurrentPhase==Phase.Boss&&!round.finished&&round.player.health>0)
+            {
+                if(IsBossPractice)Announce("DA HA "+BossBanner+" / F5 THU LAI");
+                else {ChangePhase(Phase.Dawn);Announce("BINH MINH / DA HA "+BossBanner);}
+            }
+            BossDefeated?.Invoke();
         }
 
         void StartWave(int number)
@@ -136,10 +186,7 @@ namespace ForestSurvival
             EnemyKilled?.Invoke(enemy);
             if (enemy == Boss)
             {
-                BossDefeated?.Invoke();
-                if(IsBossPractice){Announce("DA HA BOSS  /  F5 THU LAI");return;}
-                ChangePhase(Phase.Dawn);
-                Announce("BINH MINH  /  DA HA BOSS NAI");
+                FinishBossEncounter();
             }
             else if (Kills % 3 == 0) round.SpawnSupplyCache(enemy.transform.position, 12, false);
         }

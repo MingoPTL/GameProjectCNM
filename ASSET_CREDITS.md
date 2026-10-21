@@ -65,3 +65,19 @@ The ground-smash animation, terrain-conforming shock front, faceted rock mesh, l
 ## Venom player skin — 17/10/2026
 
 Marvel's Spider-Man 2 - Venom - (Rigged), Herohunter Pictures: https://sketchfab.com/3d-models/marvels-spider-man-2-venom-rigged-1a794762e12f40c4a09ad121103b7929 . Sketchfab metadata: CC Attribution (https://creativecommons.org/licenses/by/4.0/). User-supplied archive: marvels-spider-man-2-venom-rigged.zip; nested source: Venom 2018.fbx. Adapted scale, bone names, Built-in materials and retargeted existing soldier locomotion; original mesh/UVs/textures retained. See SKINS_IMPLEMENTATION.md.
+
+## Spider boss lab — 18/10/2026
+
+The project owner supplied `C:/Users/TUF/Downloads/bossnhen.glb` and the accompanying spider concept reference. Albedo and normal maps were extracted from that GLB. Mesh reduction, the 36-transform rig/skin, procedural basic animation, organic shader and lab were authored in this project; no additional model or animation was downloaded. The reference image is not redistributed as a game texture. The raw GLB remains outside the repository; its hash and prepared mesh recipe are in `Assets/Art/SpiderBoss/Rig.json`. This attribution records provenance, not a new third-party license grant. See `SPIDER_BOSS_LAB.md`.
+
+## Toxic thorn projectile lab — 18/10/2026
+
+The vine/thorn cage mesh, conforming acid disc, boiling core, rotten-vine, vapor-distortion and acid-pool shaders were authored procedurally in this project. Particles reuse the project's procedural Fireball Smoke, Spark and HeatNoise textures and particle/bloom shaders. The user-supplied toxic projectile image was used as visual direction only, not embedded or redistributed. No EmberGen, downloaded VFX or external texture was used. See `TOXIC_BALL_GUIDE.md`.
+
+Liquid revision: the teardrop mesh, splash crown mesh/shader, ToxicCloud texture and AcidSplat sound were generated procedurally in this repository. The supplied Gemini reference image and MP4 informed shape, smoke and impact timing only; neither file is included in runtime assets. The newer smoke uses ToxicCloud; Fireball noise, particle and bloom shaders remain shared dependencies.
+
+Charge/flight revision: the transparent-acid shader, volume-corrected elastic surface, flowing smoke-ribbon geometry and filament shader were authored in this repository. The supplied cropped smoke reference is visual direction only and is not used as a texture.
+
+Six-leg arena revision (19/10/2026): duplicated the supplied model's middle-leg pair into a full rear pair, retaining UVs/textures and remapping skin weights. No external model added. Runtime combat uses the project's toxic projectile and production player; see SPIDER_BOSS_LAB.md.
+
+Acid rain revision (19/10/2026): the elongated liquid needle, five sparse thorn strands, terrain-conforming warning geometry/shader, flight scheduling and abdomen pose were authored procedurally in this repository. Smoke, liquid materials, splash and pools reuse the existing ToxicBall assets. The supplied `Gemini_Generated_Image_r1h2crr1h2crr1h2.png` and `Gemini_Generated_Image_idlaheidlaheidla.png` are visual direction only; neither is redistributed. No EmberGen or additional external VFX asset was used. See `ACID_RAIN_GUIDE.md`.

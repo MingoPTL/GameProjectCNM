@@ -316,7 +316,7 @@ namespace ForestSurvival
             }
             bool result = page == Page.Result;
             Label(new Rect(x + 36, y + 32, 448, 56), result ? round.finished ? (round.WonWithFragment ? "DA LAY MANH CHIA!" : "DA SONG QUA DEM 1!") : "BAN DA BI HA GUC" : "TAM DUNG", title);
-            Label(new Rect(x + 36, y + 105, 448, 60), result ? (round.finished ? (round.WonWithFragment ? "Da mo tu va lay manh chia.\nHoan thanh ban choi Dem 1." : "Boss Nai da bi ha. Binh minh da toi.\nHoan thanh ban choi Dem 1.") : "Thu mot luot moi va chuan bi tot hon cho dem toi.") : "Khu rung se cho ban.\nTiep tuc khi ban san sang.", text, muted);
+            Label(new Rect(x + 36, y + 105, 448, 60), result ? (round.finished ? (round.WonWithFragment ? "Da mo tu va lay manh chia.\nHoan thanh ban choi Dem 1." : round.NightDirector.BossName + " đã bị hạ. Bình minh đã tới.\nHoàn thành bản chơi Đêm 1.") : "Thu mot luot moi va chuan bi tot hon cho dem toi.") : "Khu rung se cho ban.\nTiep tuc khi ban san sang.", text, muted);
             if (Button(new Rect(x + 36, y + 194, 448, 54), result ? "CHOI LAI   [Enter]" : "TIEP TUC   [Esc]", true))
             { if (result) Reload(true); else Resume(); return; }
             if (!result && Button(new Rect(x + 36, y + 256, 448, 48), "TRANG PHỤC")) { OpenSkins(); return; }
