@@ -84,9 +84,9 @@ Shader `Assets/Resources/AcidRain/AcidWarning.shader` có:
 - **`AcidRainWarning.cs`**: quản lý decal mesh và Progress. Điểm rơi không cập nhật theo player.
 - **`AcidRainVisual.cs`**: dựng lõi/rễ/khói/giọt, dọn mesh tạm và tách khói khi projectile kết thúc.
 
-Projectile bỏ qua collider nhân vật trên đường rơi, để sát thương xảy ra đúng **vụ nổ trên bề mặt**. `Physics.OverlapSphere` tìm mục tiêu; một `HashSet<IDamageable>` đảm bảo nhiều hitbox không nhân sát thương. Raycast kiểm tra vật che, gồm cả mái nhà bị viên đạn đập trúng. Pool chỉ được tạo trên bề mặt va chạm có normal hướng lên đủ lớn; không chiếu pool xuyên mái xuống sàn bên dưới.
+Projectile kiểm tra tiếp xúc với nhân vật trên đường rơi để hỗ trợ **parry bằng dao**: hướng mặt về boss, canh chuột phải như đỡ cầu lửa boss nai. Parry thành công xóa vòng cảnh báo, chuyển viên đạn bay thẳng về boss với sát thương gấp ba (66 HP mặc định), không nổ tại người chơi và không tạo pool. Tường vẫn chặn đường bay phản lại. Nếu không parry, đạn tiếp tục xuyên hitbox nhân vật để sát thương xảy ra đúng **vụ nổ trên bề mặt**. `Physics.OverlapSphere` tìm mục tiêu; một `HashSet<IDamageable>` đảm bảo nhiều hitbox không nhân sát thương. Raycast kiểm tra vật che, gồm cả mái nhà bị viên đạn đập trúng. Pool chỉ được tạo trên bề mặt va chạm có normal hướng lên đủ lớn; không chiếu pool xuyên mái xuống sàn bên dưới.
 
-Nếu đường phóng lên bị chặn, viên đó tắt và bỏ cảnh báo, không gây nổ bất ngờ dưới đất. Boss chết hoặc component bị disable sẽ hủy các viên chưa chạm đất. Những vũng đã hình thành tồn tại tới hết thời gian của chúng. Pause dừng lịch phóng, quỹ đạo, cảnh báo, hạt và DoT.
+Nếu đường phóng lên bị chặn, viên đó tắt và bỏ cảnh báo, không gây nổ bất ngờ dưới đất. Boss chết hoặc component bị disable sẽ hủy các viên địch chưa chạm đất; viên đã parry thuộc về người chơi và tiếp tục đường bay phản lại. Những vũng đã hình thành tồn tại tới hết thời gian của chúng. Pause dừng lịch phóng, quỹ đạo, cảnh báo, hạt và DoT.
 
 ## 6. Công thức tương đương bằng VFX Graph / Shader Graph trên URP
 

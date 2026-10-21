@@ -36,7 +36,7 @@ namespace ForestSurvival
         public int ShotsLaunched { get; private set; }
         public float CastAge { get; private set; }
         public float LaunchPulse { get; private set; }
-        public int ActiveDrops { get { drops.RemoveAll(d=>d==null||d.Spent);return drops.Count; } }
+        public int ActiveDrops { get { drops.RemoveAll(d=>d==null||d.Spent||d.Deflected);return drops.Count; } }
         public Vector3 LaunchPosition=>abdomenSocket!=null?abdomenSocket.TransformPoint(abdomenOffset):transform.TransformPoint(new Vector3(0,3.5f,-.5f));
         public bool Paused=>Time.timeScale<=0||(boss!=null&&!boss.Running)||(ForestRound.Active!=null&&!ForestRound.Active.SimulationRunning);
         SpiderBossCombat boss;
@@ -117,7 +117,7 @@ namespace ForestSurvival
         public void Cancel()
         {
             IsCasting=false;LaunchPulse=0;if(glandGlow!=null)glandGlow.intensity=0;
-            foreach(var drop in drops)if(drop!=null)drop.Cancel();
+            foreach(var drop in drops)if(drop!=null&&!drop.Deflected)drop.Cancel();
             drops.Clear();
         }
         void OnDisable()=>Cancel();

@@ -29,6 +29,7 @@ namespace ForestSurvival
         public float ChargeProgress { get; private set; }
         public bool PreviewOnly { get; private set; }
         public bool Spent { get; private set; }
+        public bool Deflected { get; private set; }
         public float Age { get; private set; }
         public AcidPool SpawnedPool { get; private set; }
         Transform owner;
@@ -103,7 +104,8 @@ namespace ForestSurvival
                 float distance=drag>.000001f?Mathf.Log(1+drag*magnitude*h)/drag:magnitude*h;
                 Vector3 nextVelocity=heading*(magnitude/(1+drag*magnitude*h))+Physics.gravity*(gravityScale*h*.5f);
                 if(distance>.000001f){direction=heading;transform.rotation=Quaternion.LookRotation(direction,Mathf.Abs(direction.y)>.99f?Vector3.right:Vector3.up);}
-                Sweep(distance);if(Spent)return;
+                bool wasDeflected=Deflected;
+                Sweep(distance);if(Spent||Deflected!=wasDeflected)return;
                 Velocity=nextVelocity;Age+=h;
                 if(liquidVisual!=null)liquidVisual.Simulate(h,Velocity,false,1);
             }
@@ -137,18 +139,39 @@ namespace ForestSurvival
         }
         void Impact(Collider collider,Vector3 point,Vector3 normal)
         {
-            if(Spent)return;Spent=true;sphere.enabled=false;
+            if(Spent)return;
+            var defender=collider.GetComponentInParent<Survivor>();
+            if(!Deflected&&defender!=null&&defender.TryDeflect(defender.transform.position-direction,true))
+            {
+                Vector3 target=Center-direction*20;
+                if(owner!=null)
+                {
+                    var casterCollider=owner.GetComponent<Collider>();
+                    target=casterCollider!=null?casterCollider.bounds.center:owner.position+Vector3.up;
+                }
+                Vector3 reflected=target-Center;
+                float returnSpeed=Mathf.Max(1,Velocity.magnitude);
+                owner=defender.transform;Deflected=true;Age=0;gravityScale=0;
+                impactDamage*=FireballController.DeflectDamageMultiplier;
+                direction=reflected.sqrMagnitude>.0001f?reflected.normalized:-direction;
+                Velocity=direction*returnSpeed;
+                transform.rotation=Quaternion.LookRotation(direction,Mathf.Abs(direction.y)>.99f?Vector3.right:Vector3.up);
+                foreach(var p in particles)if(p!=null&&p.main.simulationSpace==ParticleSystemSimulationSpace.World)
+                {p.Stop(false,ParticleSystemStopBehavior.StopEmittingAndClear);p.Play(false);}
+                return;
+            }
+            Spent=true;sphere.enabled=false;
             if(normal.sqrMagnitude<.0001f)normal=-direction;normal.Normalize();
             try
             {
                 if(impactPrefab!=null)Instantiate(impactPrefab,point+normal*.035f,Quaternion.FromToRotation(Vector3.up,normal));
-                IDamageable target=AcidPool.EligibleTarget(collider,owner);
+                IDamageable target=Deflected?collider.GetComponentInParent<IDamageable>():AcidPool.EligibleTarget(collider,owner);
                 if(target is Survivor survivor)survivor.ReceiveToxicImpact(impactDamage,Velocity,playerKnockback);
                 else target?.TakeDamage(impactDamage,point);
                 // Keep the origin outside a vertical wall; physics rays starting inside
                 // a collider would otherwise miss that same wall during pool occlusion.
                 Vector3 groundOrigin=point+Vector3.ProjectOnPlane(normal,Vector3.up)*.08f+Vector3.up*.3f;
-                if(poolPrefab!=null && AcidPool.TryGround(groundOrigin,groundSearchDistance,groundMask,out RaycastHit ground))
+                if(!Deflected && poolPrefab!=null && AcidPool.TryGround(groundOrigin,groundSearchDistance,groundMask,out RaycastHit ground))
                 {
                     SpawnedPool=Instantiate(poolPrefab,ground.point+ground.normal*.025f,Quaternion.FromToRotation(Vector3.up,ground.normal));
                     SpawnedPool.Initialize(owner,groundMask,ground.collider);

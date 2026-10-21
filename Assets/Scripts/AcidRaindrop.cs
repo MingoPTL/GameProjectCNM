@@ -9,6 +9,7 @@ namespace ForestSurvival
         [Min(.02f)] public float collisionRadius=.1f;
         [Min(1)] public float maxLifetime=8;
         public bool Spent { get; private set; }
+        public bool Deflected { get; private set; }
         public bool Falling { get; private set; }
         public float Age { get; private set; }
         public Vector3 TargetPoint { get; private set; }
@@ -26,7 +27,7 @@ namespace ForestSurvival
         AcidRainVisual visual;
         bool initialized;
         readonly HashSet<IDamageable> damaged=new HashSet<IDamageable>();
-        bool Paused=>Time.timeScale<=0||(source!=null&&source.Paused)||(ForestRound.Active!=null&&!ForestRound.Active.SimulationRunning);
+        bool Paused=>Time.timeScale<=0||(!Deflected&&source!=null&&source.Paused)||(ForestRound.Active!=null&&!ForestRound.Active.SimulationRunning);
 
         public void Launch(BossAcidRain caster,RaycastHit ground,float riseTime,float height,float dropSpeed)
         {
@@ -52,16 +53,17 @@ namespace ForestSurvival
         public void Tick(float dt)
         {
             if(!initialized||Spent||Paused||dt<=0||float.IsNaN(dt)||float.IsInfinity(dt))return;
-            if(source==null||!source.isActiveAndEnabled){Cancel();return;}
+            if(!Deflected&&(source==null||!source.isActiveAndEnabled)){Cancel();return;}
             // Curved portions are substepped too, so a slow frame cannot skip a solid ceiling.
             float remaining=Mathf.Min(dt,Mathf.Max(0,maxLifetime-Age));
             while(remaining>.000001f&&!Spent)
             {
                 float step=Mathf.Min(.02f,remaining);
-                if(Age<ascent)step=Mathf.Min(step,ascent-Age);
+                if(!Deflected&&Age<ascent)step=Mathf.Min(step,ascent-Age);
                 remaining-=step;Age+=step;
                 Vector3 next;
-                if(!Falling)
+                if(Deflected)next=transform.position+Velocity*step;
+                else if(!Falling)
                 {
                     float t=Mathf.Clamp01(Age/ascent),s=1-t;
                     next=s*s*s*start+3*s*s*t*control1+3*s*t*t*control2+t*t*t*sky;
@@ -70,10 +72,12 @@ namespace ForestSurvival
                 else next=transform.position+Vector3.down*(speed*step);
                 Vector3 delta=next-transform.position;
                 Velocity=delta/Mathf.Max(.000001f,step);SetHeading(Velocity);
-                if(Sweep(transform.position,delta,out RaycastHit hit))
+                bool collision=Sweep(transform.position,delta,out RaycastHit hit);
+                if(!Deflected&&Falling&&TryParry(transform.position,delta,collision?hit.distance:delta.magnitude))break;
+                if(collision)
                 {
                     // An obstructed upward launch fizzles. It never causes unannounced damage below.
-                    if(Age<ascent-.00001f)Cancel();else Impact(hit);
+                    if(!Deflected&&Age<ascent-.00001f)Cancel();else Impact(hit);
                     break;
                 }
                 transform.position=next;
@@ -98,15 +102,56 @@ namespace ForestSurvival
         {
             best=new RaycastHit();float nearest=float.PositiveInfinity;bool found=false;
             if(delta.sqrMagnitude<.00000001f)return false;
-            foreach(var hit in Physics.SphereCastAll(from,collisionRadius,delta.normalized,delta.magnitude,groundMask,QueryTriggerInteraction.Ignore))
-                if(Solid(hit.collider)&&hit.distance<nearest){best=hit;nearest=hit.distance;found=true;}
+            int mask=groundMask.value|(Deflected?targetMask.value:0);
+            foreach(var hit in Physics.SphereCastAll(from,collisionRadius,delta.normalized,delta.magnitude,mask,QueryTriggerInteraction.Ignore))
+                if((Solid(hit.collider)||ReflectedTarget(hit.collider))&&hit.distance<nearest){best=hit;nearest=hit.distance;found=true;}
             return found;
+        }
+        bool ReflectedTarget(Collider c)=>Deflected&&c!=null&&!c.isTrigger&&!c.transform.IsChildOf(transform)&&
+            (owner==null||!c.transform.IsChildOf(owner))&&c.GetComponentInParent<IDamageable>()!=null;
+
+        bool TryParry(Vector3 from,Vector3 delta,float solidDistance)
+        {
+            if(delta.sqrMagnitude<.00000001f)return false;
+            Survivor defender=null;float nearest=solidDistance+.00001f;
+            foreach(var c in Physics.OverlapSphere(from,collisionRadius,targetMask,QueryTriggerInteraction.Ignore))
+            {
+                var player=c.GetComponentInParent<Survivor>();
+                if(player!=null){defender=player;nearest=0;break;}
+            }
+            foreach(var hit in Physics.SphereCastAll(from,collisionRadius,delta.normalized,delta.magnitude,targetMask,QueryTriggerInteraction.Ignore))
+            {
+                var player=hit.collider.GetComponentInParent<Survivor>();
+                if(player!=null&&hit.distance<nearest){defender=player;nearest=hit.distance;}
+            }
+            if(defender==null)return false;
+            // Rain falls vertically; use the caster's bearing for the same front-facing guard as fireballs.
+            Vector3 incoming=owner!=null?owner.position:defender.transform.position-Velocity.normalized;
+            if(!defender.TryDeflect(incoming,true))return false;
+            transform.position=from+delta.normalized*nearest;
+            Vector3 target=transform.position-Velocity.normalized*20;
+            if(owner!=null)
+            {
+                var casterCollider=owner.GetComponent<Collider>();
+                target=casterCollider!=null?casterCollider.bounds.center:owner.position+Vector3.up;
+            }
+            Vector3 reflected=target-transform.position;
+            Velocity=(reflected.sqrMagnitude>.0001f?reflected.normalized:-Velocity.normalized)*speed;
+            owner=defender.transform;Deflected=true;Age=0;
+            damage*=FireballController.DeflectDamageMultiplier;
+            RemoveWarning();SetHeading(Velocity);
+            return true;
         }
         void Impact(RaycastHit hit)
         {
             if(Spent)return;
             Spent=true;ImpactCount++;RemoveWarning();
             if(impactPrefab!=null)Instantiate(impactPrefab,hit.point+hit.normal*.035f,Quaternion.FromToRotation(Vector3.up,hit.normal));
+            if(Deflected)
+            {
+                hit.collider.GetComponentInParent<IDamageable>()?.TakeDamage(damage,hit.point);
+                Retire();return;
+            }
             damaged.Clear();
             foreach(var collider in Physics.OverlapSphere(hit.point,radius,targetMask,QueryTriggerInteraction.Collide))
             {

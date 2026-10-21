@@ -63,6 +63,8 @@ Ngày 21/10/2026 đã biên dịch và chạy lại trong Unity 6000.0.63f1: are
 
 ## Hồi quy khi merge vào main — 21/10/2026
 
+- Cầu độc và viên Mưa Axit hỗ trợ parry bằng dao theo nhịp, hướng đỡ và hiệu ứng của boss nai. Đạn trả về caster gây sát thương gấp ba (54/66 HP mặc định), không tạo pool sau khi phản. Đạn phản không trúng lại người đỡ, vẫn bị tường chặn; Mưa Axit cần hướng mặt về boss lúc viên đạn chạm người. `SpiderParryValidation.Run` đạt `SPIDER_PARRY_PASS` với 54 kiểm tra, đồng thời arena và mưa axit cũ đều đạt lại. Chạy riêng bằng `ForestSurvival.Editor.QuanMergeRegression.RunParryCommandLine` trong Editor có đồ họa.
+
 - Boss chỉ bắt đầu cận chiến khi nhìn thấy người chơi; bị tường che vẫn tiếp tục tìm đường.
 - NavMesh riêng cho boss nhện có radius 0.9 m, height 3.85 m, đủ chiều cao capsule tính từ root. Sinh boss, practice spawn và truy đuổi đều dùng đúng agent type. Người chơi vào chỗ trú thấp thì boss tìm điểm trên mặt đất ở bên ngoài; quái cũ dùng bộ lọc Humanoid riêng.
 - Minimap dùng `FirstNightDirector.MapEnemies`, gồm boss nhện còn sống và các quái cũ; boss chết thì marker được loại bỏ.

@@ -192,7 +192,7 @@ namespace ForestSurvival
             BloodwoodUI.Line(new Vector2(questX, 284), new Vector2(width - 34, 284), Brass);
             Label(new Rect(questX, 294, 252, 21), "MỤC TIÊU", small, Amber);
             FirstNightDirector night = round.NightDirector;
-            string objective = night.CurrentPhase == FirstNightDirector.Phase.Boss && night.IsSpiderBoss ? "Hạ Boss Nhện. Né vòng cảnh báo và tránh vũng axit."
+            string objective = night.CurrentPhase == FirstNightDirector.Phase.Boss && night.IsSpiderBoss ? "Hạ Boss Nhện. Parry đạn bằng dao, tránh axit."
                 : night.CurrentPhase == FirstNightDirector.Phase.Day ? "Chuẩn bị trước khi trời tối."
                 : night.CurrentPhase == FirstNightDirector.Phase.Waves ? "Sống sót qua ba đợt quái."
                 : night.CurrentPhase == FirstNightDirector.Phase.Boss ? "Hạ Boss Nai. Né cầu lửa và cú đập đất." : "Đón bình minh.";

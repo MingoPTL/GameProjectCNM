@@ -4,6 +4,8 @@ Unity **6000.0.63f1**, chơi đơn FPS/TPS. Mở `Assets/Scenes/ForestPrototype.
 
 Khi đã có súng, nhấn **N** một lần để vào đêm sớm; nhấn **N hai lần trong 0,4 giây** để vào thẳng boss ngẫu nhiên, bỏ qua các đợt quái. Dùng được khi đang chuẩn bị hoặc đang đánh quái. Quái bị bỏ qua được dọn ngay, không cộng lượt hạ hay rơi vật phẩm; hạ boss vẫn thắng theo luồng bình thường.
 
+**Parry đạn boss:** cầm dao bằng **3**, canh nhấn **chuột phải** khi đạn tới. Cầu độc và viên Mưa Axit của boss nhện nay phản lại như cầu lửa boss nai, gây sát thương gấp ba (54/66 HP mặc định), không tạo vũng độc sau khi phản. Với Mưa Axit, hướng mặt về boss và canh lúc viên đạn rơi chạm người. Giữ chuột phải không tự đỡ liên tục; vũng axit đã nằm dưới đất vẫn cần tránh.
+
 ## Boss ngẫu nhiên đêm đầu — 21/10/2026
 
 Sau khi dọn hết ba đợt quái, game chọn **50% Boss Nai / 50% Boss Nhện**, chỉ một boss mỗi lượt. Chọn một lần khi vào pha boss; thử lại vị trí spawn không đổi kết quả. Boss Nhện sáu chân dùng đánh gần, Cầu Độc Gai và Mưa Axit; Boss Nai giữ cầu lửa và nhảy đập đất. Hạ boss nào cũng chuyển sang bình minh, rồi hoàn thành đêm sau 5 giây. HUD, mục tiêu và màn hình thắng hiển thị đúng boss. Hai arena tập riêng vẫn giữ boss cố định.

@@ -41,6 +41,14 @@ namespace ForestSurvival.Editor
             started = EditorApplication.timeSinceStartup; frames = 0;
             EditorApplication.isPlaying = true;
         }
+        public static void RunParryCommandLine()
+        {
+            SessionState.SetBool(Key + ".Exit", true);
+            SessionState.SetString(Key, "parry");
+            EditorSceneManager.OpenScene("Assets/Scenes/SpiderBossArena.unity");
+            started = EditorApplication.timeSinceStartup; frames = 0;
+            EditorApplication.isPlaying = true;
+        }
         static void Check(bool ok, string message)
         {
             if (!ok) throw new Exception("QUAN_REGRESSION: " + message);
@@ -55,7 +63,7 @@ namespace ForestSurvival.Editor
             if (EditorApplication.isCompiling || EditorApplication.isPlaying != EditorApplication.isPlayingOrWillChangePlaymode) return;
             if (!EditorApplication.isPlaying)
             {
-                EditorSceneManager.OpenScene(stage == "arena" ? "Assets/Scenes/SpiderBossArena.unity" : "Assets/Scenes/ForestPrototype.unity");
+                EditorSceneManager.OpenScene(stage == "arena" || stage == "parry" ? "Assets/Scenes/SpiderBossArena.unity" : "Assets/Scenes/ForestPrototype.unity");
                 frames = 0; started = EditorApplication.timeSinceStartup; EditorApplication.isPlaying = true;
                 return;
             }
@@ -86,15 +94,17 @@ namespace ForestSurvival.Editor
                         else Finish(true, "double N from day/waves, expired taps, pause, no weapon, enemy cleanup and boss victory");
                         return;
                     }
-                    if (stage == "arena")
+                    if (stage == "arena" || stage == "parry")
                     {
                         round.enabled = false;
                         round.player.enabled = false;
                         var arena = UnityEngine.Object.FindFirstObjectByType<SpiderBossArena>();
                         arena.Boss.automaticAI = false;
+                        SpiderParryValidation.Run();
                         SpiderBossArenaValidation.Run();
                         AcidRainValidation.Run();
-                        Finish(true, "geometry, obstruction pursuit/melee, living/dead map markers, both complete night routes, toxic combat and acid rain");
+                        Finish(true, stage == "parry" ? "spider projectile parry, existing arena combat and acid rain"
+                            : "geometry, obstruction pursuit/melee, living/dead map markers, both complete night routes, spider parry, toxic combat and acid rain");
                         return;
                     }
                     if (stage == "spider") FirstNightValidation.FlowToSpider();
