@@ -20,7 +20,12 @@ namespace ForestSurvival.Editor
         static object Call(object target, string method, params object[] args) => target.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(target, args);
 
         [MenuItem("Forest Survival/Validate Night 1/Flow to Boss (Play Mode)")]
-        public static void FlowToBoss()
+        public static void FlowToBoss()=>Flow(null);
+        [MenuItem("Forest Survival/Validate Night 1/Flow to Deer (Fresh Play Mode)")]
+        public static void FlowToDeer()=>Flow(FirstNightDirector.BossKind.Deer);
+        [MenuItem("Forest Survival/Validate Night 1/Flow to Spider (Fresh Play Mode)")]
+        public static void FlowToSpider()=>Flow(FirstNightDirector.BossKind.Spider);
+        static void Flow(FirstNightDirector.BossKind? forced)
         {
             ForestRound round = ForestRound.Active;
             if (!Application.isPlaying || round == null) throw new Exception("Start ForestPrototype in Play Mode first.");
@@ -38,7 +43,7 @@ namespace ForestSurvival.Editor
             foreach (Vector3 location in locations)
             {
                 Vector3 sample = new Vector3(location.x, round.Landscape.Height(location.x, location.z), location.z);
-                Check(NavMesh.SamplePosition(sample, out NavMeshHit onMesh, 6, NavMesh.AllAreas), "player sample on NavMesh");
+                Check(NavMesh.SamplePosition(sample, out NavMeshHit onMesh, 6, ForestNavigation.HumanoidFilter), "player sample on NavMesh");
                 round.player.transform.position = onMesh.position;
                 round.player.view.transform.position = onMesh.position + Vector3.up * 1.65f;
                 for (int i = 0; i < 12; i++)
@@ -46,7 +51,7 @@ namespace ForestSurvival.Editor
                     Check(night.Navigation.TrySpawn(round, night.Config, out Vector3 spawn), "reachable spawn at " + location);
                     Check(Vector3.Distance(spawn, onMesh.position) >= night.Config.minSpawnDistance, "spawn distance");
                     var path = new NavMeshPath();
-                    Check(NavMesh.CalculatePath(spawn, onMesh.position, NavMesh.AllAreas, path) && path.status == NavMeshPathStatus.PathComplete, "complete path from spawn");
+                    Check(NavMesh.CalculatePath(spawn, onMesh.position, ForestNavigation.HumanoidFilter, path) && path.status == NavMeshPathStatus.PathComplete, "complete path from spawn");
                 }
             }
             round.player.transform.position = originalPosition; controller.enabled = true;
@@ -76,10 +81,26 @@ namespace ForestSurvival.Editor
             }
             Check(night.Kills == 18, "exactly 18 ordinary enemies killed");
             Check(night.CurrentPhase == FirstNightDirector.Phase.Boss, "boss only after all waves cleared");
-            for (int i = 0; i < 15 && night.Boss == null; i++) night.Tick(3);
-            Check(night.Boss != null && night.Boss.IsBoss, "deer boss spawned");
-            night.Boss.enabled = false;
-            Check(night.Boss.Health == night.Config.hunterHealth && night.AliveCount == 1, "one full-health boss");
+            Check(FirstNightDirector.ChooseBoss(0)==FirstNightDirector.BossKind.Deer&&FirstNightDirector.ChooseBoss(.49999f)==FirstNightDirector.BossKind.Deer&&
+                FirstNightDirector.ChooseBoss(.5f)==FirstNightDirector.BossKind.Spider&&FirstNightDirector.ChooseBoss(1)==FirstNightDirector.BossKind.Spider,"50/50 selection boundary");
+            // Test-only override exercises each complete encounter on separate fresh sessions.
+            if(forced.HasValue)Set(night,"<SelectedBoss>k__BackingField",forced.Value);
+            var selected=night.SelectedBoss;
+            for (int i = 0; i < 15 && night.Boss == null&&night.SpiderBoss==null; i++) night.Tick(3);
+            Check(night.SelectedBoss==selected,"spawn attempts do not reroll boss");
+            Check(!night.IsBossPractice&&!night.IsSpiderPractice,"real encounter is not a practice session");
+            if(night.IsSpiderBoss)
+            {
+                Check(night.SpiderBoss!=null&&night.Boss==null,"only spider spawned");
+                night.SpiderBoss.enabled=false;
+                Check(night.SpiderBoss.Health==night.SpiderBoss.maxHealth,"spider full health");
+            }
+            else
+            {
+                Check(night.Boss!=null&&night.SpiderBoss==null&&night.Boss.IsBoss,"only deer spawned");
+                night.Boss.enabled=false;Check(night.Boss.Health==night.Config.hunterHealth,"deer full health");
+            }
+            Check(night.AliveCount==1,"exactly one boss");
             night.Tick(10000);
             Check(night.AliveCount == 1 && !round.finished, "boss cannot be skipped or duplicated by timer");
             Debug.Log("NIGHT1_FLOW_TO_BOSS_PASS checks=" + checks + " kills=" + night.Kills);
@@ -90,12 +111,18 @@ namespace ForestSurvival.Editor
         {
             ForestRound round = ForestRound.Active;
             FirstNightDirector night = round.NightDirector;
-            ForestEnemy boss = night.Boss;
+            IDamageable boss=night.IsSpiderBoss?(IDamageable)night.SpiderBoss:night.Boss;
             Check(boss != null && night.CurrentPhase == FirstNightDirector.Phase.Boss, "boss test setup");
+            round.Menu.Resume();
+            Vector3 point=night.IsSpiderBoss?night.SpiderBoss.transform.position:night.Boss.transform.position;
+            float full=night.IsSpiderBoss?night.SpiderBoss.maxHealth:night.Config.hunterHealth;
+            int events=0;Action onDefeat=()=>events++;night.BossDefeated+=onDefeat;
             // Detailed attack, wall and projectile checks live in CreatureCombatValidation.
-            boss.TakeDamage(25, boss.transform.position);
-            Check(boss.Health == night.Config.hunterHealth - 25, "boss damage and health bar fraction");
-            boss.TakeDamage(10000, boss.transform.position);
+            boss.TakeDamage(25, point);
+            Check((night.IsSpiderBoss?night.SpiderBoss.Health:night.Boss.Health)==full-25,"boss takes damage");
+            boss.TakeDamage(10000, point);boss.TakeDamage(10000,point);
+            if(night.IsSpiderBoss)night.RegisterSpiderDeath(night.SpiderBoss);else night.RegisterDeath(night.Boss);
+            Check(events==1,"boss victory callback is idempotent");night.BossDefeated-=onDefeat;
             Check(night.CurrentPhase == FirstNightDirector.Phase.Dawn && !round.finished, "boss defeat enters dawn");
             night.Tick(4);
             Check(!round.finished, "dawn transition remains visible");

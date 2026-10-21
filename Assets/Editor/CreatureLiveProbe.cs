@@ -28,7 +28,7 @@ namespace ForestSurvival.Editor
             for(int i=0;i<3;i++)
             {
                 Vector3 p=origin+new Vector3(i==0?-3:i==1?3:0,0,i==2?-14:-9);p.y=round.Landscape.Height(p.x,p.z);
-                if(!NavMesh.SamplePosition(p,out NavMeshHit hit,4,NavMesh.AllAreas))throw new System.Exception("No probe spawn for "+names[i]);
+                if(!NavMesh.SamplePosition(p,out NavMeshHit hit,4,ForestNavigation.HumanoidFilter))throw new System.Exception("No probe spawn for "+names[i]);
                 var root=new GameObject("Live QA "+names[i]);root.transform.SetParent(round.transform);root.transform.position=hit.position;
                 UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Creatures/"+names[i]),root.transform,false);
                 var enemy=root.AddComponent<ForestEnemy>();enemy.Initialize(round.NightDirector,(CreatureKind)i);

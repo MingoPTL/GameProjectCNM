@@ -2,6 +2,14 @@
 
 Unity **6000.0.63f1**, chơi đơn FPS/TPS. Mở `Assets/Scenes/ForestPrototype.unity`, nhấn Play → **CHƠI MỚI**. Rừng, nhân vật, vật phẩm và NavMesh được tạo lúc chạy; scene trong Editor chỉ có đối tượng điều khiển là bình thường.
 
+## Boss ngẫu nhiên đêm đầu — 21/10/2026
+
+Sau khi dọn hết ba đợt quái, game chọn **50% Boss Nai / 50% Boss Nhện**, chỉ một boss mỗi lượt. Chọn một lần khi vào pha boss; thử lại vị trí spawn không đổi kết quả. Boss Nhện sáu chân dùng đánh gần, Cầu Độc Gai và Mưa Axit; Boss Nai giữ cầu lửa và nhảy đập đất. Hạ boss nào cũng chuyển sang bình minh, rồi hoàn thành đêm sau 5 giây. HUD, mục tiêu và màn hình thắng hiển thị đúng boss. Hai arena tập riêng vẫn giữ boss cố định.
+
+Bản push bao gồm model/rig boss nhện, các skill độc, arena/lab, phản hồi knockback và hiệu ứng nhận sát thương của những lượt làm trước. Hướng dẫn skill: [ACID_RAIN_GUIDE.md](ACID_RAIN_GUIDE.md), [TOXIC_BALL_GUIDE.md](TOXIC_BALL_GUIDE.md).
+
+Kiểm tra ngày 21/10: biên dịch C# runtime/Editor bằng Roslyn với reference Unity. Đã cập nhật bộ kiểm tra Play Mode cho cả nhánh nai và nhện, gồm không spawn trùng và chỉ ghi nhận thắng một lần; chưa chạy lại Play Mode vì phiên này không có công cụ điều khiển Unity. Để thử: mở scene chính, menu **Forest Survival → Validate Night 1 → Flow to Deer / Flow to Spider (Fresh Play Mode)**, sau đó **Boss and Victory**; dùng phiên Play mới cho từng boss.
+
 ## Trang phục người lính / Venom — 17/10/2026
 
 Menu chính hoặc Esc → **TRANG PHỤC** → TRƯỚC/TIẾP → **TRANG BỊ**. Có preview 3D và nút xoay nhân vật; lựa chọn lưu trên máy và giữ qua lượt chơi mới. Có thể đổi lại người lính bất cứ lúc nào ở menu. Skin đổi model TPS, không đổi chỉ số, túi đồ hoặc trang bị. Chọn Venom sẽ đổi tay FPS sang đen hơi bóng cho súng, dao, ống tiêm và tay không; chọn người lính trả lại màu tay gốc. Giữ nguyên mesh/animation BURNER và màu vũ khí.
@@ -195,3 +203,21 @@ Mở `Assets/Scenes/BossAnimationLab.unity` rồi Play. Có dừng/tua từng ph
 Đã căn lại khớp vai/khuỷu/cổ tay và chân theo model, sửa skin ở lưng/hông và giữ bàn tay thẳng trục cẳng tay lúc đập đất. Cùng rig được dùng trong game. Kiểm tra sau sửa: 81 smash + 88 combat; quét 241 mẫu animation không có đầu gối xuyên sàn, cổ tay lệch trục tối đa 0,028°, chuyển tiếp chân lúc đáp đất khoảng 0,001 m. Chi tiết và giới hạn: [WENDIGO_SMASH_GUIDE.md](WENDIGO_SMASH_GUIDE.md).
 
 Cập nhật nhịp nhảy: giữ phần lấy đà, duỗi cả hai chân lúc đạp và suốt pha bay; gối chỉ gập chịu lực sau khi đáp đất. Hai nắm tay hoàn tất cú đập sau 0,13 s, sát thương và VFX đồng bộ theo contact.
+
+### Lab boss nhện — 18/10/2026
+
+Mở `Assets/Scenes/SpiderBossLab.unity` rồi Play, hoặc **Forest Survival → Spider Boss → Open Animation Lab**. Model `bossnhen.glb` đã có rig 36 xương, hai LOD, nghỉ/đi/chạy/xoay/trúng đòn và đánh thường bằng chân trước trái hoặc phải. Lab có tua animation, tốc độ, camera, hiện xương và bia kiểm tra sát thương. Bản 19/10 có sáu chân hoàn chỉnh và arena chiến đấu với cầu độc: mở `Assets/Scenes/SpiderBossArena.unity`, Play. F6 đánh gần, F7 cầu độc, F9 Mưa Axit, F8 AI, G bất tử, H thanh máu, F5 thử lại. Dùng nhân vật/vũ khí/hệ damage của game; được chọn ngẫu nhiên cùng Boss Nai trong đêm đầu từ bản 21/10. Chi tiết: [SPIDER_BOSS_LAB.md](SPIDER_BOSS_LAB.md).
+
+### Mưa Axit — 19/10/2026
+
+Thêm `BossAcidRain` và `AcidRaindrop`: phóng 10 viên từ bụng, cách nhau 0.28 s; vòng cảnh báo khóa điểm rơi khoảng 1.79 s, sau đó đạn dài nhọn rơi thẳng 28 m/s. Hình ảnh gồm lõi dịch xanh, lớp nước ướt, năm dây gai quay và hai lớp khói xám xanh/đen. Nổ bán kính 1.8 m gây 22 HP, knockback/camera/viền đỏ; để vũng 5 s gây 8 DPS với nhịp độc xanh. AI luân phiên mưa axit và cầu độc; F9 thử riêng trong arena.
+
+Hướng dẫn Inspector, các script, công thức VFX Graph/Shader Graph và kiểm tra: [ACID_RAIN_GUIDE.md](ACID_RAIN_GUIDE.md). Runtime/Editor C# đã biên dịch bằng compiler riêng. Chưa chạy Play Mode hoặc xác nhận shader/hình ảnh của chiêu mới vì công cụ Unity bị giới hạn sử dụng; menu kiểm tra mới là **Validate Acid Rain (Play Mode)**. Bản chỉnh quãng đường knockback ở FPS thấp cũng cần thử lại bằng CharacterController thực tế.
+
+### Lab Cầu Độc Gai — 18/10/2026
+
+Bản charge/flight: tụ lực 2 s ở dạng cầu, lõi sáng nhỏ trong lớp acid xanh trong suốt có khúc xạ. Khi phóng, lớp nước biến dạng đàn hồi thành giọt theo vận tốc thực và có lực cản không khí; giảm tốc thì co lại. Khói pha đen, 8 dải dài cuộn quanh thân và kéo về sau, thêm sương bao quanh cầu. Chọn **Tụ lực → bay** trong lab. Qua 31 kiểm tra gồm va chạm/DoT, trạng thái charge, lực cản, độ ổn định bước thời gian và bảo toàn thể tích gần đúng.
+
+Cập nhật theo ảnh/video tham khảo: lõi thành giọt dịch kéo dài, đầu tròn/đuôi nhọn và gợn nhẹ; vỏ gai mảnh màu rêu sáng hơn. Đuôi có hai lớp khói xám xanh, giọt acid mesh thay tia lửa. Impact thêm vành dịch bắn, âm splash tự tổng hợp và rung camera nhẹ trong lab. Chọn **Theo dõi bay** để camera đi theo viên đạn. Gameplay damage/DoT giữ nguyên.
+
+Mở `Assets/Scenes/ToxicBallLab.unity` rồi Play, hoặc **Forest Survival → Toxic Ball → Open Lab**. Có lõi dịch độc cuộn sáng, vỏ rễ/gai mesh xoay, đuôi khói, giọt acid, distortion và ánh sáng xanh. Chuyển giữa xem cầu/bắn tường/bắn bia/bắn sàn; Space bắn, có chỉnh tốc độ/kích thước/camera và bia thử DoT. Va chạm gây 18 HP, để vũng bán kính 1.8 m tồn tại 6 s, gây 4 HP mỗi 0.5 s; nhiều vũng cộng dồn. Đã qua 19 kiểm tra logic và thử DoT thực tế 48 HP/vũng. Skill đã nối vào boss nhện trong SpiderBossArena, tụ ở miệng 2 giây rồi bắn theo hướng đã chốt. Bản chạy dùng Built-in Particle System + shader riêng, không EmberGen; hướng dẫn Inspector, C# và công thức VFX/Shader Graph: [TOXIC_BALL_GUIDE.md](TOXIC_BALL_GUIDE.md).

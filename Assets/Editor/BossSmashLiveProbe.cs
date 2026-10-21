@@ -27,7 +27,7 @@ namespace ForestSurvival.Editor
             typeof(ForestRound).GetField("nightSkyTime",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(round,30f);
             typeof(ForestRound).GetMethod("UpdateLighting",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(round,null);
             Vector3 p=new Vector3(0,round.Landscape.Height(0,-12),-12);NavMeshHit hit;
-            if(!NavMesh.SamplePosition(p,out hit,4,NavMesh.AllAreas))throw new Exception("No QA navigation point");p=hit.position;
+            if(!NavMesh.SamplePosition(p,out hit,4,ForestNavigation.HumanoidFilter))throw new Exception("No QA navigation point");p=hit.position;
             var motor=round.player.GetComponent<CharacterController>();motor.enabled=false;round.player.transform.position=p+Vector3.forward*7;motor.enabled=true;
             var root=new GameObject("Wendigo Smash Live QA");root.transform.SetParent(round.transform);root.transform.position=p;
             UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Creatures/BossNai"),root.transform,false);

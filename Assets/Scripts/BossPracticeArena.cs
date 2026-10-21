@@ -38,7 +38,7 @@ namespace ForestSurvival
         Vector3 OnMesh(Vector3 p)
         {
             p.y=round.Landscape.Height(p.x,p.z);
-            if(NavMesh.SamplePosition(p,out NavMeshHit hit,5,NavMesh.AllAreas))return hit.position;
+            if(NavMesh.SamplePosition(p,out NavMeshHit hit,5,ForestNavigation.HumanoidFilter))return hit.position;
             throw new System.InvalidOperationException("No navigable practice position: "+p);
         }
         void Update()

@@ -27,7 +27,7 @@ namespace ForestSurvival.Editor
             round.Menu.Resume();round.Menu.enabled=false;round.enabled=false;round.player.enabled=false;
             round.player.health=10000;
             Vector3 p=new Vector3(0,round.Landscape.Height(0,-12),-12);
-            if(!NavMesh.SamplePosition(p,out NavMeshHit hit,4,NavMesh.AllAreas))throw new System.Exception("No boss QA NavMesh point.");
+            if(!NavMesh.SamplePosition(p,out NavMeshHit hit,4,ForestNavigation.HumanoidFilter))throw new System.Exception("No boss QA NavMesh point.");
             p=hit.position;
             var motor=round.player.GetComponent<CharacterController>();motor.enabled=false;
             round.player.transform.position=p+Vector3.forward*9;motor.enabled=true;

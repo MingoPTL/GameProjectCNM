@@ -52,7 +52,7 @@ namespace ForestSurvival
             // Keep the intended landing on connected walkable terrain. The airborne
             // capsule sweep below still checks real walls, branches and ceilings.
             if(agent.Raycast(goal,out NavMeshHit edge))goal=edge.position-dashDirection*(agent.radius+.08f);
-            if(NavMesh.SamplePosition(goal,out NavMeshHit landing,2,NavMesh.AllAreas))goal=landing.position;
+            if(NavMesh.SamplePosition(goal,out NavMeshHit landing,2,ForestNavigation.HumanoidFilter))goal=landing.position;
             else goal=start;
             leapGround=goal;leapStartY=start.y;LeapPeakHeight=0;
             float gravity=Mathf.Max(1,config.leapGravity);
@@ -111,7 +111,7 @@ namespace ForestSurvival
             if(!IsAirborne)return;
             IsAirborne=false;leapVelocity=Vector3.zero;
             Vector3 ground=transform.position;ground.y=ForestRound.Active.Landscape.Height(ground.x,ground.z);
-            if(NavMesh.SamplePosition(ground,out NavMeshHit landing,2,NavMesh.AllAreas))ground=landing.position;
+            if(NavMesh.SamplePosition(ground,out NavMeshHit landing,2,ForestNavigation.HumanoidFilter))ground=landing.position;
             else ground=leapGround;
             agent.updatePosition=true;
             if(agent.enabled)agent.Warp(ground);else transform.position=ground;

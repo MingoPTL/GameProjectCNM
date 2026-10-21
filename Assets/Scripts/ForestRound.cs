@@ -32,7 +32,7 @@ namespace ForestSurvival
         Material bark, foliage, stone, enemyMaterial, tracerMaterial;
 
         Material[] lootColors;
-        public string PhaseLabel => NightDirector == null || NightDirector.CurrentPhase == FirstNightDirector.Phase.Day ? "CHUAN BI" : NightDirector.CurrentPhase == FirstNightDirector.Phase.Boss ? "BOSS NAI" : NightDirector.IsNight ? "CHIEN DAU" : "BINH MINH";
+        public string PhaseLabel => NightDirector == null || NightDirector.CurrentPhase == FirstNightDirector.Phase.Day ? "CHUAN BI" : NightDirector.CurrentPhase == FirstNightDirector.Phase.Boss ? (NightDirector.IsSpiderBoss ? "BOSS NHEN" : "BOSS NAI") : NightDirector.IsNight ? "CHIEN DAU" : "BINH MINH";
         public float SecondsLeft => NightDirector != null && NightDirector.CurrentPhase == FirstNightDirector.Phase.Day ? Mathf.Max(0, daySeconds - NightDirector.PhaseTime) : 0;
         public bool SimulationRunning => IsPlaying && !finished && player.health > 0 && !player.InventoryOpen && Cursor.lockState == CursorLockMode.Locked;
         void Awake()

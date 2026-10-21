@@ -180,7 +180,7 @@ namespace ForestSurvival
                     if (pathWait <= 0 && (!agent.hasPath || agent.remainingDistance < 1))
                     {
                         Vector2 offset = Random.insideUnitCircle * 6;
-                        if (NavMesh.SamplePosition(home + new Vector3(offset.x,0,offset.y), out NavMeshHit patrol, 3, NavMesh.AllAreas)) MoveTo(patrol.position);
+                        if (NavMesh.SamplePosition(home + new Vector3(offset.x,0,offset.y), out NavMeshHit patrol, 3, ForestNavigation.HumanoidFilter)) MoveTo(patrol.position);
                         pathWait = 2;
                     }
                     break;
@@ -334,7 +334,7 @@ namespace ForestSurvival
         bool HasSight() => CreatureCombat.ClearPath(transform.position + Vector3.up * (Kind == CreatureKind.Wolf ? .85f : 1.3f), player.transform.position + Vector3.up, transform, player);
         void MoveTo(Vector3 destination)
         {
-            if (!NavMesh.SamplePosition(destination, out NavMeshHit hit, 5, NavMesh.AllAreas)) return;
+            if (!NavMesh.SamplePosition(destination, out NavMeshHit hit, 5, ForestNavigation.HumanoidFilter)) return;
             agent.isStopped = false; agent.SetDestination(hit.position);
         }
         bool MoveSwept(Vector3 direction, float distance)

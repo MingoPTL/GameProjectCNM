@@ -32,7 +32,7 @@ namespace ForestSurvival.Editor
                 Check(CreatureCombat.SegmentDistance(Vector3.zero,Vector3.forward,Vector3.right,Vector3.right+Vector3.forward) == 1, "parallel segment distance");
                 Check(CreatureCombat.SegmentDistance(Vector3.left,Vector3.right,Vector3.back,Vector3.forward) < .0001f, "crossed segment distance");
                 Vector3 clearing = new Vector3(0,round.Landscape.Height(0,-10),-10);
-                Check(NavMesh.SamplePosition(clearing,out NavMeshHit point,3,NavMesh.AllAreas),"test clearing navigable");
+                Check(NavMesh.SamplePosition(clearing,out NavMeshHit point,3,ForestNavigation.HumanoidFilter),"test clearing navigable");
                 string[] names = {"Soi","ThayMa2","BossNai"};
                 for(int k=0;k<3;k++)
                 {

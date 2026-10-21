@@ -60,9 +60,9 @@ namespace ForestSurvival.Editor
         {
             var player = round.player; var motor = player.GetComponent<CharacterController>();
             Vector3 previous = player.transform.position;
-            Check(NavMesh.SamplePosition(new Vector3(0,round.Landscape.Height(0,-10),-10),out NavMeshHit point,3,NavMesh.AllAreas),"shot clearing navigable");
+            Check(NavMesh.SamplePosition(new Vector3(0,round.Landscape.Height(0,-10),-10),out NavMeshHit point,3,ForestNavigation.HumanoidFilter),"shot clearing navigable");
             motor.enabled=false; player.transform.position=point.position;
-            Check(NavMesh.SamplePosition(point.position+Vector3.forward*4,out NavMeshHit target,2,NavMesh.AllAreas),"shot target navigable");
+            Check(NavMesh.SamplePosition(point.position+Vector3.forward*4,out NavMeshHit target,2,ForestNavigation.HumanoidFilter),"shot target navigable");
             var obj=new GameObject("Merged shot target"); obj.transform.position=target.position;
             UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Creatures/ThayMa2"),obj.transform,false);
             var enemy=obj.AddComponent<ForestEnemy>();enemy.Initialize(round.NightDirector,CreatureKind.Reaper);enemy.enabled=false;

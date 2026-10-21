@@ -65,13 +65,9 @@ namespace ForestSurvival
                 Fill(new Rect(p.x - 7, p.y - 7, 14, 14), BloodwoodUI.Ink);
                 Label(new Rect(p.x - 8, p.y - 9, 16, 18), symbol, color, marker);
             }
-            foreach (ForestEnemy enemy in ForestRound.Active.NightDirector.Enemies)
+            foreach (var enemy in ForestRound.Active.NightDirector.MapEnemies)
             {
-                if (enemy == null || enemy.Health <= 0) continue;
-                Vector2 p = MapPoint(enemy.transform.position, rect, center, radius);
-                p.x = Mathf.Clamp(p.x, rect.x + 9, rect.xMax - 9);
-                p.y = Mathf.Clamp(p.y, rect.y + 9, rect.yMax - 9);
-                BloodwoodUI.Diamond(p, enemy.IsBoss ? 10 : 6, enemy.IsBoss ? BloodwoodUI.Amber : new Color(.9f, .23f, .16f));
+                DrawEnemy(enemy.position, enemy.isBoss, rect, center, radius);
             }
             Label(new Rect(rect.center.x - 12, rect.y + 2, 24, 20), "N", BloodwoodUI.Amber, compass);
             Label(new Rect(rect.center.x - 12, rect.yMax - 22, 24, 20), "S", BloodwoodUI.Muted, compass);
@@ -80,6 +76,14 @@ namespace ForestSurvival
             // Keep the home landmark above supplies, and the player's heading above all markers.
             if (ForestRound.Active.Cabin != null) DrawHome(rect, center, radius, ForestRound.Active.Cabin.transform.position);
             DrawPlayerMarker(MapPoint(player.transform.position, rect, center, radius), player.transform.eulerAngles.y);
+        }
+
+        static void DrawEnemy(Vector3 position, bool boss, Rect rect, Vector2 center, float radius)
+        {
+            Vector2 p = MapPoint(position, rect, center, radius);
+            p.x = Mathf.Clamp(p.x, rect.x + 9, rect.xMax - 9);
+            p.y = Mathf.Clamp(p.y, rect.y + 9, rect.yMax - 9);
+            BloodwoodUI.Diamond(p, boss ? 10 : 6, boss ? BloodwoodUI.Amber : new Color(.9f, .23f, .16f));
         }
 
         static void DrawPlayerMarker(Vector2 point, float heading)
