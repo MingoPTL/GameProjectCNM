@@ -47,6 +47,8 @@ namespace ForestSurvival
         int spawned;
         bool ownsConfig;
         bool bossSpawned,bossDeathRegistered;
+        public const float BossShortcutDoubleTapWindow = .4f;
+        float lastNightShortcut = float.NegativeInfinity;
 
         public static BossKind ChooseBoss(float roll) => roll < .5f ? BossKind.Deer : BossKind.Spider;
 
@@ -63,7 +65,7 @@ namespace ForestSurvival
         public string Objective => IsSpiderPractice ? "BOSS NHEN  |  F6: danh gan  |  F7: cau doc  |  F9: mua axit  |  F5: choi lai"
             : IsBossPractice ? "BOSS LAB  |  F6: dam dat  |  F7: cau lua  |  F5: choi lai"
             : round.WonWithFragment ? "Da lay manh chia. Hoan thanh Dem 1."
-            : CurrentPhase == Phase.Day ? "Tim chia duoi tham/tam san de thang som. [N] vao dem de danh boss."
+            : CurrentPhase == Phase.Day ? "Tim chia duoi tham/tam san de thang som. [N] vao dem, [N x2] vao thang boss."
             : CurrentPhase == Phase.Waves ? "Dot " + WaveNumber + "/" + WaveCount + "  |  Con " +
                 (enemies.Count + Mathf.Max(0, Config.waveSizes[WaveNumber - 1] - spawned)) + " soi va thay ma 2"
             : CurrentPhase == Phase.Boss ? (IsSpiderBoss ? "Ha Boss Nhen. Ne cau doc, vong mua axit va vung doc!" : "Ha Boss Nai. Ne cau lua va don dam dat!")
@@ -77,10 +79,10 @@ namespace ForestSurvival
             PhaseTime += dt;
             BannerRemaining = Mathf.Max(0, BannerRemaining - dt);
             if (IsBossPractice) return;
+            if (Input.GetKeyDown(KeyCode.N)) HandleNightShortcut(Time.unscaledTime);
             if (CurrentPhase == Phase.Day)
             {
-                if (PhaseTime >= round.daySeconds || (Input.GetKeyDown(KeyCode.N) && round.player.HasAnyWeapon)) BeginNight();
-                else if (Input.GetKeyDown(KeyCode.N)) round.player.Notify("Hay nhat sung truoc khi bat dau dem som.");
+                if (PhaseTime >= round.daySeconds) BeginNight();
                 return;
             }
             if (CurrentPhase == Phase.Waves)
@@ -103,8 +105,7 @@ namespace ForestSurvival
                     }
                     else
                     {
-                        SelectedBoss=ChooseBoss(UnityEngine.Random.value);
-                        ChangePhase(Phase.Boss);spawnWait=2;Announce(BossBanner+" DANG DEN");
+                        BeginBossEncounter(2);
                     }
                 }
             }
@@ -139,6 +140,36 @@ namespace ForestSurvival
             if (CurrentPhase != Phase.Day || !Navigation.Ready) return;
             ChangePhase(Phase.Waves);
             StartWave(1);
+        }
+
+        public void HandleNightShortcut(float pressedAt)
+        {
+            if (IsBossPractice || !round.SimulationRunning || !Navigation.Ready ||
+                (CurrentPhase != Phase.Day && CurrentPhase != Phase.Waves)) return;
+            if (!round.player.HasAnyWeapon)
+            {
+                lastNightShortcut = float.NegativeInfinity;
+                round.player.Notify("Hay nhat sung truoc khi bat dau dem som.");
+                return;
+            }
+            bool doubleTap = pressedAt >= lastNightShortcut && pressedAt - lastNightShortcut <= BossShortcutDoubleTapWindow;
+            lastNightShortcut = pressedAt;
+            if (doubleTap)
+            {
+                // Skipping a wave must not count its enemies as kills or drop supplies.
+                foreach (var enemy in enemies)
+                    if (enemy != null) { enemy.gameObject.SetActive(false); Destroy(enemy.gameObject); }
+                enemies.Clear(); rest = 0;
+                BeginBossEncounter(0);
+            }
+            else if (CurrentPhase == Phase.Day) BeginNight();
+        }
+
+        void BeginBossEncounter(float delay)
+        {
+            lastNightShortcut = float.NegativeInfinity;
+            SelectedBoss = ChooseBoss(UnityEngine.Random.value);
+            ChangePhase(Phase.Boss); spawnWait = delay; Announce(BossBanner + " DANG DEN");
         }
         public ForestEnemy BeginBossPractice(Vector3 position)
         {

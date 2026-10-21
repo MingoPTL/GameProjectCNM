@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using UnityEditor;
 using UnityEngine;
@@ -18,6 +19,51 @@ namespace ForestSurvival.Editor
         }
         static void Set(object target, string field, object value) => target.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(target, value);
         static object Call(object target, string method, params object[] args) => target.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(target, args);
+
+        public static void NightShortcut(bool fromDay)
+        {
+            var round = ForestRound.Active;
+            var night = round.NightDirector;
+            var player = round.player;
+            checks = 0; round.Menu.Resume();
+            round.enabled = player.enabled = round.Menu.enabled = false;
+            Check(night.CurrentPhase == FirstNightDirector.Phase.Day, "shortcut starts on fresh day");
+            player.hasGun = player.hasRifle = false;
+            night.HandleNightShortcut(1); night.HandleNightShortcut(1.1f);
+            Check(night.CurrentPhase == FirstNightDirector.Phase.Day && night.AliveCount == 0, "double N without a gun does not start combat");
+            player.hasGun = true;
+            night.HandleNightShortcut(2);
+            Check(night.CurrentPhase == FirstNightDirector.Phase.Waves && night.WaveNumber == 1, "one N still starts ordinary waves");
+            var skipped = new List<ForestEnemy>();
+            if (fromDay) night.HandleNightShortcut(2.2f);
+            else
+            {
+                for (int i = 0; i < 10 && night.AliveCount == 0; i++) night.Tick(1.1f);
+                Check(night.AliveCount > 0, "wave has live enemies before shortcut");
+                skipped.AddRange(night.Enemies);
+                night.HandleNightShortcut(3);
+                Check(night.CurrentPhase == FirstNightDirector.Phase.Waves, "late second N only arms the shortcut");
+                night.HandleNightShortcut(3.5f);
+                Check(night.CurrentPhase == FirstNightDirector.Phase.Waves, "expired double-tap window never skips waves");
+                player.SetInventory(true); night.HandleNightShortcut(3.6f);
+                Check(night.CurrentPhase == FirstNightDirector.Phase.Waves, "inventory/pause blocks the shortcut");
+                player.SetInventory(false); night.HandleNightShortcut(4.1f); night.HandleNightShortcut(4.3f);
+            }
+            Check(night.CurrentPhase == FirstNightDirector.Phase.Boss && !night.IsBossPractice && !round.finished, "double N enters a real boss encounter");
+            Check(night.AliveCount == 0 && night.Kills == 0, "skipped enemies removed without fake kills");
+            foreach (var enemy in skipped) Check(enemy == null || !enemy.gameObject.activeSelf, "skipped enemy stops attacking immediately");
+            var selected = night.SelectedBoss;
+            night.HandleNightShortcut(4.35f);
+            Check(night.SelectedBoss == selected, "repeated N does not reroll the boss");
+            for (int i = 0; i < 15 && night.AliveCount == 0; i++) night.Tick(.1f);
+            Check(night.AliveCount == 1 && night.MapEnemies.Count() == 1, "one boss spawns immediately without wave delay");
+            IDamageable boss = night.IsSpiderBoss ? (IDamageable)night.SpiderBoss : night.Boss;
+            boss.TakeDamage(10000, night.MapEnemies.Single().position);
+            Check(night.CurrentPhase == FirstNightDirector.Phase.Dawn && night.Kills == 1, "shortcut boss death enters normal dawn");
+            night.Tick(5.1f);
+            Check(round.finished && night.CurrentPhase == FirstNightDirector.Phase.Complete, "shortcut still ends in a normal victory");
+            Debug.Log("NIGHT_SHORTCUT_PASS from=" + (fromDay ? "day" : "waves") + " boss=" + selected + " checks=" + checks);
+        }
 
         [MenuItem("Forest Survival/Validate Night 1/Flow to Boss (Play Mode)")]
         public static void FlowToBoss()=>Flow(null);

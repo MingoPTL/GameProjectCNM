@@ -33,6 +33,14 @@ namespace ForestSurvival.Editor
             SessionState.SetBool(Key + ".Exit", true);
             Run();
         }
+        public static void RunShortcutCommandLine()
+        {
+            SessionState.SetBool(Key + ".Exit", true);
+            SessionState.SetString(Key, "shortcut-day");
+            EditorSceneManager.OpenScene("Assets/Scenes/ForestPrototype.unity");
+            started = EditorApplication.timeSinceStartup; frames = 0;
+            EditorApplication.isPlaying = true;
+        }
         static void Check(bool ok, string message)
         {
             if (!ok) throw new Exception("QUAN_REGRESSION: " + message);
@@ -67,6 +75,17 @@ namespace ForestSurvival.Editor
                     if (round == null || round.Menu == null) return;
                     round.Menu.Resume();
                     Check(round.SimulationRunning, "production gameplay active, including cursor lock");
+                    if (stage.StartsWith("shortcut-"))
+                    {
+                        FirstNightValidation.NightShortcut(stage == "shortcut-day");
+                        if (stage == "shortcut-day")
+                        {
+                            SessionState.SetString(Key, "shortcut-waves");
+                            EditorApplication.isPlaying = false;
+                        }
+                        else Finish(true, "double N from day/waves, expired taps, pause, no weapon, enemy cleanup and boss victory");
+                        return;
+                    }
                     if (stage == "arena")
                     {
                         round.enabled = false;

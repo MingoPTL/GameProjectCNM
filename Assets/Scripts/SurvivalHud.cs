@@ -200,8 +200,8 @@ namespace ForestSurvival
             string quest = round.Cabin.Progress.HasWinKey ? "Đã có chìa. Mở tủ mảnh chìa trong nhà để hoàn thành."
                 : "Khám phá căn nhà. Tìm chìa dưới tấm sàn lỏng để mở lối thắng sớm.";
             Label(new Rect(questX, 379, 252, 65), quest, small, Muted);
-            if (night.CurrentPhase == FirstNightDirector.Phase.Day)
-                Label(new Rect(questX, 452, 252, 28), "[N] Vào đêm sớm khi đã có súng", tiny, Muted);
+            if (night.CurrentPhase == FirstNightDirector.Phase.Day || night.CurrentPhase == FirstNightDirector.Phase.Waves)
+                Label(new Rect(questX, 452, 252, 28), "[N] Vào đêm   ·   [N ×2] Tới boss", tiny, Muted);
         }
         void DrawWorldLabels()
         {
