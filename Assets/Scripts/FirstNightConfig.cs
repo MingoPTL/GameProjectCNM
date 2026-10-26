@@ -28,6 +28,7 @@ namespace ForestSurvival
         [Range(.5f,3)] public float bossScale = 1.6f;
         [Min(.1f)] public float hunterSpeed = 2.4f;
         [Min(1)] public float hunterDamage = 24;
+        [Min(.1f)] public float bossMeleeSpeed = 1;
         [Min(.1f)] public float dashWarning = 1.8f;
         [Min(.1f)] public float dashSpeed = 13;
         [Min(.1f)] public float dashDuration = .85f;
@@ -50,6 +51,7 @@ namespace ForestSurvival
         [Min(1)] public float rangedSpeed = 9;
         [Min(1)] public float rangedCooldown = 6;
         public GameObject fireballPrefab;
+        [Min(0)] public float bossFireballKnockback = 3;
         [Range(1.5f, 2f)] public float fireballChargeTime = 2f;
         [Min(.1f)] public float bossFireballScale = 1.8f;
         [Header("Survival")]

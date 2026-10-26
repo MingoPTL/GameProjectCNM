@@ -11,6 +11,7 @@ namespace ForestSurvival
         public bool automaticAI = true;
         public bool inspectionLight = true;
         public bool showBossHud = false;
+        public string labTitle = "BOSSNAI / ANIMATION & COMBAT LAB";
         public void ToggleBossHud(){showBossHud=!showBossHud;}
         Light fill;
         public ForestEnemy Boss { get; private set; }
@@ -94,7 +95,7 @@ namespace ForestSurvival
             }
             float width=Mathf.Min(590,Screen.width-24);
             var old=GUI.color;GUI.color=new Color(0,0,0,.82f);GUI.DrawTexture(new Rect(12,Screen.height-110,width,98),Texture2D.whiteTexture);GUI.color=old;
-            GUI.Label(new Rect(24,Screen.height-106,width-20,24),"BOSSNAI / ANIMATION & COMBAT LAB",title);
+            GUI.Label(new Rect(24,Screen.height-106,width-20,24),labTitle,title);
             GUI.Label(new Rect(24,Screen.height-80,width-20,22),"F6: dam dat   F7: hai cau lua   F8: AI "+(automaticAI?"ON":"OFF")+"   G: bat tu "+(invulnerable?"ON":"OFF"),copy);
             GUI.Label(new Rect(24,Screen.height-58,width-20,22),"WASD / Shift: di-chay   Chuot: ngam-ban   R: nap   V: FPS/TPS   F5: thu lai",copy);
             GUI.Label(new Rect(24,Screen.height-36,width-20,22),(Boss!=null && Boss.Health>0?"Boss: "+Boss.CurrentState+"   HP: "+Mathf.CeilToInt(Boss.Health):"Boss da bi ha. Nhan F5 de thu lai.")+"   H: thanh mau "+(showBossHud?"ON":"OFF")+"   L: den "+(inspectionLight?"ON":"OFF"),copy);

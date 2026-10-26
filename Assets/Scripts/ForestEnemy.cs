@@ -42,7 +42,7 @@ namespace ForestSurvival
         public float MeleeRange => Kind == CreatureKind.Reaper ? 1.5f : IsBoss ? 1.6f * BossScale : 1.8f;
         public float BossScale => IsBoss && config != null ? config.bossScale : 1;
         float Range => MeleeRange;
-        public float AttackDuration => Kind == CreatureKind.Wolf ? .95f : IsBoss ? 1.75f : 1.4f;
+        public float AttackDuration => Kind == CreatureKind.Wolf ? .95f : IsBoss ? 1.75f / Mathf.Max(.1f, config != null ? config.bossMeleeSpeed : 1) : 1.4f;
         public float AttackDamage => Kind == CreatureKind.Wolf ? config.wolfDamage : IsBoss ? config.hunterDamage : config.zombieDamage;
 
         public void Initialize(FirstNightDirector owner, bool boss)
@@ -279,7 +279,7 @@ namespace ForestSurvival
             {
                 var ball = Instantiate(prefab, HandFireballPosition(i), transform.rotation).GetComponent<FireballController>();
                 ball.transform.SetParent(ForestRound.Active.transform, true);
-                ball.speed = config.rangedSpeed; ball.damage = config.rangedDamage; ball.playerImpactForce = 3;
+                ball.speed = config.rangedSpeed; ball.damage = config.rangedDamage; ball.playerImpactForce = config.bossFireballKnockback;
                 ball.sizeMultiplier = config.bossFireballScale;
                 ball.cancelOnOwnerDeath = true; ball.HoldForCharge(transform); heldFireballs[i] = ball;
             }
@@ -289,6 +289,7 @@ namespace ForestSurvival
             if (rig == null) return transform.position + transform.forward * Range + Vector3.up;
             if (Kind == CreatureKind.Wolf) return rig.mouth.position;
             if (Kind == CreatureKind.Reaper) return (attackVariant % 2 == 0 ? rig.rightBlade : rig.leftBlade).position;
+            if (rig.compactBossMelee) return (attackVariant % 2 == 0 ? rig.rightBlade : rig.leftBlade).position;
             return rig.bones[11].position;
         }
         void CheckMelee()
@@ -297,6 +298,8 @@ namespace ForestSurvival
             float radius = Kind == CreatureKind.Wolf ? .32f : IsBoss ? .55f * BossScale : .28f;
             Vector3 basePoint = rig != null && IsBoss ? rig.bones[8].position
                 : Kind == CreatureKind.Reaper && rig != null ? rig.bones[attackVariant % 2 == 0 ? 11 : 8].position : contact;
+            if (IsBoss && rig != null && rig.compactBossMelee)
+                basePoint=rig.bones[attackVariant % 2 == 0 ? 11 : 8].position;
             bool touches = CreatureCombat.TouchesPlayer(player, previousContact, contact, radius)
                 || CreatureCombat.TouchesPlayer(player, basePoint, contact, radius);
             if (!attackHit && touches && HasSight() && Vector3.Dot(transform.forward, (player.transform.position - transform.position).normalized) > .05f)

@@ -176,7 +176,7 @@ namespace ForestSurvival
         void InitializeSmashGlow()
         {
             if (rig == null) return;
-            var lava=Resources.Load<Material>("BossSmash/WendigoLava");
+            var lava=rig.bossLavaMaterial != null ? rig.bossLavaMaterial : Resources.Load<Material>("BossSmash/WendigoLava");
             if(lava!=null)foreach(var skin in renderers)skin.sharedMaterial=lava;
             chestGlow = AddGlow("Lava chest pulse", rig.bones[1], new Vector3(0, .03f, .22f), new Color(1,.18f,.025f), 3.2f);
             eyeGlow = AddGlow("Red eye pulse", rig.bones[3], new Vector3(0,.04f,.2f), new Color(1,.005f,0), .75f);

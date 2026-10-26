@@ -16,6 +16,12 @@ namespace ForestSurvival
         public Vector3[] restPositions;
         public Quaternion[] restRotations;
         public float height;
+        [Header("Per-model boss anatomy (legacy defaults)")]
+        public Material bossLavaMaterial;
+        public Vector3 leftLandingFoot = new Vector3(.33f, 0, -.05f);
+        public Vector3 rightLandingFoot = new Vector3(-.33f, 0, -.05f);
+        public Vector3 palmRestDirection = new Vector3(0, -.065f, .023f);
+        public bool compactBossMelee;
         public const float RangedReleasePhase = .8f;
         public const float SmashContactPhase = .46f;
         public const float SmashLandingPhase = .26f;
@@ -77,6 +83,10 @@ namespace ForestSurvival
                     Rotate(arm, -50 * wind + 18 * strike, sign * (-15 * wind + 36 * strike), sign * 12 * wind);
                     Rotate(forearm, -32 * wind + 10 * strike);
                     bones[0].localPosition += new Vector3(0, -.04f * strike, .08f * strike);
+                }
+                else if (compactBossMelee)
+                {
+                    CompactBossMeleePose(p, variant);
                 }
                 else
                 {

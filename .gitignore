@@ -16,3 +16,8 @@
 .env
 .env.*
 !.env.example
+
+# External high-poly FBX used only to rebuild the isolated new-model trial.
+# Native meshes, extracted textures and prefabs remain versioned and playable.
+/Assets/Art/BossNaiTrial/Source/
+/Assets/Art/BossNaiTrial/Source.meta
