@@ -40,8 +40,12 @@ namespace ForestSurvival
         {
             foreach (var view in views) view.SetVenomArms(enabled);
         }
+        public void SetStrongmanArms(bool enabled)
+        {
+            foreach (var view in views) view.SetStrongmanArms(enabled);
+        }
         public void Tick(float dt) { deltaTime = dt; clock += dt; shotTime += dt; }
-        public void Pose(float aiming, bool firstPerson, bool reloading, float reloadProgress)
+        public void Pose(float aiming, bool firstPerson, bool reloading, float reloadProgress, SurvivorEquipmentFit fit = null)
         {
             firstPersonView = firstPerson;
             active = player.Healing ? 3 : player.KnifeEquipped ? 2 : player.RifleSelected ? 0 : 1;
@@ -58,10 +62,15 @@ namespace ForestSurvival
             float breath = Mathf.Sin(clock * 1.7f) * .0012f * (1 - aiming);
             view.transform.localPosition += Vector3.up * breath;
             Quaternion rotation = player.BodyLookRotation;
-            Vector3 shoulder = player.transform.position + Vector3.up * (1.43f - .55f * player.CrouchAmount);
+            Vector3 shoulder = player.transform.position + Vector3.up * (1.43f - (fit != null ? fit.crouchDrop : .55f) * player.CrouchAmount);
             Vector3 position = active == 0 ? new Vector3(.20f, -.20f, .10f) : active == 1 ? new Vector3(.22f, -.07f, .36f) : new Vector3(.22f, -.17f, .32f);
+            if (fit != null) position += fit.Offset(active);
             Quaternion worldRotation = rotation * view.transform.localRotation;
-            worlds[active].transform.SetPositionAndRotation(shoulder + rotation * position - worldRotation * worlds[active].IdleRightHand, worldRotation);
+            worlds[active].transform.localScale = Vector3.one * (fit != null ? fit.worldWeaponScale : 1);
+            // The grip of a broad torso stays in front of the body when aiming down;
+            // rotating its entire offset by pitch pushes the weapon into the chest.
+            Quaternion placement = fit != null && fit.keepGripOutsideBody ? player.transform.rotation : rotation;
+            worlds[active].transform.SetPositionAndRotation(shoulder + placement * position - worldRotation * Vector3.Scale(worlds[active].IdleRightHand, worlds[active].transform.localScale), worldRotation);
         }
         void Sample(BurnerModel model, bool reloading, float progress)
         {

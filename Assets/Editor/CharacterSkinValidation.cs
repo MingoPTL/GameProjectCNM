@@ -88,11 +88,69 @@ namespace ForestSurvival.Editor
                     Check(player.health == 63 && player.ammo == reserve && player.stamina.Current == stamina, "Venom does not change gameplay state");
                     appearance.Apply(CharacterSkins.Find(CharacterSkins.DefaultId));
                 }
+                var strongman = CharacterSkins.All.FirstOrDefault(c => c.Id == "strongman");
+                if (strongman != null)
+                {
+                    Check(appearance.Apply(strongman), "Strongman equips");
+                    var animator = appearance.Model.GetComponentInChildren<Animator>();
+                    var bones = appearance.Model.GetComponentsInChildren<Transform>();
+                    var foot = bones.Single(t => t.name == "foot_L");
+                    foreach (string state in new[] { "Idle", "Walk", "Run", "Air" })
+                    {
+                        Check(animator.HasState(0, Animator.StringToHash(state)), "Strongman has " + state);
+                        animator.Play(state, 0, .1f); animator.Update(0); Vector3 before = foot.position;
+                        animator.Play(state, 0, .6f); animator.Update(0);
+                        if (state == "Walk" || state == "Run")
+                            Check(Vector3.Distance(before, foot.position) > .04f, "Strongman " + state + " moves feet");
+                        var skin = appearance.Model.GetComponentInChildren<SkinnedMeshRenderer>();
+                        var baked = new Mesh(); skin.BakeMesh(baked);
+                        Check(baked.vertexCount > 600000 && baked.bounds.size.magnitude < 4, "Strongman " + state + " preserves detailed skin without exploding");
+                        UnityEngine.Object.Destroy(baked);
+                    }
+                    animator.Play("Idle", 0, .2f); animator.Update(0);
+                    var crouch = new SurvivorCrouchPose(appearance.Model.transform, player.transform);
+                    Vector3 standingFoot = foot.position;
+                    var hips = bones.Single(t => t.name == "hips");
+                    Vector3 standingHips = hips.position;
+                    crouch.Apply(1);
+                    Check(hips.position.y > foot.position.y + .1f, "Strongman crouch keeps hips above short legs");
+                    Check(Vector3.Distance(standingFoot, foot.position) < .015f, "Strongman crouch keeps planted foot");
+                    crouch.Restore();
+                    Check(Vector3.Distance(standingHips, hips.position) < .001f, "Strongman crouch restores pose");
+                    foreach (bool rifle in new[] { true, false })
+                    {
+                        player.SelectWeapon(rifle); animator.Play("Idle", 0, .2f); animator.Update(0);
+                        equipment.UpdatePose(0, false, false, 0, 0);
+                        var burner = (BurnerEquipment)typeof(SurvivorEquipment).GetField("burner", Private).GetValue(equipment);
+                        Check(Vector3.Distance(bones.Single(t => t.name == "hand_R").position, burner.RightHand) < .16f, "Strongman right hand reaches " + (rifle ? "AKM" : "Beretta"));
+                        Check(Vector3.Distance(bones.Single(t => t.name == "hand_L").position, burner.LeftHand) < .16f, "Strongman left hand reaches " + (rifle ? "AKM" : "Beretta"));
+                        CapturePlayer(player, rifle ? "strongman-akm" : "strongman-beretta", true);
+                    }
+                    Check(player.health == 63 && player.ammo == reserve && player.stamina.Current == stamina, "Strongman preserves gameplay state");
+                    appearance.Apply(CharacterSkins.Find(CharacterSkins.DefaultId));
+                }
                 round.Menu.OpenSkins();
                 Check(!round.Menu.IsPlaying && Time.timeScale == 0, "wardrobe pauses gameplay");
                 var preview = (SkinPreview)typeof(GameMenu).GetField("skinPreview", Private).GetValue(round.Menu);
                 Check(preview != null && preview.Texture.IsCreated(), "3D preview renders to a texture");
                 preview.Rotate(30); preview.Rotate(-30);
+                if (strongman != null)
+                {
+                    typeof(GameMenu).GetMethod("SelectSkin", Private).Invoke(round.Menu, new object[] { CharacterSkins.All.ToList().FindIndex(c => c.Id == "strongman") });
+                    preview.Rotate(0); SaveTexture(preview.Texture, "strongman-preview");
+                    const string preference = "ForestSurvival.CharacterSkin";
+                    bool hadPreference = PlayerPrefs.HasKey(preference); string previousPreference = PlayerPrefs.GetString(preference, "");
+                    try
+                    {
+                        Check(round.Menu.ApplySkin("strongman") && CharacterSkins.Selected.Id == "strongman", "menu equips and persists Strongman");
+                        Check(round.Menu.ApplySkin(CharacterSkins.DefaultId), "menu restores soldier after Strongman");
+                    }
+                    finally
+                    {
+                        if (hadPreference) PlayerPrefs.SetString(preference, previousPreference); else PlayerPrefs.DeleteKey(preference);
+                        PlayerPrefs.Save();
+                    }
+                }
                 if (venom != null)
                 {
                     typeof(GameMenu).GetMethod("SelectSkin", Private).Invoke(round.Menu, new object[] { CharacterSkins.All.ToList().FindIndex(c => c.Id == "venom") });
@@ -145,8 +203,28 @@ namespace ForestSurvival.Editor
             SessionState.SetBool(Pending, false); Debug.Log((pass ? "WARDROBE_PASS " : "WARDROBE_FAIL ") + message);
             if (Application.isBatchMode) EditorApplication.Exit(pass ? 0 : 1); else EditorApplication.isPlaying = false;
         }
-        static void CapturePlayer(Survivor player, string name)
+        static void CapturePlayer(Survivor player, string name, bool snapshotBody = false)
         {
+            var otherLights = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None);
+            var lightMasks = otherLights.Select(l => l.cullingMask).ToArray();
+            var ambientMode = RenderSettings.ambientMode; var ambient = RenderSettings.ambientLight;
+            var surfaces = new System.Collections.Generic.List<GameObject>();
+            var meshes = new System.Collections.Generic.List<Mesh>();
+            var frozenSkins = new System.Collections.Generic.List<SkinnedMeshRenderer>();
+            if (snapshotBody)
+            {
+                // IK and several animation samples run in one frame; capture the actual CPU pose.
+                foreach (var skin in player.GetComponent<PlayerAppearance>().Model.GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    if (!skin.enabled) continue;
+                    var mesh = new Mesh(); skin.BakeMesh(mesh); meshes.Add(mesh);
+                    var surface = new GameObject("Validation pose snapshot"); surfaces.Add(surface);
+                    surface.transform.SetParent(skin.transform, false); surface.layer = skin.gameObject.layer;
+                    surface.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    surface.AddComponent<MeshRenderer>().sharedMaterials = skin.sharedMaterials;
+                    frozenSkins.Add(skin); skin.enabled = false;
+                }
+            }
             var camera = new GameObject("Wardrobe QA camera").AddComponent<Camera>();
             camera.enabled = false; camera.cullingMask = 1 << 2; camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(.06f, .06f, .07f); camera.fieldOfView = 40;
@@ -158,6 +236,13 @@ namespace ForestSurvival.Editor
             var image = new Texture2D(960, 960, TextureFormat.RGB24, false);
             try
             {
+                if (snapshotBody)
+                {
+                    foreach (var other in otherLights) other.cullingMask &= ~(1 << 2);
+                    RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+                    RenderSettings.ambientLight = new Color(.35f, .35f, .35f);
+                    light.intensity = .85f;
+                }
                 camera.targetTexture = target; camera.Render(); RenderTexture.active = target;
                 image.ReadPixels(new Rect(0, 0, 960, 960), 0, 0); image.Apply();
                 Directory.CreateDirectory("Logs/Wardrobe"); File.WriteAllBytes("Logs/Wardrobe/" + name + ".png", image.EncodeToPNG());
@@ -167,6 +252,11 @@ namespace ForestSurvival.Editor
                 camera.targetTexture = null; RenderTexture.active = prior;
                 UnityEngine.Object.Destroy(camera.gameObject); UnityEngine.Object.Destroy(light.gameObject);
                 UnityEngine.Object.Destroy(target); UnityEngine.Object.Destroy(image);
+                foreach (var skin in frozenSkins) skin.enabled = true;
+                foreach (var surface in surfaces) { surface.SetActive(false); UnityEngine.Object.Destroy(surface); }
+                foreach (var mesh in meshes) UnityEngine.Object.Destroy(mesh);
+                for (int i = 0; i < otherLights.Length; i++) if (otherLights[i] != null) otherLights[i].cullingMask = lightMasks[i];
+                RenderSettings.ambientMode = ambientMode; RenderSettings.ambientLight = ambient;
             }
         }
         static void SaveTexture(RenderTexture texture, string name)

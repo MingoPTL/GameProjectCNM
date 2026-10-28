@@ -341,7 +341,8 @@ namespace ForestSurvival
             Vector3 eye = transform.position + Vector3.up * (1.65f - .6f * CrouchAmount);
             aimBlend = Mathf.MoveTowards(aimBlend, IsAiming ? 1 : 0, Time.deltaTime * 7);
             view.fieldOfView = Mathf.Lerp(70, firstPerson ? 58 : 50, aimBlend);
-            Vector3 offset = rotation * Vector3.Lerp(new Vector3(.55f, .15f, -3.6f), new Vector3(.65f, .08f, -1.8f), aimBlend);
+            Vector3 cameraFit = Equipment != null ? Equipment.ThirdPersonCameraOffset : Vector3.zero;
+            Vector3 offset = rotation * (Vector3.Lerp(new Vector3(.55f, .15f, -3.6f), new Vector3(.65f, .08f, -1.8f), aimBlend) + cameraFit);
             Vector3 destination = eye + offset;
             if (!firstPerson && Physics.SphereCast(eye, .18f, offset.normalized, out RaycastHit obstruction, offset.magnitude, WorldMask, QueryTriggerInteraction.Ignore))
                 destination = eye + offset.normalized * Mathf.Max(.05f, obstruction.distance - .08f);

@@ -8,6 +8,7 @@ namespace ForestSurvival
         const int PreviewLayer = 31;
         GameObject root, model;
         Camera camera;
+        Light previewLight;
         RenderTexture texture;
         float angle = 160;
         readonly List<SkinnedMeshRenderer> skins = new List<SkinnedMeshRenderer>();
@@ -22,9 +23,9 @@ namespace ForestSurvival
             camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = new Color(.045f, .045f, .05f);
             camera.cullingMask = 1 << PreviewLayer; camera.fieldOfView = 32; camera.nearClipPlane = .05f; camera.farClipPlane = 12;
             texture = new RenderTexture(560, 640, 24); texture.Create(); camera.targetTexture = texture;
-            var light = new GameObject("Wardrobe light").AddComponent<Light>();
+            var light = previewLight = new GameObject("Wardrobe light").AddComponent<Light>();
             light.transform.SetParent(root.transform, false); light.transform.localRotation = Quaternion.Euler(30, -35, 0);
-            light.type = LightType.Directional; light.intensity = 1.4f; light.cullingMask = 1 << PreviewLayer;
+            light.type = LightType.Directional; light.intensity = .85f; light.cullingMask = 1 << PreviewLayer;
         }
         public void Show(CharacterSkins.Choice choice)
         {
@@ -58,7 +59,7 @@ namespace ForestSurvival
             camera.transform.position = focus + new Vector3(0, .07f, -distance);
             camera.transform.LookAt(focus);
             model.transform.localRotation = Quaternion.Euler(0, angle, 0);
-            camera.Render();
+            RenderPreview();
         }
         public void Rotate(float degrees)
         {
@@ -66,7 +67,31 @@ namespace ForestSurvival
             if (model == null) return;
             model.transform.localRotation = Quaternion.Euler(0, angle, 0);
             for (int i = 0; i < skins.Count; i++) skins[i].BakeMesh(snapshots[i]);
-            camera.Render();
+            RenderPreview();
+        }
+        void RenderPreview()
+        {
+            // Scene directional lights also reach the distant portrait. Isolate them during this render.
+            var lights = Object.FindObjectsByType<Light>(FindObjectsSortMode.None);
+            var masks = new int[lights.Length];
+            var ambientMode = RenderSettings.ambientMode;
+            var ambient = RenderSettings.ambientLight;
+            try
+            {
+                for (int i = 0; i < lights.Length; i++)
+                {
+                    masks[i] = lights[i].cullingMask;
+                    if (lights[i] != previewLight) lights[i].cullingMask &= ~(1 << PreviewLayer);
+                }
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+                RenderSettings.ambientLight = new Color(.35f, .35f, .35f);
+                camera.Render();
+            }
+            finally
+            {
+                for (int i = 0; i < lights.Length; i++) if (lights[i] != null) lights[i].cullingMask = masks[i];
+                RenderSettings.ambientMode = ambientMode; RenderSettings.ambientLight = ambient;
+            }
         }
         void ClearSnapshots()
         {

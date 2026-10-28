@@ -1,5 +1,25 @@
 # Trang phục nhân vật — 17/10/2026
 
+## LỰC SĨ — 21/10/2026
+
+Thêm trang phục **LỰC SĨ** vào menu **TRANG PHỤC**, ID `strongman`. Nguồn là model chủ dự án cung cấp tại `CharacterLab/92ca6b8ee3009848ee3be1a939e064c3.glb`.
+
+- Theo yêu cầu giữ chi tiết: giảm khoảng **10%**, từ 1.499.952 còn **1.349.956 tam giác**, giữ texture màu/normal/metallic-smoothness **4096 × 4096**. Bản thử 60.000 tam giác đã được thay bằng bản chi tiết cao.
+- Rig riêng theo tỷ lệ tay lớn, chân ngắn; chiều cao 1,82 m, 39 xương, tối đa bốn trọng số trên mỗi vertex. Giữ UV gốc, chuyển kênh metallic/roughness của glTF sang metallic/smoothness cho Standard shader.
+- Bake Idle, Walk, Run, Air và Knife_Action từ bộ animation người lính. Hệ thống locomotion sử dụng bốn state đầu; động tác trang bị/dao trong gameplay tiếp tục đi qua bộ BURNER và IK hai tay hiện có.
+- Tư thế ngồi giới hạn độ hạ hông theo chiều dài chân để tránh đảo đầu gối ở nhân vật chân ngắn. FPS dùng tay áo phồng với texture/normal lông của model LỰC SĨ; bàn tay BURNER được chỉnh đầy hơn và đồng màu da nhân vật, giữ rig/ngón tay và chuyển động vũ khí đã có. Các ngón của mesh toàn thân không thể dùng trực tiếp trên rig FPS vì tỷ lệ và vị trí khớp khác nhau.
+- Nguồn dựng rig: chạy lần lượt `CharacterLab/Strongman/prepare_game.py`, `trial_skinning.py`, `export_refined.py` bằng Blender background. Bước giữa dùng bone heat trên proxy để chỉnh vùng tay áo, giữ trọng số thân và khóa hình dáng đầu; proxy chỉ phục vụ tính trọng số, mesh game vẫn giữ 1.349.956 tam giác. Bản Blender cuối: `CharacterLab/Strongman/Strongman_Final.blend`. Menu **Forest Survival → Skins → Build Strongman** dựng material, controller, prefab và catalog từ FBX đã bake.
+- Bản sửa sau phản hồi hình ảnh: khóa vùng mặt/hàm/kính/tóc theo đầu, chuyển tiếp mềm xuống cổ áo, fit vị trí súng và khuỷu tay riêng bằng `SurvivorEquipmentFit`; giảm độ bóng và tách ánh sáng map khỏi đèn portrait khi render preview. Mặt được bổ sung kiểm tra bất biến hình dạng qua animation.
+- `StrongmanSkinValidation.Run` kiểm tra asset, trọng số, clip, chuyển động chân, giới hạn biến dạng và render các pose tại `Logs/Strongman`. `CharacterSkinValidation.Run` kiểm tra trang bị trong Play Mode, IK súng, ngồi, preview, lưu lựa chọn và giữ trạng thái gameplay.
+
+Model chi tiết cao này cần được đánh giá FPS trên máy đích khi chơi thực tế; các kiểm tra import/animation không phải benchmark hiệu năng.
+
+Tay FPS được xuất bằng `CharacterLab/Strongman/build_fps_sleeves.py` thành bốn file `Resources/StrongmanArms/*.bytes` (định dạng SFA2), tương ứng AKM, Beretta, dao bướm, ống tiêm. Dùng topology tay FPS đã subdivide và tạo độ phồng cho tay áo, UV trụ liên tục nằm trong một vùng lông trắng của atlas PBR 4K. Giữ trọng số gốc, gồm các xương điều khiển cổ tay độc lập, để tay áo đi cùng bàn tay khi tiêm/nạp đạn. Mesh toàn thân vẫn giữ 1.349.956 tam giác. Tay không dùng cùng tay áo và chuyển về tư thế ngón thả lỏng. Khi đổi sang người lính/Venom, ẩn mesh LỰC SĨ và khôi phục bộ tay tương ứng; rig vũ khí không bị tạo lại.
+
+`SurvivorEquipmentFit` đặt vị trí súng, tư thế vai và camera TPS riêng cho model có vai rộng. Điểm cầm đặt phía trước thân theo hướng ngang, còn nòng súng vẫn theo hướng ngắm; cúi xuống không kéo cả khẩu súng vào bụng. Súng TPS của LỰC SĨ có scale 1,25, camera dịch sang bên khi ngắm lên để tránh bị vai che. Các skin khác giữ cấu hình mặc định.
+
+Kiểm tra cuối chạy trên bản sao project riêng: **196** kiểm tra model/animation/mặt, **71** kiểm tra tay FPS và súng TPS, **293** kiểm tra bộ BURNER và **70** kiểm tra trang phục đạt. Ảnh tại `Logs/StrongmanEquipment`; các ảnh `*-weapon-mask.png` đo số pixel khẩu súng còn nhìn thấy trong camera gameplay (nhìn thẳng/cúi/ngẩng), có dung sai raster 2 pixel. Kết quả ở `Logs/Strongman/validation.txt` và `Logs/strongman-equipment.log`. Asset đã được chép về project chính và đối chiếu hash. Project test và bản thử trung gian được xóa sau khi lưu kết quả; giữ model gốc, bản Blender cuối và script dựng lại.
+
 Menu chính và menu tạm dừng có mục **TRANG PHỤC**. Dùng TRƯỚC/TIẾP để xem người lính hoặc Venom, xoay mô hình bằng hai nút dưới hình, rồi chọn TRANG BỊ. QUAY LẠI/Esc trở về menu trước; xem thử không tự lưu. Lựa chọn đã trang bị lưu bằng PlayerPrefs và áp dụng khi tạo nhân vật ở lượt chơi tiếp theo.
 
 Đổi model nhân vật TPS và màu tay FPS theo trang phục. Chọn Venom: tay AKM/Beretta/dao/ống tiêm và tay không chuyển sang đen hơi bóng; chọn người lính trả lại material gốc. Mesh/animation FPS vẫn dùng bộ BURNER gốc. Không đổi HP, stamina, túi đồ, băng đạn, vũ khí đang chọn hoặc tiến độ lượt chơi. Người lính, prefab và animation cũ không bị thay thế.

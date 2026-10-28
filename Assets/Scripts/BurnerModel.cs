@@ -41,6 +41,9 @@ namespace ForestSurvival
         int motionId = int.MinValue;
         float blendTime;
         FirstPersonArmStyle armStyle;
+        SkinnedMeshRenderer characterArms;
+        Renderer[] originalArmSurfaces;
+        Matrix4x4[] armBindposes;
         static readonly Dictionary<string, Definition> definitions = new Dictionary<string, Definition>();
         public static Definition GetDefinition(string key)
         {
@@ -132,6 +135,7 @@ namespace ForestSurvival
                     renderer.sharedMaterials = assigned; renderer.shadowCastingMode = ShadowCastingMode.Off;
                 }
                 if (reader.BaseStream.Position != reader.BaseStream.Length) throw new InvalidDataException("Trailing Burner data: " + key);
+                armBindposes = bindposes;
             }
             var tip = new GameObject("Muzzle"); tip.layer = 2; Muzzle = tip.transform;
             Muzzle.SetParent(world ? transform : bones[Data.muzzleNode], false);
@@ -151,10 +155,85 @@ namespace ForestSurvival
             {
                 var arms = new List<Renderer>();
                 foreach (var renderer in GetComponentsInChildren<Renderer>(true))
-                    if (renderer.name != Data.weaponMesh) arms.Add(renderer);
+                    if (renderer.name != Data.weaponMesh && renderer != characterArms) arms.Add(renderer);
                 armStyle = new FirstPersonArmStyle(arms);
             }
             armStyle.SetVenom(enabled);
+        }
+        public void SetStrongmanArms(bool enabled)
+        {
+            if (originalArmSurfaces == null)
+                originalArmSurfaces = System.Array.FindAll(GetComponentsInChildren<Renderer>(true), r => r.name != Data.weaponMesh && r != characterArms);
+            if (enabled && characterArms == null)
+            {
+                var data = Resources.Load<TextAsset>("StrongmanArms/" + Data.key);
+                var material = Resources.Load<Material>("StrongmanArms/Surface");
+                var handMaterial = Resources.Load<Material>("StrongmanArms/Hands");
+                if (data == null || material == null || handMaterial == null) throw new InvalidOperationException("Missing character FPS arms: " + Data.key);
+                using (var reader = new BinaryReader(new MemoryStream(data.bytes)))
+                {
+                    if (Encoding.ASCII.GetString(reader.ReadBytes(4)) != "SFA2") throw new InvalidDataException("Strongman FPS arms");
+                    int count = reader.ReadInt32(), vertices = reader.ReadInt32(), sleeveIndices = reader.ReadInt32(), handIndices = reader.ReadInt32();
+                    int indices = sleeveIndices + handIndices;
+                    if (count != bones.Length) throw new InvalidDataException("FPS arm bone count: " + Data.key);
+                    for (int i = 0; i < count; i++)
+                        if (ReadString(reader) != bones[i].name) throw new InvalidDataException("FPS arm bone order: " + Data.key);
+                    var positions = new Vector3[vertices]; var normals = new Vector3[vertices];
+                    var uv = new Vector2[vertices]; var weights = new BoneWeight[vertices];
+                    for (int i = 0; i < vertices; i++)
+                    {
+                        positions[i] = ReadVector(reader); normals[i] = ReadVector(reader);
+                        uv[i] = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+                        weights[i] = new BoneWeight { boneIndex0 = reader.ReadInt32(), boneIndex1 = reader.ReadInt32(), boneIndex2 = reader.ReadInt32(), boneIndex3 = reader.ReadInt32(),
+                            weight0 = reader.ReadSingle(), weight1 = reader.ReadSingle(), weight2 = reader.ReadSingle(), weight3 = reader.ReadSingle() };
+                    }
+                    var triangles = new int[indices];
+                    for (int i = 0; i < indices; i++) triangles[i] = reader.ReadInt32();
+                    if (reader.BaseStream.Position != reader.BaseStream.Length) throw new InvalidDataException("Trailing FPS arm data");
+                    var mesh = new Mesh { name = "Strongman " + Data.key + " arms", indexFormat = IndexFormat.UInt32,
+                        vertices = positions, normals = normals, uv = uv, boneWeights = weights, bindposes = armBindposes, subMeshCount = 2 };
+                    var sleeveTriangles = new int[sleeveIndices]; var handTriangles = new int[handIndices];
+                    System.Array.Copy(triangles, sleeveTriangles, sleeveIndices);
+                    System.Array.Copy(triangles, sleeveIndices, handTriangles, 0, handIndices);
+                    mesh.SetTriangles(sleeveTriangles, 0); mesh.SetTriangles(handTriangles, 1);
+                    mesh.RecalculateBounds(); mesh.RecalculateTangents(); owned.Add(mesh);
+                    var surface = new GameObject("Strongman FPS arms"); surface.layer = 2;
+                    surface.transform.SetParent(transform, false);
+                    characterArms = surface.AddComponent<SkinnedMeshRenderer>();
+                    characterArms.sharedMesh = mesh; characterArms.bones = bones; characterArms.rootBone = transform;
+                    characterArms.sharedMaterials = new[] { material, handMaterial }; characterArms.updateWhenOffscreen = true;
+                    characterArms.localBounds = new Bounds(Vector3.zero, Vector3.one * 8);
+                    characterArms.quality = SkinQuality.Bone4; characterArms.shadowCastingMode = ShadowCastingMode.Off;
+                }
+            }
+            foreach (var surface in originalArmSurfaces) surface.enabled = !enabled;
+            if (characterArms != null) characterArms.enabled = enabled;
+        }
+        public void ShowHandsOnly()
+        {
+            foreach (var surface in GetComponentsInChildren<Renderer>(true)) surface.enabled = surface == characterArms;
+        }
+        public void PoseBareHands(Vector3 rightTarget, Vector3 leftTarget)
+        {
+            Sample(Data.idle[0]);
+            foreach (string side in new[] { "Right", "Left" })
+            {
+                Transform hand = side == "Right" ? RightHand : LeftHand;
+                Vector3 target = side == "Right" ? rightTarget : leftTarget;
+                Vector3 delta = target - hand.position;
+                // The source rigs have separate FK forearms and animated wrist controls.
+                // Move both branches together instead of solving an FK chain that does not own the hand.
+                var positions = new Vector3[bones.Length];
+                for (int i = 0; i < bones.Length; i++) positions[i] = bones[i].position;
+                for (int i = 0; i < bones.Length; i++)
+                    if (bones[i].name.Contains(side)) bones[i].position = positions[i] + delta;
+            }
+            for (int i = 0; i < bones.Length; i++)
+            {
+                if (!bones[i].name.Contains("Hand") || bones[i] == RightHand || bones[i] == LeftHand) continue;
+                int parent = System.Array.IndexOf(bones, bones[i].parent);
+                if (parent >= 0) bones[i].localRotation = (armBindposes[parent] * armBindposes[i].inverse).rotation;
+            }
         }
         public void Sample(float frame)
         {

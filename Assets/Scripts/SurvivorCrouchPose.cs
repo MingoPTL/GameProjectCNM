@@ -9,6 +9,7 @@ namespace ForestSurvival
         readonly Transform space, hips, spine;
         readonly Transform[] bones;
         readonly Quaternion[] rotations;
+        readonly float hipDrop = .55f;
         Vector3 hipPosition;
         bool applied;
         public SurvivorCrouchPose(Transform model, Transform space)
@@ -20,6 +21,13 @@ namespace ForestSurvival
             string[] names = { "thigh_L", "leg_L", "foot_L", "thigh_R", "leg_R", "foot_R" };
             bones = names.Select(n => all.FirstOrDefault(t => t.name == n)).ToArray();
             rotations = new Quaternion[8];
+            if (bones.All(t => t != null))
+            {
+                float leftLength = Vector3.Distance(bones[0].position, bones[1].position) + Vector3.Distance(bones[1].position, bones[2].position);
+                float rightLength = Vector3.Distance(bones[3].position, bones[4].position) + Vector3.Distance(bones[4].position, bones[5].position);
+                // Short-legged skins cannot lower their hips as far as the soldier without inverting the knees.
+                hipDrop = Mathf.Min(.55f, Mathf.Min(leftLength, rightLength) * .75f);
+            }
         }
         public void Restore()
         {
@@ -35,7 +43,7 @@ namespace ForestSurvival
             for (int i=0;i<6;i++) rotations[i] = bones[i].localRotation;
             Vector3 left = bones[2].position, right = bones[5].position;
             Quaternion leftRotation = bones[2].rotation, rightRotation = bones[5].rotation;
-            hips.position -= (Vector3.up * .55f + space.forward * .1f) * amount;
+            hips.position -= (Vector3.up * hipDrop + space.forward * .1f) * amount;
             spine.rotation = Quaternion.AngleAxis(15 * amount, space.right) * spine.rotation;
             Leg(0,left,leftRotation); Leg(3,right,rightRotation);
             applied = true;

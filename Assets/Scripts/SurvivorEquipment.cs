@@ -13,9 +13,23 @@ namespace ForestSurvival
         bool pendingDeflect;
         Arm worldRight, worldLeft, viewRight, viewLeft;
         BurnerEquipment burner;
+        SurvivorEquipmentFit fit;
         FirstPersonArmStyle emptyHandStyle;
+        BurnerModel strongmanBareHands;
+        Renderer[] originalBareHands;
+        bool strongmanSkin;
         float aim;
         public Vector3 MuzzlePosition => burner.MuzzlePosition;
+        public Vector3 ThirdPersonCameraOffset
+        {
+            get
+            {
+                if (fit == null) return Vector3.zero;
+                float up = player != null && player.GunEquipped && !player.Healing
+                    ? Mathf.Clamp01((player.BodyLookRotation * Vector3.forward).y / .85f) : 0;
+                return fit.thirdPersonCameraOffset + Vector3.right * (fit.upwardAimCameraShift * up);
+            }
+        }
         public void OnKnifeDrawSkipped() { burner.SkipKnifeDraw(); }
         sealed class Arm
         {
@@ -24,6 +38,10 @@ namespace ForestSurvival
             readonly Vector3 handDirection;
             readonly Quaternion palmToHand;
             readonly bool leftHand;
+            readonly float elbowWidth;
+            readonly Transform clavicle;
+            readonly Quaternion clavicleRest;
+            readonly float shoulderForwardAngle;
             readonly Finger[] fingers;
             sealed class Finger
             {
@@ -35,7 +53,12 @@ namespace ForestSurvival
             public Arm(Transform model, string suffix, Transform space)
             {
                 this.space = space;
+                var fit = model.GetComponent<SurvivorEquipmentFit>();
+                elbowWidth = fit != null ? fit.elbowWidth : .7f;
+                shoulderForwardAngle = fit != null ? fit.shoulderForwardAngle : 0;
                 Transform[] bones = model.GetComponentsInChildren<Transform>(true);
+                clavicle = bones.FirstOrDefault(t => t.name == "clavicle_" + suffix);
+                if (clavicle != null) clavicleRest = clavicle.localRotation;
                 upper = bones.FirstOrDefault(t => t.name == "UpperArm." + suffix || t.name == "up_arm_" + suffix);
                 lower = bones.FirstOrDefault(t => t.name == "LowerArm." + suffix || t.name == "low_arm_" + suffix);
                 hand = bones.FirstOrDefault(t => t.name == "Hand." + suffix || t.name == "hand_" + suffix);
@@ -65,13 +88,18 @@ namespace ForestSurvival
             public void Pose(Vector3 target, Quaternion orientation, float side, bool rifleGrip = false)
             {
                 if (upper == null || lower == null || hand == null) return;
+                if (clavicle != null && shoulderForwardAngle > 0)
+                {
+                    clavicle.localRotation = clavicleRest;
+                    clavicle.rotation = Quaternion.AngleAxis(-side * shoulderForwardAngle, space.up) * clavicle.rotation;
+                }
                 upper.localRotation = upperRest; lower.localRotation = lowerRest;
                 Vector3 start = upper.position;
                 float a = Vector3.Distance(start, lower.position), b = Vector3.Distance(lower.position, hand.position);
                 Vector3 delta = target - start;
                 float distance = Mathf.Clamp(delta.magnitude, Mathf.Abs(a-b) + .001f, a+b-.002f);
                 Vector3 direction = delta.normalized;
-                Vector3 pole = space.TransformDirection(new Vector3(side * .7f, -.8f, -.2f));
+                Vector3 pole = space.TransformDirection(new Vector3(side * elbowWidth, -.8f, -.2f));
                 Vector3 bend = Vector3.ProjectOnPlane(pole, direction).normalized;
                 float along = (a*a - b*b + distance*distance) / (2 * distance);
                 Vector3 elbow = start + direction * along + bend * Mathf.Sqrt(Mathf.Max(0, a*a-along*along));
@@ -95,6 +123,7 @@ namespace ForestSurvival
             viewArms = Spawn("FirstPersonArms", owner.view.transform);
             viewArms.localPosition = new Vector3(0, -1.65f, -.08f);
             emptyHandStyle = new FirstPersonArmStyle(viewArms.GetComponentsInChildren<Renderer>(true));
+            originalBareHands = viewArms.GetComponentsInChildren<Renderer>(true);
             viewRight = new Arm(viewArms, "R", owner.view.transform); viewLeft = new Arm(viewArms, "L", owner.view.transform);
             muzzleFlash = MuzzleFlashEffect.Create(transform);
             deflectEffect = DeflectImpactEffect.Create(transform);
@@ -103,6 +132,7 @@ namespace ForestSurvival
         }
         public void BindModel(GameObject model)
         {
+            fit = model.GetComponent<SurvivorEquipmentFit>();
             var animator = model.GetComponentInChildren<Animator>();
             if (animator != null && animator.runtimeAnimatorController != null) { animator.Rebind(); animator.Update(0); }
             worldRight = new Arm(model.transform, "R", transform); worldLeft = new Arm(model.transform, "L", transform);
@@ -112,6 +142,17 @@ namespace ForestSurvival
             bool venom = skinId == "venom";
             emptyHandStyle?.SetVenom(venom);
             burner?.SetVenomArms(venom);
+            strongmanSkin = skinId == "strongman";
+            burner?.SetStrongmanArms(strongmanSkin);
+            if (strongmanSkin && strongmanBareHands == null)
+            {
+                strongmanBareHands = BurnerModel.Create("AKM", viewArms);
+                strongmanBareHands.name = "Strongman bare hands";
+                strongmanBareHands.transform.localPosition = new Vector3(0, 1.65f, .08f);
+                strongmanBareHands.SetStrongmanArms(true); strongmanBareHands.ShowHandsOnly();
+            }
+            foreach (var surface in originalBareHands) surface.enabled = !strongmanSkin;
+            if (strongmanBareHands != null) strongmanBareHands.gameObject.SetActive(strongmanSkin);
         }
         static Transform Spawn(string name, Transform parent)
         {
@@ -143,7 +184,7 @@ namespace ForestSurvival
         }
         public void UpdatePose(float aiming, bool firstPerson, bool reloading, float reloadProgress, float moving)
         {
-            burner.Pose(aiming, firstPerson, reloading, reloadProgress);
+            burner.Pose(aiming, firstPerson, reloading, reloadProgress, fit);
             bool equipped = player.GunEquipped || player.KnifeEquipped || player.Healing;
             bool on = player.hasLight && player.flashlight.enabled;
             Quaternion look = player.BodyLookRotation;
@@ -160,6 +201,9 @@ namespace ForestSurvival
             }
             else if (firstPerson && !equipped)
             {
+                if (strongmanSkin && strongmanBareHands != null)
+                    strongmanBareHands.PoseBareHands(player.view.transform.TransformPoint(new Vector3(.27f, -.25f, .5f)),
+                        on ? viewLamp.position : player.view.transform.TransformPoint(new Vector3(-.27f, -.25f, .5f)));
                 viewRight.Pose(player.view.transform.TransformPoint(new Vector3(.32f,-.55f,.1f)), look, 1);
                 viewLeft.Pose(on ? viewLamp.position : player.view.transform.TransformPoint(new Vector3(-.32f,-.55f,.1f)), look, -1);
             }
