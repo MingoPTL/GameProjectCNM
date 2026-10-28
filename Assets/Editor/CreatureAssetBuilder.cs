@@ -238,7 +238,7 @@ namespace ForestSurvival.Editor
         }
         static Vector3 Closest(Vector3 a, Vector3 b, Vector3 p) => a + (b - a) * Mathf.Clamp01(Vector3.Dot(p - a, b - a) / Mathf.Max(.00001f, (b - a).sqrMagnitude));
         sealed class Cell { public Vector3 position, normal; public Vector2 uv; public int count; }
-        static Mesh Reduce(Mesh original, Vector3[] points, Vector3[] normals, float cellSize)
+        internal static Mesh Reduce(Mesh original, Vector3[] points, Vector3[] normals, float cellSize)
         {
             // Cluster in position AND UV space to keep disconnected texture islands separate.
             var map = new Dictionary<(int, int, int, int, int), int>(); var cells = new List<Cell>();

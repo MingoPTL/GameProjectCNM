@@ -5,8 +5,31 @@ namespace ForestSurvival
     public sealed partial class CreatureRig
     {
         SkinnedMeshRenderer[] bossSkins;
-        static readonly Vector3 LandingLeft=new Vector3(.33f,0,-.05f);
-        static readonly Vector3 LandingRight=new Vector3(-.33f,0,-.05f);
+        void CompactBossMeleePose(float p, int variant)
+        {
+            // The trial model has long, low-hanging claws. Use a shoulder-led rake,
+            // preserving limb lengths instead of forcing both wrists down with IK.
+            float load=Smooth(0,.32f,p);
+            float swing=Smooth(.32f,.59f,p);
+            float settle=1-Smooth(.68f,1,p);
+            float sign=variant%2==0?-1:1;
+            bool left=sign>0;
+            Rotate(CreatureBone.Spine,Mathf.Lerp(-3,10,swing)*load*settle,
+                sign*Mathf.Lerp(12,-13,swing)*load*settle);
+            Rotate(CreatureBone.Head,-3*load*settle,-sign*4*load*settle);
+            Rotate(left?CreatureBone.LeftArm:CreatureBone.RightArm,
+                Mathf.Lerp(12,-62,swing)*load*settle,
+                sign*Mathf.Lerp(22,-40,swing)*load*settle,
+                -sign*6*load*settle);
+            Rotate(left?CreatureBone.LeftForearm:CreatureBone.RightForearm,
+                Mathf.Lerp(-12,18,swing)*load*settle);
+            Rotate(left?CreatureBone.LeftHand:CreatureBone.RightHand,-4*load*settle);
+            Rotate(left?CreatureBone.RightArm:CreatureBone.LeftArm,-10*load*settle,0,sign*3*load*settle);
+            Rotate(left?CreatureBone.RightForearm:CreatureBone.LeftForearm,-8*load*settle);
+            bones[0].localPosition+=new Vector3(0,-.035f,.07f)*swing*settle;
+            // Keep a quiet base even if this attack interrupts a running stride.
+            foreach(int leg in new[]{12,13,14,15,16,17})bones[leg].localRotation=restRotations[leg];
+        }
         void SmashPose(ForestEnemy.State state,float p)
         {
             bool wind=state==ForestEnemy.State.DashWarning,air=state==ForestEnemy.State.Dash;
@@ -40,7 +63,7 @@ namespace ForestSurvival
             Rotate(CreatureBone.RightHand,-14*spread);
             foreach(int hand in new[]{8,11})
             {
-                var aligned=Quaternion.FromToRotation(new Vector3(0,-.065f,.023f),restPositions[hand].normalized);
+                var aligned=Quaternion.FromToRotation(palmRestDirection,restPositions[hand].normalized);
                 bones[hand].localRotation=Quaternion.Slerp(bones[hand].localRotation,aligned,hit*weight);
             }
         }
@@ -101,6 +124,12 @@ namespace ForestSurvival
         {
             if(state==ForestEnemy.State.Attack)
             {
+                if(compactBossMelee)
+                {
+                    PlantFoot(12,leftLandingFoot);
+                    PlantFoot(15,rightLandingFoot);
+                    return;
+                }
                 float meleeMix=Smooth(.34f,.5f,p)*(1-Smooth(.68f,.94f,p));
                 float scale=transform.lossyScale.y;
                 bones[0].position+=transform.TransformVector(new Vector3(0,-.35f,.35f))*meleeMix;
@@ -120,7 +149,7 @@ namespace ForestSurvival
             float pin=recovery?1-Smooth(.20f,.98f,p):1;
             float extension=wind?Smooth(.88f,1,p):air?1:strike?1-hit:0;
             Vector3 support=Vector3.forward*(.5f*(air?hit:wind?0:1)*pin);
-            Vector3 left=LandingLeft+support,right=LandingRight+support;
+            Vector3 left=leftLandingFoot+support,right=rightLandingFoot+support;
             // The feet keep a stable stance; extend the pelvis away from them.
             // Never chase a raised foot target or pin the fists to a plane in mid-air.
             if(extension>0)
