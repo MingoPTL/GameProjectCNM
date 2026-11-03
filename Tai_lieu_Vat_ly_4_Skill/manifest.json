@@ -1,0 +1,85 @@
+{
+  "head": "f03e6568e6c08a36c42265ce8fc8196356221fdf",
+  "note": "Snapshot of current working files, which may contain uncommitted changes. Only // HOC: comment lines added.",
+  "files": [
+    {
+      "file": "FireballController.cs",
+      "source": "Assets/Scripts/FireballController.cs",
+      "sha256": "f7f5471bd1efb064894c42a4ce00c99c2b1f44e8c421f3e56542d922a0bd6168",
+      "source_lines": 259
+    },
+    {
+      "file": "ForestEnemySmash.cs",
+      "source": "Assets/Scripts/ForestEnemySmash.cs",
+      "sha256": "86342f0cad2daf78cc22fa05e0369a5e16ea8a4acd1fe8d9a072a1d79fb75896",
+      "source_lines": 217
+    },
+    {
+      "file": "ToxicBallController.cs",
+      "source": "Assets/Scripts/ToxicBallController.cs",
+      "sha256": "d9d77d56d784fdd436c9c050edab4a74bd53349631f39672ac83e0822623b128",
+      "source_lines": 169
+    },
+    {
+      "file": "BossAcidRain.cs",
+      "source": "Assets/Scripts/BossAcidRain.cs",
+      "sha256": "fb2b57e97779be08e9ce3d8aabc27773d2ff1459bc356c8b612cc4f39ebab494",
+      "source_lines": 130
+    },
+    {
+      "file": "AcidRaindrop.cs",
+      "source": "Assets/Scripts/AcidRaindrop.cs",
+      "sha256": "74fa2a5a2464e2d5c98ea955aa9c754fed4897712df7990a8183d6e527683a2c",
+      "source_lines": 149
+    },
+    {
+      "file": "AcidPool.cs",
+      "source": "Assets/Scripts/AcidPool.cs",
+      "sha256": "5a25ce7545c74f5c19f24d5e7e2a31f76e96e724464c19a0df4416efabb6b098",
+      "source_lines": 106
+    },
+    {
+      "file": "ForestEnemy.cs",
+      "source": "Assets/Scripts/ForestEnemy.cs",
+      "sha256": "49612eeb4fb945301e88a244ee21959e736b726b81e4a916226eb39037fa096a",
+      "source_lines": 443
+    },
+    {
+      "file": "SpiderBossCombat.cs",
+      "source": "Assets/Scripts/SpiderBossCombat.cs",
+      "sha256": "95b5b2bf3bac724e167055202b0643805989a523e3d1f427ff6f344b260dd9f0",
+      "source_lines": 131
+    },
+    {
+      "file": "Survivor.cs",
+      "source": "Assets/Scripts/Survivor.cs",
+      "sha256": "0bb2f76e7915ae91c56634009494d570527b94423ddfb6ce06cca393232a55a7",
+      "source_lines": 671
+    },
+    {
+      "file": "CreatureCombat.cs",
+      "source": "Assets/Scripts/CreatureCombat.cs",
+      "sha256": "f1dd876e04a927e8c3f6c57db6a07162d5e250ef0708ea1fc3e1b1f8e498f958",
+      "source_lines": 56
+    },
+    {
+      "file": "IDamageable.cs",
+      "source": "Assets/Scripts/IDamageable.cs",
+      "sha256": "be9c50ecaea9c19df0ccb4502305f81c3aab7b022f20b06a1fbe68a8de82d675",
+      "source_lines": 9
+    },
+    {
+      "file": "KnifeDeflect.cs",
+      "source": "Assets/Scripts/KnifeDeflect.cs",
+      "sha256": "771cdeae9083e17d12090ac5b256b014c27ef1df0ad2852991e5545397ba6240",
+      "source_lines": 46
+    },
+    {
+      "file": "FirstNightConfig.cs",
+      "source": "Assets/Scripts/FirstNightConfig.cs",
+      "sha256": "47ccdd2397f0d515baef16173259750149f047a8a828871d4812307ea0f70d98",
+      "source_lines": 72
+    }
+  ],
+  "extracted_methods": 94
+}

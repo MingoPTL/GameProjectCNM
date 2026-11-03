@@ -14,8 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: venom
   displayName: VENOM
-  description: "S\u1EAFc \u0111en symbiote, \u0111\xF4i m\u1EAFt tr\u1EAFng v\xE0
-    n\u1EE5 c\u01B0\u1EDDi \u0111\u1EA7y r\u0103ng nanh.\nM\u1ED9t di\u1EC7n m\u1EA1o
-    m\u1EDBi cho ng\u01B0\u1EDDi s\u1ED1ng s\xF3t."
+  description: "Black symbiote skin, white eyes and a fanged grin. An alternate survivor appearance."
   modelPrefab: {fileID: 4070287507849283869, guid: 168c50d2b6ce1194a9e1abbb9915e811, type: 3}
   order: 10

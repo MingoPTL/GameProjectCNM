@@ -13,9 +13,7 @@ MonoBehaviour:
   m_Name: Strongman
   m_EditorClassIdentifier: 
   id: strongman
-  displayName: "L\u1EF0C S\u0128"
-  description: "C\u1EB7p k\xEDnh quen thu\u1ED9c, c\u01A1 b\u1EAFp cu\u1ED3n cu\u1ED9n
-    v\xE0 \xE1o l\xF4ng tr\u1EAFng.\nS\u1EB5n s\xE0ng b\u01B0\u1EDBc v\xE0o khu r\u1EEBng
-    Huy\u1EBFt M\u1ED9c."
+  displayName: STRONGMAN
+  description: "A powerful build, familiar glasses and a white fur coat. Ready for Bloodwood Forest."
   modelPrefab: {fileID: 3318184150110412237, guid: 8b4b9481b10cce84f91d95558872b659, type: 3}
   order: 20

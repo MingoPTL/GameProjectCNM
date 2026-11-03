@@ -22,16 +22,18 @@ namespace ForestSurvival
         public static void Line(Vector2 a, Vector2 b, Color color, float thickness = 1)
         {
             Matrix4x4 previous = GUI.matrix;
-            GUIUtility.RotateAroundPivot(Mathf.Atan2(b.y - a.y, b.x - a.x) * Mathf.Rad2Deg, a);
-            Fill(new Rect(a.x, a.y - thickness * .5f, Vector2.Distance(a, b), thickness), color);
+            // Compose in HUD-local coordinates; RotateAroundPivot mixes the scaled GUI pivot space.
+            GUI.matrix = previous * Matrix4x4.TRS(new Vector3(a.x,a.y,0),
+                Quaternion.Euler(0,0,Mathf.Atan2(b.y-a.y,b.x-a.x)*Mathf.Rad2Deg),Vector3.one);
+            Fill(new Rect(0, -thickness * .5f, Vector2.Distance(a, b), thickness), color);
             GUI.matrix = previous;
         }
 
         public static void Diamond(Vector2 center, float radius, Color color)
         {
             Matrix4x4 previous = GUI.matrix;
-            GUIUtility.RotateAroundPivot(45, center);
-            Fill(new Rect(center.x - radius * .5f, center.y - radius * .5f, radius, radius), color);
+            GUI.matrix = previous * Matrix4x4.TRS(new Vector3(center.x,center.y,0),Quaternion.Euler(0,0,45),Vector3.one);
+            Fill(new Rect(-radius * .5f, -radius * .5f, radius, radius), color);
             GUI.matrix = previous;
         }
 
@@ -84,7 +86,8 @@ namespace ForestSurvival
             Color color = kind == SupplyKind.Food ? Ivory : kind == SupplyKind.Ammo ? Amber : Muted;
             if (kind == SupplyKind.Food)
             {
-                Matrix4x4 previous = GUI.matrix; GUIUtility.RotateAroundPivot(35, rect.center);
+                Matrix4x4 previous = GUI.matrix;
+                GUI.matrix=previous*Matrix4x4.Translate(rect.center)*Matrix4x4.Rotate(Quaternion.Euler(0,0,35))*Matrix4x4.Translate(-rect.center);
                 Fill(new Rect(rect.center.x - 4, rect.y + rect.height * .25f, 8, rect.height * .43f), color);
                 Fill(new Rect(rect.center.x - 1, rect.y + 2, 2, rect.height * .25f), color);
                 Fill(new Rect(rect.center.x - 6, rect.y + 2, 12, 2), color);

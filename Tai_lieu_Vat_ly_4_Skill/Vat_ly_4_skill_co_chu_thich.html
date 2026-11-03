@@ -1,0 +1,1469 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vật lý 4 skill boss</title><style>body{font:17px/1.65 system-ui,Segoe UI,sans-serif;color:#1f2937;background:#f4f6f8;margin:0}main{max-width:1160px;margin:auto;padding:32px}h1,h2,h3{line-height:1.3;color:#10283c}section{background:white;padding:26px;margin:24px 0;border:1px solid #dbe1e8;border-radius:10px}pre{background:#111c28;color:#e3edf7;padding:20px;overflow:auto;font:14px/1.65 Consolas,monospace;tab-size:4}pre .comment{color:#93dab5}a{color:#1265a8}nav{background:#e4edf5;padding:20px}small{color:#566579}.note{border-left:4px solid #16877b;padding:10px 18px;background:#eef9f6}@media print{body{background:white}main{padding:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f5f5;color:black;font-size:9pt}pre .comment{color:#286342}section{border:0;padding:0}h2,h3{break-after:avoid}nav{display:none}}</style><main>
+<h1>Code vật lý của 4 skill</h1>
+<p>Bản học đối chiếu trực tiếp source ngày 26/10/2026. Đây là code dự án có chú thích, không phải 4 script độc lập có thể dán vào project trống. Không thay đổi Assets hoặc gameplay.</p>
+<p>Đọc lần lượt: Cầu lửa → Nhảy đập đất → Cầu độc → Mưa axit → Vũng độc → Người chơi. AI là nơi gọi skill; projectile là nơi tính chuyển động/va chạm; Survivor là nơi nhận HP/knockback/choáng.</p>
+<p>File HTML chỉ trình bày các hàm liên quan vật lý/gameplay, trích nguyên văn, có dòng nguồn. ZIP chứa 13 file C# đầy đủ có thêm chú thích // HOC:, cùng cấu hình lưu thực tế để đối chiếu. Một số lệnh gọi VFX/âm thanh còn nằm xen trong hàm gốc, đã đánh dấu; không kèm shader, texture, builder hay thuật toán rig.</p>
+<p>Các con số ở đây không thay thế giá trị Inspector: FireballController có speed mặc định 18 nhưng AI ghi đè rangedSpeed=13,5 từ FirstNight.asset; damage thật của cầu lửa là 18. Cú đập dùng leapHeight=3,3; leapGravity=22; damage tâm=42; bán kính tâm=1,5 và ngoài=3,8; knockback tâm=6, rìa=10; stun=0,65 giây. dashDamage là dữ liệu cũ, không dùng làm damage của smash hiện tại.</p>
+<p>Nhớ phân biệt: Overlap tìm collider trong vùng hiện tại; Cast quét đường di chuyển; Raycast kiểm tra tường/mặt đất; HashSet chống trúng nhiều collider của cùng một người; Spent/smashImpacted chống xử lý lại cùng đòn. NonAlloc giảm cấp phát nhưng phải xử lý trường hợp đầy buffer.</p>
+<p>Giới hạn thực tế: mô phỏng tự viết, không phải mô phỏng chất lỏng; mưa axit rơi tốc độ cố định; cú nhảy phụ thuộc Landscape/NavMesh của game. Có kiểm tra pause và bước nhỏ, nhưng không có nghĩa mọi thuật toán đều bất biến tuyệt đối theo FPS. Tài liệu này kiểm tra tính nguyên vẹn bản sao code, không chạy lại gameplay.
+</p>
+<nav><strong>Mục lục — Ctrl+F để tìm tên hàm</strong><ol><li><a href="#c0">1. Boss nai — Cầu lửa</a></li><li><a href="#c1">2. Boss nai — Nhảy đập đất</a></li><li><a href="#c2">3. Boss nhện — Cầu độc</a></li><li><a href="#c3">4a. Boss nhện — Lập lịch Mưa axit</a></li><li><a href="#c4">4b. Mưa axit — Đường bay và vụ nổ</a></li><li><a href="#c5">5. Dùng chung — Vũng axit và DoT</a></li><li><a href="#c6">6a. AI nai — Nối skill vào state machine</a></li><li><a href="#c7">6b. AI nhện — Tích tụ và luân phiên skill</a></li><li><a href="#c8">7. Người chơi — Damage, knockback, choáng, deflect</a></li><li><a href="#c9">8. Hỗ trợ — Truy vấn tường và cửa sổ phản đòn</a></li><li><a href="#support">Kết nối CharacterController, interface, deflect và cấu hình</a></li></ol></nav>
+<section id="c0"><h2>1. Boss nai — Cầu lửa</h2><p class="note">Giữ tại hai tay → khóa hướng → thả → quét va chạm → trừ HP/đẩy lùi. Bay thẳng, không trọng lực. Vụ nổ hiện tại chỉ là VFX, không tự thêm vùng AoE. Có cơ chế phản đòn bằng dao, đổi owner và nhân damage 3.</p><p>Nguồn: Assets/Scripts/FireballController.cs</p>
+<h3>Awake()</h3><small>Dòng 63 của file nguồn. Bản đầy đủ: Code_co_chu_thich/FireballController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Khởi tạo component. Với projectile, Rigidbody kinematic chỉ hỗ trợ nhận trigger; code tự quyết định vị trí, không để Rigidbody đẩy thêm một lần.</span>
+        void Awake()
+        {
+            body = GetComponent&lt;Rigidbody&gt;(); sphere = GetComponent&lt;SphereCollider&gt;();
+            body.isKinematic = true; body.useGravity = false;
+            body.interpolation = RigidbodyInterpolation.None;
+            sphere.isTrigger = true;
+            direction = transform.forward;
+            particles = GetComponentsInChildren&lt;ParticleSystem&gt;(true);
+            if (fireLight == null) fireLight = GetComponentInChildren&lt;Light&gt;();
+<span class="comment">            // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+            baseIntensity = fireLight != null ? fireLight.intensity : 0;
+<span class="comment">            // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+            baseLightRange = fireLight != null ? fireLight.range : 0;
+            if (spinningCore == null) spinningCore = transform.Find(&quot;Lava Core&quot;);
+            flickerSeed = Random.value * 100;
+        }</code></pre>
+<h3>Initialize()</h3><small>Dòng 79 của file nguồn. Bản đầy đủ: Code_co_chu_thich/FireballController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Gắn chủ sở hữu và dữ liệu khởi tạo. Owner dùng để bỏ qua collider của chính người bắn.</span>
+        public void Initialize(Transform caster, Vector3 forward)
+        {
+            owner = caster;
+            enemyOwner = caster != null ? caster.GetComponent&lt;ForestEnemy&gt;() : null;
+            direction = forward.sqrMagnitude &gt; .0001f ? forward.normalized : transform.forward;
+            transform.rotation = Quaternion.LookRotation(direction,
+                Mathf.Abs(Vector3.Dot(direction, Vector3.up)) &gt; .99f ? Vector3.right : Vector3.up);
+        }</code></pre>
+<h3>HoldForCharge()</h3><small>Dòng 88 của file nguồn. Bản đầy đủ: Code_co_chu_thich/FireballController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Giữ cầu lửa ở trạng thái tích tụ: tắt collider và chưa tính thời gian bay.</span>
+        public void HoldForCharge(Transform caster)
+        {
+            Initialize(caster, caster.forward);
+            IsCharging = true; sphere.enabled = false; Age = 0;
+            foreach (var ps in particles)
+                if (ps.main.simulationSpace == ParticleSystemSimulationSpace.World)
+                    ps.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+            SetChargePose(transform.position, 0);
+        }</code></pre>
+<h3>SetChargePose()</h3><small>Dòng 98 của file nguồn. Bản đầy đủ: Code_co_chu_thich/FireballController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Cập nhật vị trí cầu trên tay. Scale cũng ảnh hưởng bán kính va chạm sau khi thả; phần phóng to hình ảnh chưa cần học.</span>
+        public void SetChargePose(Vector3 position, float progress)
+        {
+            if (!IsCharging || Spent) return;
+            chargeAmount = Mathf.SmoothStep(0, 1, Mathf.Clamp01(progress));
+            MoveTo(position);
+            transform.localScale = Vector3.one * (Mathf.Lerp(.10f, 1.15f, chargeAmount) * sizeMultiplier);
+        }</code></pre>
+<h3>Release()</h3><small>Dòng 106 của file nguồn. Bản đầy đủ: Code_co_chu_thich/FireballController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Kết thúc tích tụ, bật collider, chốt hướng bay và đặt lại tuổi thọ. Sau khi thả không tự đuổi theo player.</span>
+        public void Release(Vector3 forward)
+        {
+            if (Spent || !IsCharging) return;
+            IsCharging = false; chargeAmount = 1; Age = 0;
+            Initialize(owner, forward); sphere.enabled = true;
+            foreach (var ps in particles)
+<span class="comment">                // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+                if (ps.main.simulationSpace == ParticleSystemSimulationSpace.World) ps.Play(false);
+        }</code></pre>
+<h3>Cancel()</h3><small>Dòng 115 của file nguồn. Bản đầy đủ: Code_co_chu_thich/FireballController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Hủy trạng thái hoạt động/đạn đang bay. Với mưa axit, xóa cả vòng cảnh báo để không báo sai.</span>
+        public void Cancel() { if (!Spent) Expire(); }</code></pre>
+<h3>FixedUpdate()</h3><small>Dòng 146 của file nguồn. Bản đầy đủ: Code_co_chu_thich/FireballController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Unity gọi theo bước thời gian vật lý; chuyển dt sang Tick để dùng chung với công cụ kiểm tra.</span>
+        void FixedUpdate() { Tick(Time.fixedDeltaTime); }</code></pre>
+<h3>Tick()</h3><small>Dòng 149 của file nguồn. Bản đầy đủ: Code_co_chu_thich/FireballController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Bước mô phỏng theo dt (giây). Kiểm tra pause/trạng thái trước; cập nhật thời gian, chuyển động và va chạm.</span>
+        public void Tick(float dt)
+        {
+            if (OwnerGone) { Cancel(); return; }
+            if (Spent || SimulationPaused || dt &lt;= 0 || float.IsNaN(dt) || float.IsInfinity(dt)) return;
+            if (IsCharging) return;
+<span class="comment">            // HOC: Cắt dt theo tuổi thọ còn lại để đạn không bay quá thời gian sống.</span>
+            float stepTime = Mathf.Min(dt, Mathf.Max(0, maxLifetime - Age));
+            Vector3 start = Center;
+<span class="comment">            // HOC: Kiểm tra đang chồng lấn ở đầu bước; SphereCast đơn thuần không thay thế tốt trường hợp xuất phát bên trong collider.</span>
+            int count = Physics.OverlapSphereNonAlloc(start, Radius, overlapBuffer, hitMask, Triggers);
+            Collider[] overlaps = count == overlapBuffer.Length ? Physics.OverlapSphere(start, Radius, hitMask, Triggers) : overlapBuffer;
+            if (overlaps != overlapBuffer) count = overlaps.Length;
+            Collider closest = null; Vector3 closestPoint = start; float nearest = float.PositiveInfinity;
+            for (int i = 0; i &lt; count; i++)
+            {
+                if (!CanHit(overlaps[i])) continue;
+                Vector3 point = overlaps[i].ClosestPoint(start);
+                float distance = (point - start).sqrMagnitude;
+                if (distance &lt; nearest) { closest = overlaps[i]; closestPoint = point; nearest = distance; }
+            }
+            if (closest != null) { Impact(closest, closestPoint, start - closestPoint); return; }
+
+            float travel = Mathf.Max(0, speed) * stepTime;
+            count = Physics.SphereCastNonAlloc(start, Radius, direction, castBuffer, travel, hitMask, Triggers);
+<span class="comment">            // HOC: Nếu buffer đầy, truy vấn All để không bỏ sót hit gần nhất. NonAlloc không cam kết kết quả đã sắp xếp.</span>
+            RaycastHit[] hits = count == castBuffer.Length ? Physics.SphereCastAll(start, Radius, direction, travel, hitMask, Triggers) : castBuffer;
+            if (hits != castBuffer) count = hits.Length;
+            int best = -1; nearest = float.PositiveInfinity;
+            for (int i = 0; i &lt; count; i++)
+                if (CanHit(hits[i].collider) &amp;&amp; hits[i].distance &lt; nearest) { best = i; nearest = hits[i].distance; }
+            if (best &gt;= 0)
+            {
+                MoveTo(transform.position + direction * Mathf.Max(0, hits[best].distance));
+                Impact(hits[best].collider, hits[best].point, hits[best].normal);
+                return;
+            }
+<span class="comment">            // Movement is explicit; the Rigidbody supplies trigger callbacks, not a second velocity.</span>
+            MoveTo(transform.position + direction * travel);
+            Age += stepTime;
+            if (Age &gt;= maxLifetime) Expire();
+        }</code></pre>
+<h3>MoveTo()</h3><small>Dòng 188 của file nguồn. Bản đầy đủ: Code_co_chu_thich/FireballController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Đồng bộ Transform và Rigidbody khi projectile tự di chuyển. Ở AI nai, hàm cùng tên giao điểm đích cho NavMeshAgent.</span>
+        void MoveTo(Vector3 position)
+        {
+<span class="comment">            // Keep the visual transform and physics pose identical even when impact/expiry</span>
+<span class="comment">            // deactivates the object before the next physics simulation step.</span>
+            transform.position = position;
+            body.position = position;
+        }</code></pre>
+<h3>CanHit()</h3><small>Dòng 196 của file nguồn. Bản đầy đủ: Code_co_chu_thich/FireballController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Lọc collider hợp lệ: layer, trigger, bản thân và chủ sở hữu. Giúp đạn không nổ ngay trong người boss.</span>
+        bool CanHit(Collider other)
+        {
+            if (other == null || !other.enabled || !other.gameObject.activeInHierarchy) return false;
+            if ((hitMask.value &amp; (1 &lt;&lt; other.gameObject.layer)) == 0 || (other.isTrigger &amp;&amp; !hitTriggers)) return false;
+            if (other.transform.IsChildOf(transform) || (owner != null &amp;&amp; other.transform.IsChildOf(owner))) return false;
+            return other.GetComponentInParent&lt;FireballController&gt;() == null;
+        }</code></pre>
+<h3>OnTriggerEnter()</h3><small>Dòng 204 của file nguồn. Bản đầy đủ: Code_co_chu_thich/FireballController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Đường nhận va chạm bổ sung. Cờ Spent ngăn gây damage lần nữa nếu SphereCast đã xử lý trước đó.</span>
+        void OnTriggerEnter(Collider other)
+        {
+            if (Spent || IsCharging || SimulationPaused || !CanHit(other)) return;
+            Vector3 point = other.ClosestPoint(Center);
+            Impact(other, point, Center - point);
+        }</code></pre>
+<h3>Impact()</h3><small>Dòng 211 của file nguồn. Bản đầy đủ: Code_co_chu_thich/FireballController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Xử lý một lần khi trúng: khóa trạng thái, chọn mục tiêu và gây sát thương. Các lời gọi hiệu ứng chỉ là hook hình ảnh.</span>
+        void Impact(Collider other, Vector3 point, Vector3 normal)
+        {
+            if (Spent) return;
+            var defender = other.GetComponentInParent&lt;Survivor&gt;();
+            if (!Deflected &amp;&amp; defender != null &amp;&amp; defender.TryDeflect(defender.transform.position - direction, true))
+            {
+<span class="comment">                // Transfer ownership so the reflected ball ignores the defender&#x27;s whole rig</span>
+<span class="comment">                // and can hit its original caster. Keep all swept wall/target checks intact.</span>
+                Vector3 target = Center - direction * 20;
+                if (owner != null)
+                {
+                    var casterCollider = owner.GetComponent&lt;Collider&gt;();
+                    target = casterCollider != null ? casterCollider.bounds.center : owner.position + Vector3.up;
+                }
+                Vector3 reflected = target - Center;
+                Initialize(defender.transform, reflected.sqrMagnitude &gt; .0001f ? reflected : -direction);
+                Deflected = true; cancelOnOwnerDeath = false; Age = 0;
+<span class="comment">                // HOC: Cầu lửa phản đòn tăng damage 3 lần; owner đã đổi nên có thể đánh trúng boss cũ.</span>
+                damage *= DeflectDamageMultiplier;
+                foreach (var ps in particles)
+                    if (ps.main.simulationSpace == ParticleSystemSimulationSpace.World)
+<span class="comment">                    // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+                    { ps.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear); ps.Play(false); }
+                return;
+            }
+            Spent = true; sphere.enabled = false;
+            if (normal.sqrMagnitude &lt; .0001f) normal = -direction;
+            normal.Normalize();
+            try
+            {
+<span class="comment">                // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+                if (impactPrefab != null)
+                {
+                    var effect = Instantiate(impactPrefab, point + normal * surfaceOffset, Quaternion.FromToRotation(Vector3.forward, normal));
+                    Destroy(effect, impactLifetime);
+                }
+<span class="comment">                // IDamageable already exists in Bloodwood (ForestEnemy and Survivor implement it).</span>
+                var target = other.GetComponentInParent&lt;IDamageable&gt;();
+                if (playerImpactForce &gt; 0 &amp;&amp; target is Survivor survivor)
+                    survivor.ReceiveImpact(damage, point - direction, playerImpactForce);
+                else target?.TakeDamage(damage, point);
+            }
+            finally { gameObject.SetActive(false); Destroy(gameObject); }
+        }</code></pre>
+<h3>Expire()</h3><small>Dòng 253 của file nguồn. Bản đầy đủ: Code_co_chu_thich/FireballController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Hết tuổi thọ: khóa đạn, tắt collider/object và hủy; không tự gây damage khi hết giờ.</span>
+        void Expire()
+        {
+            Spent = true; sphere.enabled = false;
+            gameObject.SetActive(false); Destroy(gameObject);
+        }</code></pre>
+</section>
+<section id="c1"><h2>2. Boss nai — Nhảy đập đất</h2><p class="note">Chốt hướng → gồng → nhảy có trọng lực + CapsuleCast → chân đáp → tay chạm → AoE → hồi phục. Tên DashWarning là tên state cũ, không có vòng cảnh báo trong skill này. Hai tay lấy tọa độ trung bình xương 8 và 11 làm tâm impact thực tế.</p><p>Nguồn: Assets/Scripts/ForestEnemySmash.cs</p>
+<h3>BeginGroundSmash()</h3><small>Dòng 35 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ForestEnemySmash.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Chốt hướng lao ngay lúc gồng. Người chơi còn thời gian né; không cập nhật mục tiêu liên tục trong cú nhảy.</span>
+        void BeginGroundSmash()
+        {
+            smashImpacted = false;
+<span class="comment">            // Commit here: the player can evade laterally throughout the wind-up.</span>
+            Vector3 offset = player.transform.position - transform.position;
+            offset.y = 0;
+            dashDirection = offset.sqrMagnitude &gt; .01f ? offset.normalized : transform.forward;
+            Face(dashDirection, 1);
+            smashTravel = Mathf.Min(Mathf.Max(0, offset.magnitude - 1.2f * BossScale), config.dashSpeed * config.dashDuration);
+            ChangeState(State.DashWarning, config.dashWarning + .25f);
+            PlayVoice(bossDashClip, .95f, .8f);
+        }</code></pre>
+<h3>BeginSmashLeap()</h3><small>Dòng 48 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ForestEnemySmash.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Tìm điểm đáp hợp lệ rồi tính vận tốc đầu cho quỹ đạo có trọng lực. Tạm tắt cập nhật vị trí của NavMeshAgent.</span>
+        void BeginSmashLeap()
+        {
+            Vector3 start=transform.position;
+            Vector3 goal=start+dashDirection*smashTravel;
+<span class="comment">            // Keep the intended landing on connected walkable terrain. The airborne</span>
+<span class="comment">            // capsule sweep below still checks real walls, branches and ceilings.</span>
+            if(agent.Raycast(goal,out NavMeshHit edge))goal=edge.position-dashDirection*(agent.radius+.08f);
+            if(NavMesh.SamplePosition(goal,out NavMeshHit landing,2,NavMesh.AllAreas))goal=landing.position;
+            else goal=start;
+            leapGround=goal;leapStartY=start.y;LeapPeakHeight=0;
+            float gravity=Mathf.Max(1,config.leapGravity);
+<span class="comment">            // HOC: T = 2√(2h/g): thời gian bay tham chiếu khi điểm đầu/cuối ngang nhau. Chênh độ cao được bù trong vy ở dòng sau.</span>
+            float seconds=2*Mathf.Sqrt(2*config.leapHeight/gravity);
+            Vector3 offset=goal-start;offset.y=0;
+            leapVelocity=offset/seconds;
+<span class="comment">            // HOC: vy = (Δy + 0,5gT²)/T. Khi hai đầu khác cao độ, đỉnh thực tế có thể khác leapHeight.</span>
+            leapVelocity.y=(goal.y-start.y+.5f*gravity*seconds*seconds)/seconds;
+            ChangeState(State.Dash,seconds);
+<span class="comment">            // HOC: Tạm ngắt quyền cập nhật vị trí của agent để agent không kéo boss sát sàn khi đang bay.</span>
+            IsAirborne=true;agent.isStopped=true;agent.updatePosition=false;agent.updateRotation=false;
+        }</code></pre>
+<h3>TickSmashLeap()</h3><small>Dòng 67 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ForestEnemySmash.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Chia bước tối đa 0,02 giây, tích phân trọng lực và quét capsule. Tường/trần/sàn có thể chặn chuyển động.</span>
+        void TickSmashLeap(float dt)
+        {
+<span class="comment">            // Analytic gravity in small swept steps: deterministic under a slow frame,</span>
+<span class="comment">            // with no NavMeshAgent.Move dragging the airborne model along the ground.</span>
+            float remaining=Mathf.Min(dt,3);
+            while(remaining&gt;0 &amp;&amp; IsAirborne)
+            {
+                float step=Mathf.Min(.02f,remaining);remaining-=step;
+<span class="comment">                // HOC: Δp = v·dt − 0,5g·dt². Tính vị trí trước rồi cập nhật vận tốc v := v − g·dt.</span>
+                Vector3 delta=leapVelocity*step-Vector3.up*(.5f*config.leapGravity*step*step);
+                leapVelocity.y-=config.leapGravity*step;
+                Vector3 start=transform.position;float radius=agent.radius*.95f;
+                int count=Physics.CapsuleCastNonAlloc(start+Vector3.up*(radius+.1f),start+Vector3.up*(agent.height-radius),radius,
+                    delta.normalized,hits,delta.magnitude+.03f,~(1&lt;&lt;2),QueryTriggerInteraction.Ignore);
+                float allowed=delta.magnitude;Vector3 normal=Vector3.zero;
+                for(int i=0;i&lt;count;i++)
+                {
+                    var c=hits[i].collider;
+                    if(c.transform.IsChildOf(transform) || c.transform.IsChildOf(player.transform) || c.GetComponentInParent&lt;FireballController&gt;()!=null)continue;
+                    if(hits[i].distance&lt;allowed){allowed=Mathf.Max(0,hits[i].distance-.03f);normal=hits[i].normal;}
+                }
+<span class="comment">                // HOC: Buffer đầy: projectile truy vấn All; cú nhảy chọn dừng bảo thủ để không xuyên vật cản chưa được trả về.</span>
+                if(count==hits.Length){allowed=0;normal=-delta.normalized;}
+                transform.position=start+delta.normalized*allowed;
+                if(normal.sqrMagnitude&gt;.01f)
+                {
+                    if(normal.y&gt;.45f &amp;&amp; leapVelocity.y&lt;0){LandSmash();break;}
+                    leapVelocity.x=leapVelocity.z=0;
+                    if(normal.y&lt;-.2f)leapVelocity.y=Mathf.Min(0,leapVelocity.y);
+                }
+<span class="comment">                // HOC: Ngoài collider, cú nhảy còn dùng Height của địa hình dự án để xác định đáp đất; không phải bộ nhảy độc lập cho mọi map.</span>
+                float ground=ForestRound.Active.Landscape.Height(transform.position.x,transform.position.z);
+                LeapPeakHeight=Mathf.Max(LeapPeakHeight,transform.position.y-leapStartY);
+                if(leapVelocity.y&lt;=0 &amp;&amp; transform.position.y&lt;=ground+.08f){LandSmash();break;}
+            }
+        }</code></pre>
+<h3>LandSmash()</h3><small>Dòng 100 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ForestEnemySmash.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Chân chạm đất trước; chuyển tới phase tiếp đất. Damage chỉ phát khi nắm đấm đạt phase tiếp xúc sau đó.</span>
+        void LandSmash()
+        {
+            CancelSmashLeap();
+            BeginSmashContact();
+<span class="comment">            // Feet land extended, then absorb the load over 0.13 seconds. The normal</span>
+<span class="comment">            // contact event fires when the fists finish descending, not in mid-air.</span>
+            elapsed=duration*CreatureRig.SmashLandingPhase;
+            rig?.Sample(0,State.GroundSmash,CreatureRig.SmashLandingPhase,0,0);
+        }</code></pre>
+<h3>CancelSmashLeap()</h3><small>Dòng 109 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ForestEnemySmash.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Kết thúc điều khiển trên không và trả vị trí cho NavMeshAgent bằng Warp lên mặt đi được.</span>
+        void CancelSmashLeap()
+        {
+            if(!IsAirborne)return;
+            IsAirborne=false;leapVelocity=Vector3.zero;
+            Vector3 ground=transform.position;ground.y=ForestRound.Active.Landscape.Height(ground.x,ground.z);
+            if(NavMesh.SamplePosition(ground,out NavMeshHit landing,2,NavMesh.AllAreas))ground=landing.position;
+            else ground=leapGround;
+            agent.updatePosition=true;
+            if(agent.enabled)agent.Warp(ground);else transform.position=ground;
+        }</code></pre>
+<h3>BeginSmashContact()</h3><small>Dòng 120 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ForestEnemySmash.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Dùng vị trí boss thực sự dừng để đặt điểm đấm; raycast ngăn điểm đấm nằm bên kia tường.</span>
+        void BeginSmashContact()
+        {
+<span class="comment">            // Use the actual stopped position, never the locked target behind an obstacle.</span>
+            SmashPoint = transform.TransformPoint(new Vector3(0, 0, 1.2f)*BossScale);
+<span class="comment">            // Keep the fist on this side of any wall that stopped the dash.</span>
+            Vector3 start = transform.position + Vector3.up * .35f;
+            Vector3 end = SmashPoint + Vector3.up * .35f;
+            if (Physics.Linecast(start, end, out RaycastHit wall, ~(1 &lt;&lt; 2), QueryTriggerInteraction.Ignore)
+                &amp;&amp; !wall.transform.IsChildOf(transform) &amp;&amp; !wall.transform.IsChildOf(player.transform)
+                &amp;&amp; wall.collider != ForestRound.Active.Landscape.GroundCollider)
+                SmashPoint = wall.point - (end - start).normalized * .2f;
+            SmashPoint = GroundPoint(SmashPoint);
+            if (rig != null) rig.SmashGroundTarget = SmashPoint;
+            ChangeState(State.GroundSmash, config.smashStrikeTime);
+        }</code></pre>
+<h3>GroundPoint()</h3><small>Dòng 136 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ForestEnemySmash.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Đưa điểm đánh về độ cao địa hình của game, cộng khoảng hở nhỏ để tránh nằm dưới mặt đất.</span>
+        static Vector3 GroundPoint(Vector3 point)
+        {
+            point.y = ForestRound.Active.Landscape.Height(point.x, point.z) + .025f;
+            return point;
+        }</code></pre>
+<h3>OnGroundSmashImpact()</h3><small>Dòng 144 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ForestEnemySmash.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Sự kiện damage duy nhất của cú đập: truy vấn vùng, lọc trùng người chơi, kiểm tra tường và phân vùng tâm/rìa.</span>
+        public void OnGroundSmashImpact()
+        {
+            if (!IsBoss || Health &lt;= 0 || CurrentState != State.GroundSmash || smashImpacted
+                || ForestRound.Active == null || !ForestRound.Active.SimulationRunning
+                || AttackProgress &lt; CreatureRig.SmashContactPhase) return;
+            smashImpacted = true;
+            SmashImpactCount++;
+            if (rig != null) SmashPoint = GroundPoint((rig.bones[8].position+rig.bones[11].position)*.5f);
+<span class="comment">            // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+            BossSmashImpact.Spawn(SmashPoint, config.smashOuterRadius, ForestRound.Active.transform);
+            float cameraDistance = Vector3.Distance(player.transform.position, SmashPoint);
+            player.ShakeGroundSmash(Mathf.Clamp01(1 - cameraDistance / 16f));
+
+<span class="comment">            // One allocation per special attack avoids a fixed-buffer overflow silently</span>
+<span class="comment">            // dropping the player in a dense debris/forest scene. Deduplicate compound colliders.</span>
+            var affected = new HashSet&lt;Survivor&gt;();
+<span class="comment">            // The survivor motor is intentionally on Ignore Raycast (layer 2).</span>
+<span class="comment">            // Include it for area queries; filter recipients by component below.</span>
+            foreach (Collider collider in Physics.OverlapSphere(SmashPoint, config.smashOuterRadius, ~0, QueryTriggerInteraction.Ignore))
+            {
+                var target = collider.GetComponentInParent&lt;Survivor&gt;();
+                if (target == null || !affected.Add(target)) continue;
+                Vector3 offset = target.transform.position - SmashPoint;
+                float verticalDistance = Mathf.Abs(offset.y); offset.y = 0;
+                if (verticalDistance &gt; 2.5f || offset.magnitude &gt; config.smashOuterRadius) continue;
+                if (!CreatureCombat.ClearPath(SmashPoint + Vector3.up * .4f,
+                    target.transform.position + Vector3.up, transform, target)) continue;
+<span class="comment">                // HOC: Tâm gây damage nặng + đẩy; rìa damage = 0 nhưng lực đẩy mạnh hơn. Cả hai nhận stun.</span>
+                bool center = offset.magnitude &lt;= config.smashCenterRadius;
+                target.ReceiveGroundSmash(center ? config.smashDamage : 0, SmashPoint,
+                    center ? config.smashKnockback * .6f : config.smashKnockback, config.smashStun);
+            }
+        }</code></pre>
+</section>
+<section id="c2"><h2>3. Boss nhện — Cầu độc</h2><p class="note">Tích tụ tại miệng → khóa hướng ở 75% charge → phóng → lực cản giảm tốc → quét va chạm → damage trực tiếp + knockback → tìm sàn và để vũng độc. Biến dạng giọt nước thuộc đồ họa, không phải collider chất lỏng.</p><p>Nguồn: Assets/Scripts/ToxicBallController.cs</p>
+<h3>Awake()</h3><small>Dòng 46 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ToxicBallController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Khởi tạo component. Với projectile, Rigidbody kinematic chỉ hỗ trợ nhận trigger; code tự quyết định vị trí, không để Rigidbody đẩy thêm một lần.</span>
+        void Awake()
+        {
+            sphere=GetComponent&lt;SphereCollider&gt;();sphere.isTrigger=true;
+            body=GetComponent&lt;Rigidbody&gt;();body.isKinematic=true;body.useGravity=false;
+            direction=transform.forward;particles=GetComponentsInChildren&lt;ParticleSystem&gt;();
+            Velocity=direction*speed;
+<span class="comment">            // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+            lightIntensity=toxicLight!=null?toxicLight.intensity:0;
+        }</code></pre>
+<h3>Initialize()</h3><small>Dòng 54 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ToxicBallController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Gắn chủ sở hữu và dữ liệu khởi tạo. Owner dùng để bỏ qua collider của chính người bắn.</span>
+        public void Initialize(Transform caster,Vector3 forward)
+        {
+            owner=caster;Release(forward);
+        }</code></pre>
+<h3>BeginCharge()</h3><small>Dòng 58 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ToxicBallController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Bắt đầu tích tụ cầu độc: vận tốc bằng 0, collider tắt, tiến độ về 0.</span>
+        public void BeginCharge(Transform caster)
+        {
+            if(Spent)return;
+            owner=caster;IsCharging=true;chargeAge=0;ChargeProgress=0;Velocity=Vector3.zero;sphere.enabled=false;
+<span class="comment">            // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+            if(liquidVisual!=null)liquidVisual.ResetCharge();
+        }</code></pre>
+<h3>Release()</h3><small>Dòng 64 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ToxicBallController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Kết thúc tích tụ, bật collider, chốt hướng bay và đặt lại tuổi thọ. Sau khi thả không tự đuổi theo player.</span>
+        public void Release(Vector3 forward)
+        {
+            if(Spent)return;
+            IsCharging=false;PreviewOnly=false;ChargeProgress=1;Age=0;sphere.enabled=true;
+            direction=forward.sqrMagnitude&gt;.00001f?forward.normalized:transform.forward;Velocity=direction*Mathf.Max(0,speed);
+            transform.rotation=Quaternion.LookRotation(direction,Mathf.Abs(direction.y)&gt;.99f?Vector3.right:Vector3.up);
+        }</code></pre>
+<h3>FixedUpdate()</h3><small>Dòng 83 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ToxicBallController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Unity gọi theo bước thời gian vật lý; chuyển dt sang Tick để dùng chung với công cụ kiểm tra.</span>
+        void FixedUpdate()=&gt;Tick(Time.fixedDeltaTime);</code></pre>
+<h3>Tick()</h3><small>Dòng 84 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ToxicBallController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Bước mô phỏng theo dt (giây). Kiểm tra pause/trạng thái trước; cập nhật thời gian, chuyển động và va chạm.</span>
+        public void Tick(float dt)
+        {
+            if(Spent||Paused||dt&lt;=0||float.IsNaN(dt)||float.IsInfinity(dt))return;
+            if(IsCharging)
+            {
+                chargeAge+=dt;ChargeProgress=Mathf.Clamp01(chargeAge/Mathf.Max(.1f,chargeDuration));
+<span class="comment">                // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+                if(liquidVisual!=null)liquidVisual.Simulate(dt,Vector3.zero,true,ChargeProgress);
+                return;
+            }
+            if(PreviewOnly)return;
+            float step=Mathf.Min(dt,Mathf.Max(0,maxLifetime-Age));
+            float remaining=step;
+<span class="comment">            // Small swept substeps cover curved trajectories and keep drag stable at low FPS.</span>
+            while(remaining&gt;.000001f&amp;&amp;!Spent)
+            {
+                float h=Mathf.Min(remaining,.02f);remaining-=h;
+<span class="comment">                // HOC: Tách trọng lực thành hai nửa bước quanh phép tính drag. gravityScale=0 hiện tại nên cầu độc gần như bay thẳng và chậm dần.</span>
+                Vector3 midpoint=Velocity+Physics.gravity*(gravityScale*h*.5f);
+                float magnitude=midpoint.magnitude,drag=Mathf.Max(0,airDrag);
+                Vector3 heading=magnitude&gt;.00001f?midpoint/magnitude:direction;
+<span class="comment">                // HOC: Lực cản bậc hai theo tốc độ: v1=v0/(1+k·v0·dt), s=ln(1+k·v0·dt)/k. k≈0 dùng s=v0·dt.</span>
+                float distance=drag&gt;.000001f?Mathf.Log(1+drag*magnitude*h)/drag:magnitude*h;
+                Vector3 nextVelocity=heading*(magnitude/(1+drag*magnitude*h))+Physics.gravity*(gravityScale*h*.5f);
+                if(distance&gt;.000001f){direction=heading;transform.rotation=Quaternion.LookRotation(direction,Mathf.Abs(direction.y)&gt;.99f?Vector3.right:Vector3.up);}
+                Sweep(distance);if(Spent)return;
+                Velocity=nextVelocity;Age+=h;
+<span class="comment">                // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+                if(liquidVisual!=null)liquidVisual.Simulate(h,Velocity,false,1);
+            }
+            if(Age+.000001f&gt;=maxLifetime)Retire();
+        }</code></pre>
+<h3>Sweep()</h3><small>Dòng 112 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ToxicBallController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Quét toàn bộ đoạn đường của một bước mô phỏng để giảm xuyên vật thể khi đạn bay nhanh.</span>
+        void Sweep(float travel)
+        {
+<span class="comment">            // HOC: Kiểm tra đang chồng lấn ở đầu bước; SphereCast đơn thuần không thay thế tốt trường hợp xuất phát bên trong collider.</span>
+            int count=Physics.OverlapSphereNonAlloc(Center,Radius,overlaps,hitMask,QueryTriggerInteraction.Ignore);
+<span class="comment">            // HOC: Buffer đầy thì lấy danh sách đầy đủ để không mất mục tiêu trong cảnh đông collider.</span>
+            Collider[] contacts=count==overlaps.Length?Physics.OverlapSphere(Center,Radius,hitMask,QueryTriggerInteraction.Ignore):overlaps;
+            if(contacts!=overlaps)count=contacts.Length;
+            Collider nearest=null;float distance=float.PositiveInfinity;Vector3 point=Center;
+            for(int i=0;i&lt;count;i++)if(CanHit(contacts[i]))
+            {Vector3 p=contacts[i].ClosestPoint(Center);float d=(p-Center).sqrMagnitude;if(d&lt;distance){nearest=contacts[i];distance=d;point=p;}}
+            if(nearest!=null){Impact(nearest,point,Center-point);return;}
+            count=Physics.SphereCastNonAlloc(Center,Radius,direction,hits,travel,hitMask,QueryTriggerInteraction.Ignore);
+<span class="comment">            // HOC: Buffer đầy: projectile truy vấn All; cú nhảy chọn dừng bảo thủ để không xuyên vật cản chưa được trả về.</span>
+            RaycastHit[] results=count==hits.Length?Physics.SphereCastAll(Center,Radius,direction,travel,hitMask,QueryTriggerInteraction.Ignore):hits;
+            if(results!=hits)count=results.Length;
+            int best=-1;distance=float.PositiveInfinity;
+            for(int i=0;i&lt;count;i++)if(CanHit(results[i].collider)&amp;&amp;results[i].distance&lt;distance){best=i;distance=results[i].distance;}
+            if(best&gt;=0){Move(transform.position+direction*distance);Impact(results[best].collider,results[best].point,results[best].normal);return;}
+            Move(transform.position+direction*travel);
+        }</code></pre>
+<h3>Move()</h3><small>Dòng 129 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ToxicBallController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Đồng bộ vị trí hiển thị và vị trí vật lý; không gán thêm velocity cho Rigidbody kinematic.</span>
+        void Move(Vector3 p){transform.position=p;body.position=p;}</code></pre>
+<h3>CanHit()</h3><small>Dòng 130 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ToxicBallController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Lọc collider hợp lệ: layer, trigger, bản thân và chủ sở hữu. Giúp đạn không nổ ngay trong người boss.</span>
+        bool CanHit(Collider c)=&gt;c!=null &amp;&amp; c.enabled &amp;&amp; c.gameObject.activeInHierarchy &amp;&amp; !c.isTrigger &amp;&amp;
+            (hitMask.value&amp;(1&lt;&lt;c.gameObject.layer))!=0 &amp;&amp; !c.transform.IsChildOf(transform) &amp;&amp;
+            (owner==null||!c.transform.IsChildOf(owner)) &amp;&amp; c.GetComponentInParent&lt;ToxicBallController&gt;()==null;</code></pre>
+<h3>OnTriggerEnter()</h3><small>Dòng 133 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ToxicBallController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Đường nhận va chạm bổ sung. Cờ Spent ngăn gây damage lần nữa nếu SphereCast đã xử lý trước đó.</span>
+        void OnTriggerEnter(Collider c)
+        {
+            if(Spent||IsCharging||PreviewOnly||Paused||!CanHit(c))return;
+            Vector3 p=c.ClosestPoint(Center);Impact(c,p,Center-p);
+        }</code></pre>
+<h3>Impact()</h3><small>Dòng 138 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ToxicBallController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Xử lý một lần khi trúng: khóa trạng thái, chọn mục tiêu và gây sát thương. Các lời gọi hiệu ứng chỉ là hook hình ảnh.</span>
+        void Impact(Collider collider,Vector3 point,Vector3 normal)
+        {
+            if(Spent)return;Spent=true;sphere.enabled=false;
+            if(normal.sqrMagnitude&lt;.0001f)normal=-direction;normal.Normalize();
+            try
+            {
+<span class="comment">                // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+                if(impactPrefab!=null)Instantiate(impactPrefab,point+normal*.035f,Quaternion.FromToRotation(Vector3.up,normal));
+                IDamageable target=AcidPool.EligibleTarget(collider,owner);
+                if(target is Survivor survivor)survivor.ReceiveToxicImpact(impactDamage,Velocity,playerKnockback);
+                else target?.TakeDamage(impactDamage,point);
+<span class="comment">                // Keep the origin outside a vertical wall; physics rays starting inside</span>
+<span class="comment">                // a collider would otherwise miss that same wall during pool occlusion.</span>
+                Vector3 groundOrigin=point+Vector3.ProjectOnPlane(normal,Vector3.up)*.08f+Vector3.up*.3f;
+                if(poolPrefab!=null &amp;&amp; AcidPool.TryGround(groundOrigin,groundSearchDistance,groundMask,out RaycastHit ground))
+                {
+                    SpawnedPool=Instantiate(poolPrefab,ground.point+ground.normal*.025f,Quaternion.FromToRotation(Vector3.up,ground.normal));
+                    SpawnedPool.Initialize(owner,groundMask,ground.collider);
+                }
+            }
+            finally{Retire();}
+        }</code></pre>
+<h3>Retire()</h3><small>Dòng 159 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ToxicBallController.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Kết thúc đối tượng. VFX được dọn riêng; SetActive(false) ngăn tiếp tục tương tác trước khi Destroy thực thi.</span>
+        void Retire()
+        {
+            Spent=true;sphere.enabled=false;
+<span class="comment">            // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+            if(liquidVisual!=null)liquidVisual.Retire();
+<span class="comment">            // Leave already emitted world-space mist to fade without an abrupt cutoff.</span>
+            foreach(var p in particles)if(p!=null &amp;&amp; p.main.simulationSpace==ParticleSystemSimulationSpace.World)
+            {p.transform.SetParent(null,true);p.Stop(false,ParticleSystemStopBehavior.StopEmitting);Destroy(p.gameObject,2.5f);}
+            gameObject.SetActive(false);Destroy(gameObject);
+        }</code></pre>
+</section>
+<section id="c3"><h2>4a. Boss nhện — Lập lịch Mưa axit</h2><p class="note">Bắn từ xương bụng. Mỗi viên khóa riêng một điểm lúc phóng. Thử bắn 10 viên cách nhau 0,28 giây; hướng nhắm player được xen với điểm ngẫu nhiên. Có thể ít hơn 10 nếu không tìm được sàn hợp lệ.</p><p>Nguồn: Assets/Scripts/BossAcidRain.cs</p>
+<h3>Initialize()</h3><small>Dòng 49 của file nguồn. Bản đầy đủ: Code_co_chu_thich/BossAcidRain.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Gắn chủ sở hữu và dữ liệu khởi tạo. Owner dùng để bỏ qua collider của chính người bắn.</span>
+        public void Initialize(SpiderBossCombat owner)
+        {
+            boss=owner;
+            if(abdomenSocket==null&amp;&amp;owner!=null&amp;&amp;owner.rig!=null&amp;&amp;owner.rig.bones.Length&gt;2)abdomenSocket=owner.rig.bones[2];
+            LoadDefaultAssets();
+            if(glandGlow==null)
+            {
+                glandGlow=new GameObject(&quot;Abdomen / acid pressure glow&quot;).AddComponent&lt;Light&gt;();
+<span class="comment">                // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+                glandGlow.transform.SetParent(transform,false);glandGlow.color=new Color(.38f,1,.09f);
+<span class="comment">                // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+                glandGlow.range=4;glandGlow.intensity=0;glandGlow.shadows=LightShadows.None;
+            }
+        }</code></pre>
+<h3>TryCast()</h3><small>Dòng 61 của file nguồn. Bản đầy đủ: Code_co_chu_thich/BossAcidRain.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Bắt đầu mưa axit nếu không có đợt đang bắn/đạn cũ còn hoạt động và player hợp lệ.</span>
+        public bool TryCast(Survivor player)
+        {
+            if(IsCasting||ActiveDrops&gt;0||player==null||Paused||(boss!=null&amp;&amp;boss.Health&lt;=0))return false;
+            LoadDefaultAssets();
+            target=player;CastAge=0;ShotsLaunched=attempted=0;LaunchPulse=0;marked.Clear();IsCasting=true;
+            return true;
+        }</code></pre>
+<h3>LoadDefaultAssets()</h3><small>Dòng 68 của file nguồn. Bản đầy đủ: Code_co_chu_thich/BossAcidRain.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Nạp prefab impact và vũng độc. Vũng độc chứa logic DoT, nên đây cũng là liên kết gameplay.</span>
+        void LoadDefaultAssets()
+        {
+            if(impactPrefab==null)impactPrefab=Resources.Load&lt;GameObject&gt;(&quot;ToxicBall/AcidExplosion&quot;);
+            if(poolPrefab==null)poolPrefab=Resources.Load&lt;GameObject&gt;(&quot;ToxicBall/AcidPool&quot;)?.GetComponent&lt;AcidPool&gt;();
+        }</code></pre>
+<h3>Update()</h3><small>Dòng 73 của file nguồn. Bản đầy đủ: Code_co_chu_thich/BossAcidRain.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+        void Update()=&gt;Tick(Time.deltaTime);</code></pre>
+<h3>Tick()</h3><small>Dòng 74 của file nguồn. Bản đầy đủ: Code_co_chu_thich/BossAcidRain.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Bước mô phỏng theo dt (giây). Kiểm tra pause/trạng thái trước; cập nhật thời gian, chuyển động và va chạm.</span>
+        public void Tick(float dt)
+        {
+            if(Paused||dt&lt;=0||float.IsNaN(dt)||float.IsInfinity(dt))return;
+            if(boss!=null&amp;&amp;boss.Health&lt;=0){Cancel();return;}
+            LaunchPulse=Mathf.Max(0,LaunchPulse-dt*5);
+<span class="comment">            // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+            if(glandGlow!=null){glandGlow.transform.position=LaunchPosition;glandGlow.intensity=IsCasting?Mathf.Clamp01(CastAge/Mathf.Max(.1f,windup))*1.2f+LaunchPulse*2:0;}
+            if(!IsCasting)return;
+            if(target==null||target.health&lt;=0){Cancel();return;}
+            CastAge+=dt;
+            int count=Mathf.Clamp(shotCount,1,30);
+<span class="comment">            // HOC: Dùng while để frame chậm vẫn phát đủ số lần thử đã tới lịch; điểm không hợp lệ có thể làm số đạn thực bắn ít hơn cấu hình.</span>
+            while(attempted&lt;count&amp;&amp;CastAge&gt;=windup+attempted*Mathf.Max(.08f,shotInterval))
+            {
+                int index=attempted++;
+                if(!TryTarget(index,out RaycastHit ground))continue;
+                var drop=projectilePrefab!=null?Instantiate(projectilePrefab):new GameObject(&quot;Acid rain / &quot;+(index+1)).AddComponent&lt;AcidRaindrop&gt;();
+                drop.transform.position=LaunchPosition;
+                float height=Mathf.Max(4,fallHeight),speed=Mathf.Max(1,fallSpeed);
+<span class="comment">                // Include travel time in the warning; never let a faster fall shorten the dodge window.</span>
+<span class="comment">                // HOC: Đảm bảo rise + height/speed &gt;= minimumWarning để tăng tốc đạn không làm mất thời gian né tối thiểu.</span>
+                float rise=Mathf.Max(.4f,Mathf.Max(ascentDuration,minimumWarning-height/speed));
+                drop.Launch(this,ground,rise,height,speed);
+                drops.Add(drop);marked.Add(ground.point);ShotsLaunched++;LaunchPulse=1;
+            }
+            if(attempted&gt;=count&amp;&amp;CastAge&gt;=windup+(count-1)*Mathf.Max(.08f,shotInterval)+.6f)IsCasting=false;
+        }</code></pre>
+<h3>TryTarget()</h3><small>Dòng 98 của file nguồn. Bản đầy đủ: Code_co_chu_thich/BossAcidRain.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Chọn điểm dưới player hoặc rải ngẫu nhiên; kiểm tra NavMesh, mặt đất và khoảng cách giữa các vòng.</span>
+        bool TryTarget(int index,out RaycastHit ground)
+        {
+            Vector3 center=target.transform.position;
+            for(int attempt=0;attempt&lt;24;attempt++)
+            {
+<span class="comment">                // HOC: Với aimedEvery=3: index 0,3,6,9 nhắm player; các viên khác rải quanh. Index bắt đầu từ 0.</span>
+                bool aimed=index%Mathf.Max(1,aimedEvery)==0&amp;&amp;attempt==0;
+                Vector2 offset=aimed?Vector2.zero:Random.insideUnitCircle*Mathf.Max(1,scatterRadius);
+                Vector3 point=center+new Vector3(offset.x,0,offset.y);
+<span class="comment">                // On the production map, choose a walkable floor rather than a tree or roof.</span>
+                if(boss!=null)
+                {if(!NavMesh.SamplePosition(point,out var nav,1.8f,NavMesh.AllAreas))continue;point=nav.position;}
+                if(!AcidPool.TryGround(point+Vector3.up*1.2f,3,groundMask,out ground))continue;
+                if(Mathf.Abs(ground.point.y-center.y)&gt;2.5f)continue;
+                bool crowded=false;
+                if(!aimed&amp;&amp;attempt&lt;18)foreach(var p in marked)if((p-ground.point).sqrMagnitude&lt;blastRadius*blastRadius*1.7f){crowded=true;break;}
+                if(!crowded)return true;
+            }
+            return AcidPool.TryGround(center+Vector3.up*.8f,2,groundMask,out ground);
+        }</code></pre>
+<h3>Cancel()</h3><small>Dòng 117 của file nguồn. Bản đầy đủ: Code_co_chu_thich/BossAcidRain.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Hủy trạng thái hoạt động/đạn đang bay. Với mưa axit, xóa cả vòng cảnh báo để không báo sai.</span>
+        public void Cancel()
+        {
+<span class="comment">            // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+            IsCasting=false;LaunchPulse=0;if(glandGlow!=null)glandGlow.intensity=0;
+            foreach(var drop in drops)if(drop!=null)drop.Cancel();
+            drops.Clear();
+        }</code></pre>
+<h3>OnDisable()</h3><small>Dòng 123 của file nguồn. Bản đầy đủ: Code_co_chu_thich/BossAcidRain.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Hủy hoạt động khi component/object bị vô hiệu hóa để không còn đạn hoặc cảnh báo mồ côi.</span>
+        void OnDisable()=&gt;Cancel();</code></pre>
+</section>
+<section id="c4"><h2>4b. Mưa axit — Đường bay và vụ nổ</h2><p class="note">Pha lên dùng Bézier bậc ba; pha xuống rơi thẳng tốc độ cố định. SphereCast kiểm tra môi trường, không hit trực tiếp player trên trời. Chạm đất mới OverlapSphere xét AoE; raycast chống damage xuyên tường. Vòng cảnh báo là hook gameplay được giữ, không kèm code vẽ vòng.</p><p>Nguồn: Assets/Scripts/AcidRaindrop.cs</p>
+<h3>Launch()</h3><small>Dòng 31 của file nguồn. Bản đầy đủ: Code_co_chu_thich/AcidRaindrop.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Chốt điểm rơi, thông số damage và các điểm điều khiển quỹ đạo; vòng cảnh báo được tạo ngay khi phóng.</span>
+        public void Launch(BossAcidRain caster,RaycastHit ground,float riseTime,float height,float dropSpeed)
+        {
+            source=caster;owner=caster.transform;TargetPoint=ground.point;start=transform.position;
+            ascent=Mathf.Max(.4f,riseTime);speed=Mathf.Max(1,dropSpeed);sky=TargetPoint+Vector3.up*Mathf.Max(4,height);
+            control1=start+Vector3.up*(height*.9f);
+<span class="comment">            // Match the last Bezier tangent to the downward bullet speed: no snap at the handoff.</span>
+<span class="comment">            // HOC: Đạo hàm cuối Bézier là 3(sky-control2)/ascent = Vector3.down*speed, nối êm sang rơi thẳng.</span>
+            control2=sky+Vector3.up*(speed*ascent/3);
+            radius=Mathf.Max(.2f,caster.blastRadius);damage=caster.damage;knockback=caster.knockback;
+            poolLife=caster.poolLifetime;poolDps=caster.poolDamagePerSecond;
+            groundMask=caster.groundMask;targetMask=caster.targetMask;impactPrefab=caster.impactPrefab;poolPrefab=caster.poolPrefab;
+            expectedImpact=ascent+height/speed;
+            maxLifetime=Mathf.Max(maxLifetime,expectedImpact+2);
+            Warning=AcidRainWarning.Create(ground,radius,groundMask);
+            visual=gameObject.GetComponent&lt;AcidRainVisual&gt;();if(visual==null)visual=gameObject.AddComponent&lt;AcidRainVisual&gt;();
+<span class="comment">            // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+            visual.Build();initialized=true;SetHeading(Vector3.up);
+        }</code></pre>
+<h3>Update()</h3><small>Dòng 47 của file nguồn. Bản đầy đủ: Code_co_chu_thich/AcidRaindrop.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+        void Update()
+        {
+<span class="comment">            // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+            if(visual!=null)visual.SetPaused(Paused);
+            Tick(Time.deltaTime);
+        }</code></pre>
+<h3>Tick()</h3><small>Dòng 52 của file nguồn. Bản đầy đủ: Code_co_chu_thich/AcidRaindrop.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Bước mô phỏng theo dt (giây). Kiểm tra pause/trạng thái trước; cập nhật thời gian, chuyển động và va chạm.</span>
+        public void Tick(float dt)
+        {
+            if(!initialized||Spent||Paused||dt&lt;=0||float.IsNaN(dt)||float.IsInfinity(dt))return;
+            if(source==null||!source.isActiveAndEnabled){Cancel();return;}
+<span class="comment">            // Curved portions are substepped too, so a slow frame cannot skip a solid ceiling.</span>
+            float remaining=Mathf.Min(dt,Mathf.Max(0,maxLifetime-Age));
+            while(remaining&gt;.000001f&amp;&amp;!Spent)
+            {
+                float step=Mathf.Min(.02f,remaining);
+                if(Age&lt;ascent)step=Mathf.Min(step,ascent-Age);
+                remaining-=step;Age+=step;
+                Vector3 next;
+                if(!Falling)
+                {
+                    float t=Mathf.Clamp01(Age/ascent),s=1-t;
+<span class="comment">                    // HOC: Bézier bậc 3: (1−t)³P0 + 3(1−t)²tP1 + 3(1−t)t²P2 + t³P3. Pha lên là đường cong điều khiển, không phải rơi tự do.</span>
+                    next=s*s*s*start+3*s*s*t*control1+3*s*t*t*control2+t*t*t*sky;
+                    if(Age&gt;=ascent-.00001f){Falling=true;next=sky;}
+                }
+<span class="comment">                // HOC: Pha rơi có tốc độ không đổi, không gia tốc trọng trường. Mục tiêu đã chốt, không homing.</span>
+                else next=transform.position+Vector3.down*(speed*step);
+                Vector3 delta=next-transform.position;
+                Velocity=delta/Mathf.Max(.000001f,step);SetHeading(Velocity);
+                if(Sweep(transform.position,delta,out RaycastHit hit))
+                {
+<span class="comment">                    // An obstructed upward launch fizzles. It never causes unannounced damage below.</span>
+                    if(Age&lt;ascent-.00001f)Cancel();else Impact(hit);
+                    break;
+                }
+                transform.position=next;
+                if(Warning!=null)Warning.SetProgress(Age/expectedImpact);
+<span class="comment">                // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+                if(visual!=null)visual.Tick(step);
+            }
+            if(!Spent&amp;&amp;Age&gt;=maxLifetime-.00001f)Cancel();
+        }</code></pre>
+<h3>SetHeading()</h3><small>Dòng 85 của file nguồn. Bản đầy đủ: Code_co_chu_thich/AcidRaindrop.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Xoay trục trước theo vận tốc. Chọn trục up dự phòng khi bay thẳng đứng để tránh LookRotation suy biến.</span>
+        void SetHeading(Vector3 velocity)
+        {
+            if(velocity.sqrMagnitude&lt;.00001f)return;
+            Vector3 forward=velocity.normalized;
+            transform.rotation=Quaternion.LookRotation(forward,Mathf.Abs(forward.y)&gt;.98f?Vector3.forward:Vector3.up);
+        }</code></pre>
+<h3>Solid()</h3><small>Dòng 91 của file nguồn. Bản đầy đủ: Code_co_chu_thich/AcidRaindrop.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Mưa axit chỉ xem môi trường là vật cản đường bay; nhân vật được xét khi nổ AoE, không phải hit trực tiếp trên trời.</span>
+        bool Solid(Collider collider)
+        {
+            return collider!=null&amp;&amp;!collider.isTrigger&amp;&amp;!collider.transform.IsChildOf(transform)&amp;&amp;
+                (owner==null||!collider.transform.IsChildOf(owner))&amp;&amp;collider.GetComponentInParent&lt;IDamageable&gt;()==null&amp;&amp;
+                collider.GetComponentInParent&lt;ToxicBallController&gt;()==null&amp;&amp;collider.GetComponentInParent&lt;AcidRaindrop&gt;()==null;
+        }</code></pre>
+<h3>Sweep()</h3><small>Dòng 97 của file nguồn. Bản đầy đủ: Code_co_chu_thich/AcidRaindrop.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Quét toàn bộ đoạn đường của một bước mô phỏng để giảm xuyên vật thể khi đạn bay nhanh.</span>
+        bool Sweep(Vector3 from,Vector3 delta,out RaycastHit best)
+        {
+            best=new RaycastHit();float nearest=float.PositiveInfinity;bool found=false;
+            if(delta.sqrMagnitude&lt;.00000001f)return false;
+            foreach(var hit in Physics.SphereCastAll(from,collisionRadius,delta.normalized,delta.magnitude,groundMask,QueryTriggerInteraction.Ignore))
+                if(Solid(hit.collider)&amp;&amp;hit.distance&lt;nearest){best=hit;nearest=hit.distance;found=true;}
+            return found;
+        }</code></pre>
+<h3>Impact()</h3><small>Dòng 105 của file nguồn. Bản đầy đủ: Code_co_chu_thich/AcidRaindrop.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Xử lý một lần khi trúng: khóa trạng thái, chọn mục tiêu và gây sát thương. Các lời gọi hiệu ứng chỉ là hook hình ảnh.</span>
+        void Impact(RaycastHit hit)
+        {
+            if(Spent)return;
+            Spent=true;ImpactCount++;RemoveWarning();
+<span class="comment">            // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+            if(impactPrefab!=null)Instantiate(impactPrefab,hit.point+hit.normal*.035f,Quaternion.FromToRotation(Vector3.up,hit.normal));
+            damaged.Clear();
+            foreach(var collider in Physics.OverlapSphere(hit.point,radius,targetMask,QueryTriggerInteraction.Collide))
+            {
+                var target=AcidPool.EligibleTarget(collider,owner);
+                if(target==null||damaged.Contains(target))continue;
+                Vector3 closest=collider.ClosestPoint(hit.point+Vector3.up*.15f);
+                if(Occluded(hit.point+hit.normal*.16f,closest))continue;
+<span class="comment">                // HOC: Mỗi đối tượng chỉ được nhận một lần trong cùng đợt xét, dù có nhiều collider. Các vũng khác nhau vẫn có thể cộng damage.</span>
+                damaged.Add(target);
+                if(target is Survivor player)
+                {
+                    Vector3 away=player.transform.position-hit.point;away.y=0;
+                    if(away.sqrMagnitude&lt;.001f)away=-player.transform.forward;
+                    player.ReceiveToxicImpact(damage,away,knockback);
+                }
+                else target.TakeDamage(damage,hit.point);
+            }
+<span class="comment">            // Only lay a pool on the struck floor; do not project acid through roofs to the player below.</span>
+<span class="comment">            // HOC: Chỉ đặt vũng lên mặt đủ hướng lên; không bắn ray xuyên mái để đặt vũng ở sàn bên dưới.</span>
+            if(poolPrefab!=null&amp;&amp;hit.normal.y&gt;.55f)
+            {
+                SpawnedPool=Instantiate(poolPrefab,hit.point+hit.normal*.025f,Quaternion.FromToRotation(Vector3.up,hit.normal));
+                SpawnedPool.radius=radius;SpawnedPool.lifetime=poolLife;SpawnedPool.damagePerSecond=poolDps;
+                SpawnedPool.groundMask=groundMask;SpawnedPool.targetMask=targetMask;
+                SpawnedPool.Initialize(owner,groundMask,hit.collider);
+            }
+            Retire();
+        }</code></pre>
+<h3>Occluded()</h3><small>Dòng 136 của file nguồn. Bản đầy đủ: Code_co_chu_thich/AcidRaindrop.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Raycast kiểm tra vật cản từ tâm nổ đến mục tiêu; tránh gây damage xuyên tường/mái.</span>
+        bool Occluded(Vector3 from,Vector3 to)
+        {
+            Vector3 delta=to-from;if(delta.sqrMagnitude&lt;.00001f)return false;
+            foreach(var h in Physics.RaycastAll(from,delta.normalized,delta.magnitude,groundMask,QueryTriggerInteraction.Ignore))
+                if(Solid(h.collider))return true;
+            return false;
+        }</code></pre>
+<h3>Cancel()</h3><small>Dòng 143 của file nguồn. Bản đầy đủ: Code_co_chu_thich/AcidRaindrop.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Hủy trạng thái hoạt động/đạn đang bay. Với mưa axit, xóa cả vòng cảnh báo để không báo sai.</span>
+        public void Cancel(){if(Spent)return;Spent=true;RemoveWarning();Retire();}</code></pre>
+<h3>RemoveWarning()</h3><small>Dòng 144 của file nguồn. Bản đầy đủ: Code_co_chu_thich/AcidRaindrop.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Dọn vòng cảnh báo khi viên đạn va chạm, bị hủy hoặc hết thời gian; đây là hook báo hiệu gameplay.</span>
+        void RemoveWarning(){if(Warning!=null){Warning.gameObject.SetActive(false);Destroy(Warning.gameObject);Warning=null;}}</code></pre>
+<h3>Retire()</h3><small>Dòng 145 của file nguồn. Bản đầy đủ: Code_co_chu_thich/AcidRaindrop.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Kết thúc đối tượng. VFX được dọn riêng; SetActive(false) ngăn tiếp tục tương tác trước khi Destroy thực thi.</span>
+<span class="comment">        // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+        void Retire(){if(visual!=null)visual.StopTrail();gameObject.SetActive(false);Destroy(gameObject);}</code></pre>
+<h3>OnDisable()</h3><small>Dòng 146 của file nguồn. Bản đầy đủ: Code_co_chu_thich/AcidRaindrop.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Hủy hoạt động khi component/object bị vô hiệu hóa để không còn đạn hoặc cảnh báo mồ côi.</span>
+        void OnDisable(){if(initialized&amp;&amp;!Spent)Cancel();}</code></pre>
+<h3>OnDestroy()</h3><small>Dòng 147 của file nguồn. Bản đầy đủ: Code_co_chu_thich/AcidRaindrop.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Dọn tài nguyên/tham chiếu khi object bị hủy. Không phải điểm gây sát thương.</span>
+        void OnDestroy()=&gt;RemoveWarning();</code></pre>
+</section>
+<section id="c5"><h2>5. Dùng chung — Vũng axit và DoT</h2><p class="note">Cầu độc và mưa axit dùng cùng AcidPool. Mỗi vũng có timer và HashSet riêng. Chỉ đứng trong vùng mới bị tick; rời vùng không còn độc lưu trên người. Các vũng có thể cộng dồn. Conform() chỉ làm mesh bám mặt sàn, xem sau ở bài đồ họa.</p><p>Nguồn: Assets/Scripts/AcidPool.cs</p>
+<h3>EligibleTarget()</h3><small>Dòng 29 của file nguồn. Bản đầy đủ: Code_co_chu_thich/AcidPool.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Chỉ cho người chơi hoặc bia AcidSusceptible nhận độc; loại chủ bắn và các boss/quái khác.</span>
+        public static IDamageable EligibleTarget(Collider c,Transform owner)
+        {
+            if(c==null || (owner!=null&amp;&amp;c.transform.IsChildOf(owner)))return null;
+            if(c.GetComponentInParent&lt;Survivor&gt;()==null &amp;&amp; c.GetComponentInParent&lt;AcidSusceptible&gt;()==null)return null;
+            return c.GetComponentInParent&lt;IDamageable&gt;();
+        }</code></pre>
+<h3>TryGround()</h3><small>Dòng 35 của file nguồn. Bản đầy đủ: Code_co_chu_thich/AcidPool.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Bắn ray xuống, chọn mặt đủ hướng lên và gần nhất; bỏ qua nhân vật/projectile để không đặt vũng trên người.</span>
+        public static bool TryGround(Vector3 origin,float distance,LayerMask mask,out RaycastHit ground)
+        {
+            ground=new RaycastHit();float nearest=float.PositiveInfinity;bool found=false;
+            foreach(var h in Physics.RaycastAll(origin,Vector3.down,distance,mask,QueryTriggerInteraction.Ignore))
+            {
+                if(h.normal.y&lt;.55f||h.collider.GetComponentInParent&lt;IDamageable&gt;()!=null||h.collider.GetComponentInParent&lt;ToxicBallController&gt;()!=null)continue;
+                if(h.distance&lt;nearest){nearest=h.distance;ground=h;found=true;}
+            }
+            return found;
+        }</code></pre>
+<h3>Initialize()</h3><small>Dòng 45 của file nguồn. Bản đầy đủ: Code_co_chu_thich/AcidPool.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Gắn chủ sở hữu và dữ liệu khởi tạo. Owner dùng để bỏ qua collider của chính người bắn.</span>
+        public void Initialize(Transform caster,LayerMask mask,Collider support)
+        {
+            owner=caster;groundMask=mask;groundCollider=support;Conform();
+        }</code></pre>
+<h3>Update()</h3><small>Dòng 50 của file nguồn. Bản đầy đủ: Code_co_chu_thich/AcidPool.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+        void Update()=&gt;Tick(Time.deltaTime);</code></pre>
+<h3>Tick()</h3><small>Dòng 51 của file nguồn. Bản đầy đủ: Code_co_chu_thich/AcidPool.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Bước mô phỏng theo dt (giây). Kiểm tra pause/trạng thái trước; cập nhật thời gian, chuyển động và va chạm.</span>
+        public void Tick(float dt)
+        {
+            if(Expired||Paused||dt&lt;=0||float.IsNaN(dt)||float.IsInfinity(dt))return;
+            float step=Mathf.Min(dt,Mathf.Max(0,lifetime-Age));Age+=step;accumulator+=step;
+            float interval=Mathf.Max(.05f,tickInterval);
+<span class="comment">            // HOC: Tích lũy thời gian và phát bù tick khi frame dài. damagePerSecond=8, interval=0,5 → mỗi tick 4 HP.</span>
+            while(accumulator+.00001f&gt;=interval){accumulator-=interval;ApplyDamage(Mathf.Max(0,damagePerSecond)*interval);TickCount++;}
+            float fade=Mathf.SmoothStep(0,1,Mathf.Clamp01(Age/.25f))*Mathf.Clamp01((lifetime-Age)/1.1f);
+<span class="comment">            // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+            if(surfaceRenderer!=null){block.SetFloat(&quot;_Fade&quot;,fade);surfaceRenderer.SetPropertyBlock(block);}
+            if(glow!=null)glow.intensity=fade*.65f;
+            if(Age&gt;=lifetime){Expired=true;gameObject.SetActive(false);Destroy(gameObject);}
+        }</code></pre>
+<h3>ApplyDamage()</h3><small>Dòng 62 của file nguồn. Bản đầy đủ: Code_co_chu_thich/AcidPool.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Mỗi tick xét vùng vũng độc, kiểm tra mặt sàn/tường và loại trùng collider trước khi trừ máu.</span>
+        void ApplyDamage(float amount)
+        {
+            damaged.Clear();Vector3 up=transform.up;
+            int count=Physics.OverlapBoxNonAlloc(transform.position+up*contactHeight*.5f,new Vector3(radius,contactHeight*.5f,radius),buffer,transform.rotation,targetMask,QueryTriggerInteraction.Collide);
+            Collider[] contacts=count==buffer.Length?Physics.OverlapBox(transform.position+up*contactHeight*.5f,new Vector3(radius,contactHeight*.5f,radius),transform.rotation,targetMask,QueryTriggerInteraction.Collide):buffer;
+            if(contacts!=buffer)count=contacts.Length;
+            for(int i=0;i&lt;count;i++)
+            {
+                var c=contacts[i];var target=EligibleTarget(c,owner);if(target==null||damaged.Contains(target))continue;
+                Vector3 closest=c.ClosestPoint(transform.position),local=transform.InverseTransformPoint(closest);
+                if(new Vector2(local.x,local.z).sqrMagnitude&gt;radius*radius||Mathf.Abs(local.y)&gt;contactHeight)continue;
+<span class="comment">                // A pool cannot hurt through walls or spill its damage onto a lower floor.</span>
+                if(!TryGround(closest+Vector3.up*.25f,.75f,groundMask,out RaycastHit support))continue;
+                if(Mathf.Abs(Vector3.Dot(support.point-transform.position,up))&gt;.45f)continue;
+                if(Blocked(transform.position+up*.15f,closest+up*.15f))continue;
+<span class="comment">                // HOC: Mỗi đối tượng chỉ được nhận một lần trong cùng đợt xét, dù có nhiều collider. Các vũng khác nhau vẫn có thể cộng damage.</span>
+                damaged.Add(target);
+                if(target is Survivor survivor)survivor.ReceivePoisonTick(amount,closest);
+                else target.TakeDamage(amount,closest);
+            }
+        }</code></pre>
+<h3>Blocked()</h3><small>Dòng 82 của file nguồn. Bản đầy đủ: Code_co_chu_thich/AcidPool.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Kiểm tra tường giữa tâm vũng và điểm tiếp xúc; bỏ qua collider sàn đỡ vũng và đối tượng nhận damage.</span>
+        bool Blocked(Vector3 from,Vector3 to)
+        {
+            Vector3 delta=to-from;if(delta.sqrMagnitude&lt;.00001f)return false;
+            foreach(var h in Physics.RaycastAll(from,delta.normalized,delta.magnitude,groundMask,QueryTriggerInteraction.Ignore))
+                if(h.collider!=groundCollider&amp;&amp;h.collider.GetComponentInParent&lt;IDamageable&gt;()==null)return true;
+            return false;
+        }</code></pre>
+</section>
+<section id="c6"><h2>6a. AI nai — Nối skill vào state machine</h2><p class="note">Tick đầy đủ được giữ để thấy thứ tự ưu tiên và thời điểm phát damage. Có cả nhánh đòn thường/đi tuần làm ngữ cảnh. CreatureRig.Sample chỉ được gọi để đồng bộ pose/tọa độ tay; không kèm thuật toán diễn hoạt.</p><p>Nguồn: Assets/Scripts/ForestEnemy.cs</p>
+<h3>Tick()</h3><small>Dòng 145 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ForestEnemy.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Bước mô phỏng theo dt (giây). Kiểm tra pause/trạng thái trước; cập nhật thời gian, chuyển động và va chạm.</span>
+        public void Tick(float dt)
+        {
+            if (director == null || ForestRound.Active == null) return;
+            bool paused = !ForestRound.Active.SimulationRunning;
+            if (paused)
+            {
+                if (agent.enabled &amp;&amp; agent.isOnNavMesh) agent.isStopped = true;
+                if (!wasPaused) { voice.Pause(); SetTrails(false); }
+                wasPaused = true; return;
+            }
+            if (wasPaused) { voice.UnPause(); wasPaused = false; SetAgentMovement(); }
+            if (CurrentState == State.Dead)
+            {
+                UpdateSmashGlow(0);
+                corpseTime += dt;
+                flashRemaining -= dt; UpdateTint();
+                rig?.Sample(0, State.Dead, corpseTime / 1.1f, 0, dt);
+                if (corpseTime &gt; 4) transform.position -= Vector3.up * dt * .4f;
+                if (corpseTime &gt; 6) Destroy(gameObject);
+                return;
+            }
+            if (!agent.enabled || !agent.isOnNavMesh) return;
+            float previousPhase = AttackProgress;
+            elapsed += dt; pathWait -= dt; dashWait -= dt; rangedWait -= dt; memory -= dt; flashRemaining -= dt;
+            if (!IsAirborne &amp;&amp; knockback.sqrMagnitude &gt; .001f)
+            { MoveSwept(knockback.normalized, knockback.magnitude * dt); knockback = Vector3.MoveTowards(knockback, Vector3.zero, dt * 14); }
+            Vector3 delta = player.transform.position - transform.position; delta.y = 0;
+            float distance = delta.magnitude;
+            bool visible = distance &lt; 32 &amp;&amp; HasSight();
+            if (visible || (Time.time - player.LastShotTime &lt; .6f &amp;&amp; distance &lt; 42))
+            { lastKnown = player.transform.position; memory = 7; if (CurrentState == State.Patrol) ChangeState(State.Detect, .5f); }
+            UpdateTint();
+            switch (CurrentState)
+            {
+                case State.Patrol:
+                    if (pathWait &lt;= 0 &amp;&amp; (!agent.hasPath || agent.remainingDistance &lt; 1))
+                    {
+                        Vector2 offset = Random.insideUnitCircle * 6;
+                        if (NavMesh.SamplePosition(home + new Vector3(offset.x,0,offset.y), out NavMeshHit patrol, 3, NavMesh.AllAreas)) MoveTo(patrol.position);
+                        pathWait = 2;
+                    }
+                    break;
+                case State.Detect:
+                    Face(delta, dt); if (elapsed &gt;= duration) ChangeState(State.Chase); break;
+                case State.Chase:
+                    if (distance &lt;= Range &amp;&amp; visible) { BeginAttack(); break; }
+                    if (IsBoss &amp;&amp; visible &amp;&amp; distance &gt; 5 &amp;&amp; distance &lt; 25 &amp;&amp; rangedWait &lt;= 0)
+                    { BeginRanged(); break; }
+                    if (IsBoss &amp;&amp; visible &amp;&amp; distance &gt; 5 &amp;&amp; distance &lt; 14 &amp;&amp; dashWait &lt;= 0)
+                    {
+                        BeginGroundSmash(); break;
+                    }
+                    if (memory &lt;= 0 &amp;&amp; !IsBoss) { home = transform.position; ChangeState(State.Patrol); break; }
+                    if (pathWait &lt;= 0) { MoveTo(IsBoss ? player.transform.position : lastKnown); pathWait = .2f; }
+                    break;
+                case State.Attack:
+                    if (AttackProgress &lt; .25f) Face(delta, dt);
+<span class="comment">                    // Sweep several pose samples even on a slow frame; one attack can damage only once.</span>
+                    float from = Mathf.Max(previousPhase, .40f), to = Mathf.Min(AttackProgress, .68f);
+                    if (to &gt;= from &amp;&amp; previousPhase &lt; .68f &amp;&amp; AttackProgress &gt;= .40f)
+                    {
+                        int steps = Mathf.Max(1, Mathf.CeilToInt((to - from) / .035f));
+                        for (int i = 0; i &lt;= steps; i++)
+                        {
+                            float phase = Mathf.Lerp(from, to, (float)i / steps);
+                            rig?.Sample(0, State.Attack, phase, attackVariant, 0);
+                            if (Kind == CreatureKind.Wolf &amp;&amp; phase &lt; .55f) MoveSwept(transform.forward, .35f / (steps + 1) * Mathf.Clamp01((to - from) / .15f));
+                            CheckMelee();
+                        }
+                    }
+                    SetTrails(AttackProgress &gt;= .34f &amp;&amp; AttackProgress &lt;= .7f);
+                    if (elapsed &gt;= duration) ChangeState(State.Recover, IsBoss ? 1.05f : Kind == CreatureKind.Wolf ? .55f : .65f);
+                    break;
+                case State.Ranged:
+<span class="comment">                    // Lock aim for the final ~0.3 seconds so sideways movement can dodge.</span>
+                    if (AttackProgress &lt; .66f) { Face(delta, dt); rangedTarget = player.transform.position + Vector3.up * .95f; }
+                    if (!released &amp;&amp; AttackProgress &gt;= CreatureRig.RangedReleasePhase)
+                    {
+                        rig?.Sample(0, State.Ranged, CreatureRig.RangedReleasePhase, 0, 0);
+                        UpdateHeldFireballs(1); ReleaseFireballs(); released = true;
+                    }
+                    if (elapsed &gt;= duration) { rangedWait = config.rangedCooldown; ChangeState(State.Recover, .8f); }
+                    break;
+                case State.DashWarning:
+                    if (elapsed &gt;= duration) BeginSmashLeap(); break;
+                case State.Dash:
+                    TickSmashLeap(dt);
+                    break;
+                case State.GroundSmash:
+                    if (!smashImpacted &amp;&amp; AttackProgress &gt;= CreatureRig.SmashContactPhase)
+                    {
+                        rig?.Sample(0, State.GroundSmash, CreatureRig.SmashContactPhase, 0, 0);
+                        OnGroundSmashImpact();
+                    }
+                    if (elapsed &gt;= duration) { ChangeState(State.SmashRecovery, config.smashRecovery); PlayVoice(bossMeleeClip, .6f, .9f); }
+                    break;
+                case State.SmashRecovery:
+                    if (elapsed &gt;= duration) { dashWait = config.dashCooldown; ChangeState(State.Chase); }
+                    break;
+                case State.Recover:
+                case State.Stunned:
+                    if (elapsed &gt;= duration) ChangeState(State.Chase); break;
+            }
+            rig?.Sample(CurrentState == State.Chase || CurrentState == State.Patrol ? agent.velocity.magnitude : CurrentState == State.Dash ? config.dashSpeed : 0,
+                CurrentState, AttackProgress, attackVariant, dt);
+            if (CurrentState == State.Ranged &amp;&amp; !released) UpdateHeldFireballs(elapsed / config.fireballChargeTime);
+            if (IsBoss) UpdateSmashGlow(dt);
+        }</code></pre>
+<h3>BeginRanged()</h3><small>Dòng 271 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ForestEnemy.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Boss nai tạo đúng hai cầu lửa, ghi đè tốc độ/damage từ FirstNightConfig rồi giữ tại hai tay.</span>
+        void BeginRanged()
+        {
+            released = false; rangedTarget = player.transform.position + Vector3.up * .95f;
+            ChangeState(State.Ranged, config.fireballChargeTime / CreatureRig.RangedReleasePhase); PlayVoice(bossRangedClip, .9f, .85f);
+            var prefab = config.fireballPrefab != null ? config.fireballPrefab : Resources.Load&lt;GameObject&gt;(&quot;Fireball/Fireball&quot;);
+            if (prefab == null || prefab.GetComponent&lt;FireballController&gt;() == null)
+            { Debug.LogError(&quot;BossNai requires the Fireball prefab.&quot;, this); rangedWait = config.rangedCooldown; ChangeState(State.Recover, .8f); return; }
+            for (int i = 0; i &lt; 2; i++)
+            {
+                var ball = Instantiate(prefab, HandFireballPosition(i), transform.rotation).GetComponent&lt;FireballController&gt;();
+                ball.transform.SetParent(ForestRound.Active.transform, true);
+                ball.speed = config.rangedSpeed; ball.damage = config.rangedDamage; ball.playerImpactForce = config.bossFireballKnockback;
+                ball.sizeMultiplier = config.bossFireballScale;
+                ball.cancelOnOwnerDeath = true; ball.HoldForCharge(transform); heldFireballs[i] = ball;
+            }
+        }</code></pre>
+<h3>HandFireballPosition()</h3><small>Dòng 309 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ForestEnemy.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Lấy vị trí xương bàn tay làm gốc phóng; đây là liên kết tọa độ giữa animation và projectile.</span>
+        Vector3 HandFireballPosition(int index)
+        {
+            Vector3 hand = rig != null ? rig.bones[index == 0 ? (int)CreatureBone.LeftHand : (int)CreatureBone.RightHand].position
+                : transform.position + Vector3.up * 2.5f + transform.right * (index == 0 ? .6f : -.6f);
+            return hand + Vector3.up * (.24f * config.bossFireballScale) + transform.forward * (.12f * BossScale);
+        }</code></pre>
+<h3>UpdateHeldFireballs()</h3><small>Dòng 315 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ForestEnemy.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Mỗi frame đang tích tụ, cập nhật vị trí hai cầu theo tay và tiến độ charge.</span>
+        void UpdateHeldFireballs(float progress)
+        {
+            for (int i = 0; i &lt; heldFireballs.Length; i++)
+                if (heldFireballs[i] != null) heldFireballs[i].SetChargePose(HandFireballPosition(i), progress);
+        }</code></pre>
+<h3>ReleaseFireballs()</h3><small>Dòng 320 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ForestEnemy.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Thả hai viên tới điểm ngắm đã chốt. Xóa tham chiếu held để đổi state không hủy đạn đã bắn.</span>
+        void ReleaseFireballs()
+        {
+            for (int i = 0; i &lt; heldFireballs.Length; i++)
+            {
+                var ball = heldFireballs[i];
+                if (ball != null) ball.Release(rangedTarget - ball.transform.position);
+                heldFireballs[i] = null;
+            }
+        }</code></pre>
+<h3>CancelHeldFireballs()</h3><small>Dòng 329 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ForestEnemy.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Chỉ hủy những viên còn đang giữ trên tay khi boss đổi trạng thái/chết.</span>
+        void CancelHeldFireballs()
+        {
+            for (int i = 0; i &lt; heldFireballs.Length; i++)
+            {
+                if (heldFireballs[i] != null) heldFireballs[i].Cancel();
+                heldFireballs[i] = null;
+            }
+        }</code></pre>
+<h3>HasSight()</h3><small>Dòng 337 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ForestEnemy.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Kiểm tra đường nhìn để boss không bắt đầu đánh xuyên vật cản.</span>
+        bool HasSight() =&gt; CreatureCombat.ClearPath(transform.position + Vector3.up * (Kind == CreatureKind.Wolf ? .85f : 1.3f), player.transform.position + Vector3.up, transform, player);</code></pre>
+<h3>ChangeState()</h3><small>Dòng 361 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ForestEnemy.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Đổi state, đặt lại đồng hồ; thoát bay/tích tụ thì dọn đúng trạng thái trước để tránh kẹt agent/đạn.</span>
+        void ChangeState(State state, float seconds = 0)
+        {
+            if (IsAirborne &amp;&amp; state != State.Dash) CancelSmashLeap();
+            if (CurrentState == State.Ranged) CancelHeldFireballs();
+            CurrentState = state; elapsed = 0; duration = seconds;
+            SetAgentMovement(); SetTrails(false);
+            if (state == State.Dash) previousContact = transform.position + Vector3.up;
+        }</code></pre>
+<h3>SetAgentMovement()</h3><small>Dòng 369 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ForestEnemy.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Chỉ cho agent tự chạy trong Chase/Patrol; khi đánh thì dừng.</span>
+        void SetAgentMovement()
+        {
+            if (agent != null &amp;&amp; agent.enabled &amp;&amp; agent.isOnNavMesh)
+            { agent.isStopped = CurrentState != State.Chase &amp;&amp; CurrentState != State.Patrol; agent.updateRotation = !agent.isStopped; }
+        }</code></pre>
+<h3>Face()</h3><small>Dòng 374 của file nguồn. Bản đầy đủ: Code_co_chu_thich/ForestEnemy.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Xoay hướng boss trên mặt phẳng ngang. Không phải lực đẩy hoặc vận tốc bay của projectile.</span>
+        void Face(Vector3 direction, float dt)
+        {
+            direction.y = 0;
+            if (direction.sqrMagnitude &gt; .01f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Mathf.Min(1, dt * (IsBoss ? 4 : 8)));
+        }</code></pre>
+</section>
+<section id="c7"><h2>6b. AI nhện — Tích tụ và luân phiên skill</h2><p class="note">Trong Chase ưu tiên melee khi gần; xa hơn và có đường nhìn thì luân phiên Rain/Toxic. Charge theo dõi player đến 75%, đủ charge mới Release. Boss chết hủy cầu đang giữ và mưa đang bay; vũng đã tạo sống theo lifetime riêng.</p><p>Nguồn: Assets/Scripts/SpiderBossCombat.cs</p>
+<h3>Initialize()</h3><small>Dòng 32 của file nguồn. Bản đầy đủ: Code_co_chu_thich/SpiderBossCombat.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Gắn chủ sở hữu và dữ liệu khởi tạo. Owner dùng để bỏ qua collider của chính người bắn.</span>
+        public void Initialize(ForestRound owner)
+        {
+            round=owner;player=owner.player;Health=maxHealth;rig.autoAnimate=false;
+            agent=GetComponent&lt;NavMeshAgent&gt;();agent.radius=.9f;agent.height=3.6f;agent.speed=moveSpeed;agent.acceleration=8;agent.angularSpeed=160;agent.stoppingDistance=2.8f;agent.updateRotation=false;
+            var capsule=GetComponent&lt;CapsuleCollider&gt;();capsule.center=new Vector3(0,2,0);capsule.height=3.7f;capsule.radius=.85f;
+            renderers=rig.GetComponentsInChildren&lt;Renderer&gt;();tint=new MaterialPropertyBlock();
+            if(acidRain==null)acidRain=GetComponent&lt;BossAcidRain&gt;();
+            if(acidRain==null)acidRain=gameObject.AddComponent&lt;BossAcidRain&gt;();
+            acidRain.Initialize(this);
+            Change(State.Chase);
+        }</code></pre>
+<h3>StopAgent()</h3><small>Dòng 43 của file nguồn. Bản đầy đủ: Code_co_chu_thich/SpiderBossCombat.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Dừng/cho phép NavMeshAgent chạy khi agent hợp lệ và đang trên NavMesh.</span>
+        void StopAgent(bool stop){if(agent!=null&amp;&amp;agent.enabled&amp;&amp;agent.isOnNavMesh)agent.isStopped=stop;}</code></pre>
+<h3>Update()</h3><small>Dòng 44 của file nguồn. Bản đầy đủ: Code_co_chu_thich/SpiderBossCombat.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+        void Update()=&gt;Tick(Time.deltaTime);</code></pre>
+<h3>Tick()</h3><small>Dòng 45 của file nguồn. Bản đầy đủ: Code_co_chu_thich/SpiderBossCombat.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Bước mô phỏng theo dt (giây). Kiểm tra pause/trạng thái trước; cập nhật thời gian, chuyển động và va chạm.</span>
+        public void Tick(float dt)
+        {
+            if(round==null||dt&lt;=0)return;
+            if(!Running){StopAgent(true);return;}
+            elapsed+=dt;cooldown-=dt;flash=Mathf.Max(0,flash-dt);
+<span class="comment">            // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+            tint.SetColor(&quot;_Color&quot;,flash&gt;0?new Color(1.4f,.7f,.5f):Color.white);foreach(var r in renderers)if(r!=null)r.SetPropertyBlock(tint);
+            if(CurrentState==State.Dead){rig.Sample(SpiderBossRig.Motion.Dead,Mathf.Min(elapsed,1.59f));StopAgent(true);return;}
+            if(CurrentState==State.Chase)
+            {
+                if(!automaticAI){StopAgent(true);rig.Sample(SpiderBossRig.Motion.Idle,elapsed);return;}
+                float distance=Vector3.Distance(transform.position,player.transform.position);
+                Face(player.transform.position,dt);
+                if(distance&lt;3.3f){StartMelee();return;}
+                if(distance&lt;19&amp;&amp;cooldown&lt;=0&amp;&amp;HasLineOfSight())
+                {
+                    bool started=rainNext?StartAcidRain():StartToxic();
+                    if(started){rainNext=!rainNext;return;}
+                }
+                StopAgent(false);pathWait-=dt;
+                if(pathWait&lt;=0&amp;&amp;agent.isOnNavMesh){agent.SetDestination(player.transform.position);pathWait=.25f;}
+                walkTime+=dt*Mathf.Clamp(agent.velocity.magnitude/moveSpeed,0,1.5f);
+                rig.Sample(agent.velocity.sqrMagnitude&gt;.03f?SpiderBossRig.Motion.Walk:SpiderBossRig.Motion.Idle,walkTime);
+                return;
+            }
+            StopAgent(true);
+            if(CurrentState==State.Rain)
+            {
+                rig.SampleRain(acidRain.CastAge,acidRain.windup,(acidRain.shotCount-1)*acidRain.shotInterval+.6f,acidRain.LaunchPulse);
+                if(!acidRain.IsCasting){cooldown=skillCooldown+2;Change(State.Recover);}
+            }
+            else if(CurrentState==State.Charge)
+            {
+                if(held==null){Change(State.Recover);return;}
+                if(!aimLocked){Face(player.transform.position,dt);aim=player.transform.position+Vector3.up*.85f;if(held.ChargeProgress&gt;=.75f)aimLocked=true;}
+                rig.Sample(SpiderBossRig.Motion.Charge,Mathf.Min(elapsed,1.99f));
+                held.transform.position=MouthPosition;held.transform.rotation=Quaternion.LookRotation(aim-held.transform.position);
+                if(held.ChargeProgress&gt;=1)
+                {
+                    held.transform.SetParent(round.transform,true);held.Release(aim-held.transform.position);held=null;ShotsFired++;cooldown=skillCooldown;Change(State.Spit);
+                }
+            }
+            else if(CurrentState==State.Melee)
+            {
+                rig.Sample(SpiderBossRig.Motion.Attack,Mathf.Min(elapsed,SpiderBossRig.AttackDuration-.001f),right);
+                float phase=elapsed/SpiderBossRig.AttackDuration;
+                if(!hit&amp;&amp;phase&gt;=SpiderBossRig.ContactStart&amp;&amp;phase&lt;=SpiderBossRig.ContactEnd&amp;&amp;
+                    CreatureCombat.TouchesPlayer(player,previousTip,rig.StrikeTip.position,.6f)&amp;&amp;HasLineOfSight())
+                {hit=true;MeleeHits++;player.ReceiveMeleeImpact(meleeDamage,transform.position,4);}
+                previousTip=rig.StrikeTip.position;
+                if(elapsed&gt;=SpiderBossRig.AttackDuration)Change(State.Recover);
+            }
+            else if(CurrentState==State.Spit)
+            {rig.Sample(SpiderBossRig.Motion.Spit,Mathf.Min(elapsed,.649f));if(elapsed&gt;=.65f)Change(State.Recover);}
+            else{rig.Sample(SpiderBossRig.Motion.Idle,elapsed);if(elapsed&gt;.65f)Change(State.Chase);}
+        }</code></pre>
+<h3>HasLineOfSight()</h3><small>Dòng 101 của file nguồn. Bản đầy đủ: Code_co_chu_thich/SpiderBossCombat.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Dùng truy vấn tường của CreatureCombat trước khi bắt đầu skill.</span>
+        bool HasLineOfSight()=&gt;CreatureCombat.ClearPath(MouthPosition,player.transform.position+Vector3.up*.85f,transform,player);</code></pre>
+<h3>Face()</h3><small>Dòng 102 của file nguồn. Bản đầy đủ: Code_co_chu_thich/SpiderBossCombat.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Xoay hướng boss trên mặt phẳng ngang. Không phải lực đẩy hoặc vận tốc bay của projectile.</span>
+        void Face(Vector3 target,float dt){Vector3 d=target-transform.position;d.y=0;if(d.sqrMagnitude&gt;.001f)transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(d),140*dt);}</code></pre>
+<h3>Change()</h3><small>Dòng 103 của file nguồn. Bản đầy đủ: Code_co_chu_thich/SpiderBossCombat.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Đặt trạng thái mới, reset elapsed và cờ hit của nhện.</span>
+        void Change(State state){CurrentState=state;elapsed=0;hit=false;}</code></pre>
+<h3>StartToxic()</h3><small>Dòng 104 của file nguồn. Bản đầy đủ: Code_co_chu_thich/SpiderBossCombat.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Boss nhện dừng lại, tạo cầu độc ở miệng, vào Charge. Hướng ngắm được khóa trong Tick.</span>
+        public bool StartToxic()
+        {
+            if(Health&lt;=0||!Running||projectile==null||CurrentState==State.Charge||CurrentState==State.Rain||held!=null)return false;
+            StopAgent(true);aim=player.transform.position+Vector3.up*.85f;aimLocked=false;Change(State.Charge);
+            held=Instantiate(projectile,MouthPosition,transform.rotation,transform);held.transform.localScale=Vector3.one*1.25f;held.BeginCharge(transform);return true;
+        }</code></pre>
+<h3>StartAcidRain()</h3><small>Dòng 115 của file nguồn. Bản đầy đủ: Code_co_chu_thich/SpiderBossCombat.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Yêu cầu bộ lập lịch mưa axit bắt đầu; chuyển AI nhện vào Rain nếu thành công.</span>
+        public bool StartAcidRain()
+        {
+            if(Health&lt;=0||!Running||held!=null||CurrentState==State.Melee||CurrentState==State.Rain||acidRain==null)return false;
+            if(!acidRain.TryCast(player))return false;
+            StopAgent(true);Change(State.Rain);return true;
+        }</code></pre>
+<h3>TakeDamage()</h3><small>Dòng 121 của file nguồn. Bản đầy đủ: Code_co_chu_thich/SpiderBossCombat.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Điểm vào chung của IDamageable; xử lý HP theo lớp nhận damage.</span>
+        public void TakeDamage(float amount,Vector3 hitPoint)
+        {
+            if(amount&lt;=0||Health&lt;=0||!Running)return;
+            Health=Mathf.Max(0,Health-amount);flash=.12f;
+            if(Health&lt;=0)
+            {CancelCharge();if(acidRain!=null)acidRain.Cancel();Change(State.Dead);StopAgent(true);foreach(var c in GetComponentsInChildren&lt;Collider&gt;())c.enabled=false;round.NightDirector.RegisterSpiderDeath(this);}
+        }</code></pre>
+<h3>CancelCharge()</h3><small>Dòng 128 của file nguồn. Bản đầy đủ: Code_co_chu_thich/SpiderBossCombat.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Hủy viên độc còn trong miệng khi boss chết hoặc bị hủy.</span>
+        void CancelCharge(){if(held!=null){Destroy(held.gameObject);held=null;}}</code></pre>
+<h3>OnDestroy()</h3><small>Dòng 129 của file nguồn. Bản đầy đủ: Code_co_chu_thich/SpiderBossCombat.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Dọn tài nguyên/tham chiếu khi object bị hủy. Không phải điểm gây sát thương.</span>
+        void OnDestroy(){CancelCharge();if(acidRain!=null)acidRain.Cancel();}</code></pre>
+</section>
+<section id="c8"><h2>7. Người chơi — Damage, knockback, choáng, deflect</h2><p class="note">Knockback là vận tốc ngang tùy biến, không AddForce. force trong các hàm là tốc độ đẩy ban đầu (m/s theo quy ước), không phải lực Newton. Hit mới ghi đè impactVelocity. Miễn hit 0,25 giây chỉ nằm trong ReceiveImpact, không dùng chung cho DoT/smash/toxic.</p><p>Nguồn: Assets/Scripts/Survivor.cs</p>
+<h3>Damage()</h3><small>Dòng 462 của file nguồn. Bản đầy đủ: Code_co_chu_thich/Survivor.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Trừ HP, xét chế độ bất tử phòng tập, báo thua khi HP về 0. Không tự thêm knockback.</span>
+        public void Damage(float amount)
+        {
+            if (amount &lt;= 0 || !CanAct) return;
+            health = Mathf.Max(PracticeInvulnerable ? 1 : 0, health - amount);
+            if (sounds != null) sounds.Hurt();
+            if (health &lt;= 0) ForestRound.Active.NightDirector.PlayerDefeated();
+        }</code></pre>
+<h3>TakeDamage()</h3><small>Dòng 469 của file nguồn. Bản đầy đủ: Code_co_chu_thich/Survivor.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Điểm vào chung của IDamageable; xử lý HP theo lớp nhận damage.</span>
+        public void TakeDamage(float amount, Vector3 hitPoint) { Damage(amount); }</code></pre>
+<h3>ConsumeKnockbackStep()</h3><small>Dòng 470 của file nguồn. Bản đầy đủ: Code_co_chu_thich/Survivor.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Đổi vận tốc đẩy lùi thành QUÃNG ĐƯỜNG trong dt, tính cả trường hợp dừng giữa frame. Kết quả cộng trực tiếp vào motor.Move.</span>
+        public Vector3 ConsumeKnockbackStep(float dt)
+        {
+            if(dt&lt;=0||float.IsNaN(dt)||float.IsInfinity(dt))return Vector3.zero;
+            float speed=impactVelocity.magnitude;if(speed&lt;.0001f){impactVelocity=Vector3.zero;return Vector3.zero;}
+<span class="comment">            // HOC: Ở knockback, drag là gia tốc hãm tuyến tính 13 m/s², khác hệ số lực cản bậc hai của cầu độc.</span>
+            const float drag=13;
+<span class="comment">            // Integrate deceleration, including the exact stop inside a long frame.</span>
+<span class="comment">            // HOC: t_di_chuyển = min(dt, v/a). Không tích phân quá thời điểm vận tốc về 0.</span>
+            float movingTime=Mathf.Min(dt,speed/drag);
+            Vector3 direction=impactVelocity/speed;
+            Vector3 distance=direction*(speed*movingTime-.5f*drag*movingTime*movingTime);
+            impactVelocity=direction*Mathf.Max(0,speed-drag*dt);return distance;
+        }</code></pre>
+<h3>ReceiveToxicImpact()</h3><small>Dòng 481 của file nguồn. Bản đầy đủ: Code_co_chu_thich/Survivor.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Trừ máu và lấy hướng ngang từ vận tốc đạn/hướng nổ để đẩy. Không dùng miễn hit 0,25 giây của ReceiveImpact.</span>
+        public void ReceiveToxicImpact(float amount, Vector3 incomingVelocity, float force)
+        {
+            if(amount&lt;=0||!CanAct||!ForestRound.Active.SimulationRunning)return;
+            Damage(amount);
+            Vector3 push=Vector3.ProjectOnPlane(incomingVelocity,Vector3.up);
+            if(push.sqrMagnitude&lt;.001f)push=-transform.forward;
+            impactVelocity=push.normalized*Mathf.Clamp(force,0,12);
+            impactShake=Mathf.Max(impactShake,.7f);
+            ShakeGroundSmash(.3f);
+        }</code></pre>
+<h3>ReceivePoisonTick()</h3><small>Dòng 491 của file nguồn. Bản đầy đủ: Code_co_chu_thich/Survivor.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Damage theo tick vũng độc; không áp dụng knockback cho mỗi tick. Nháy xanh chỉ là phản hồi hình ảnh.</span>
+        public void ReceivePoisonTick(float amount,Vector3 point)
+        {
+            if(amount&lt;=0||!CanAct||!ForestRound.Active.SimulationRunning)return;
+            Damage(amount);
+<span class="comment">            // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+            if(hitFeedback==null){hitFeedback=gameObject.AddComponent&lt;SurvivorHitFeedback&gt;();if(bodyRenderers!=null)hitFeedback.Bind(bodyRenderers);}
+<span class="comment">            // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+            hitFeedback.PoisonTick();
+        }</code></pre>
+<h3>BeginKnifeDeflect()</h3><small>Dòng 498 của file nguồn. Bản đầy đủ: Code_co_chu_thich/Survivor.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Mở cửa sổ phản đòn nếu người chơi đủ điều kiện hành động, không choáng và đang cầm dao.</span>
+        public bool BeginKnifeDeflect()
+        {
+            if (!CanAct || !ForestRound.Active.IsPlaying || InventoryOpen || !KnifeEquipped || Healing || IsStunned
+                || KnifeFlourishing || KnifeStowing || KnifeAttacking) return false;
+            return deflect.Begin();
+        }</code></pre>
+<h3>TryDeflect()</h3><small>Dòng 504 của file nguồn. Bản đầy đủ: Code_co_chu_thich/Survivor.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Kiểm tra trạng thái dao, cửa sổ phản đòn và góc quay mặt. Trả true để cầu lửa đổi chủ và bật ngược.</span>
+        public bool TryDeflect(Vector3 source, bool projectile = false)
+        {
+            if (!CanAct || !ForestRound.Active.IsPlaying || InventoryOpen || !KnifeEquipped || Healing || IsStunned
+                || KnifeFlourishing || KnifeStowing || KnifeAttacking || !deflect.ActiveFor(projectile)) return false;
+            Vector3 incoming = source - transform.position; incoming.y = 0;
+            Vector3 facing = BodyLookRotation * Vector3.forward; facing.y = 0;
+            if (incoming.sqrMagnitude &lt; .0001f || Vector3.Dot(facing.normalized, incoming.normalized) &lt; .35f) return false;
+            int previousCount = deflect.Count;
+            if (!deflect.Consume(projectile)) return false;
+            if (deflect.Count != previousCount)
+            {
+                if (sounds != null) sounds.Deflect();
+                if (Equipment != null) Equipment.OnDeflect();
+            }
+            return true;
+        }</code></pre>
+<h3>ReceiveImpact()</h3><small>Dòng 527 của file nguồn. Bản đầy đủ: Code_co_chu_thich/Survivor.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Hit thông thường/cầu lửa: miễn hit ngắn 0,25 giây, trừ HP rồi đặt vận tốc đẩy trên mặt phẳng ngang.</span>
+        public void ReceiveImpact(float amount, Vector3 source, float force)
+        {
+            if (!CanAct || amount &lt;= 0 || Time.time &lt; impactRecoveryUntil) return;
+<span class="comment">            // HOC: Hai cầu lửa gần như đồng thời có thể chỉ gây một hit do miễn hit 0,25 giây ở player.</span>
+            impactRecoveryUntil = Time.time + .25f;
+            Damage(amount);
+            Vector3 direction = transform.position - source; direction.y = 0;
+            impactVelocity = direction.normalized * Mathf.Clamp(force, 0, 8);
+            impactShake = Mathf.Clamp01(amount / 24f);
+        }</code></pre>
+<h3>ShakeGroundSmash()</h3><small>Dòng 536 của file nguồn. Bản đầy đủ: Code_co_chu_thich/Survivor.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Chỉ phản hồi camera; có thể bỏ qua khi học vật lý, không thay đổi quỹ đạo/damage.</span>
+        public void ShakeGroundSmash(float strength)
+        {
+            if (strength &lt;= 0 || !CanAct) return;
+            groundShakePower = Mathf.Max(groundShakePower * groundShakeRemaining / .7f, Mathf.Clamp01(strength));
+            groundShakeRemaining = .7f;
+        }</code></pre>
+<h3>ReceiveGroundSmash()</h3><small>Dòng 542 của file nguồn. Bản đầy đủ: Code_co_chu_thich/Survivor.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Cú đập có xử lý riêng: cả rìa 0 damage vẫn bị đẩy và choáng. Hủy deflect/đòn dao và yêu cầu nhả nút bắn.</span>
+        public void ReceiveGroundSmash(float amount, Vector3 source, float force, float stun)
+        {
+            if (!CanAct) return;
+            deflect.Cancel();
+<span class="comment">            // This one-shot event is independent of ordinary contact-hit immunity.</span>
+            Damage(amount);
+            Vector3 direction = transform.position - source; direction.y = 0;
+            if (direction.sqrMagnitude &lt; .001f) direction = -transform.forward;
+            impactVelocity = direction.normalized * Mathf.Clamp(force, 0, 12);
+<span class="comment">            // HOC: Giữ thời gian choáng dài hơn giữa hiệu ứng hiện tại và cú mới, thay vì cộng dồn không giới hạn.</span>
+            stunRemaining = Mathf.Max(stunRemaining, stun);
+            knifeRemaining = 0; pendingKnifeHit = false;
+            impactShake = 1;
+            blockFireUntilRelease = true;
+            ShakeGroundSmash(1);
+        }</code></pre>
+</section>
+<section id="c9"><h2>8. Hỗ trợ — Truy vấn tường và cửa sổ phản đòn</h2><p class="note">ClearPath chặn sát thương/tầm nhìn xuyên cảnh vật. Đọc thêm IDamageable và KnifeDeflect ngay dưới; các lớp khác của game vẫn là phụ thuộc khi chạy.</p><p>Nguồn: Assets/Scripts/CreatureCombat.cs</p>
+<h3>ClearPath()</h3><small>Dòng 38 của file nguồn. Bản đầy đủ: Code_co_chu_thich/CreatureCombat.cs</small><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+<span class="comment">        // HOC: Raycast từ nguồn tới đích để lọc tường; collider boss/player không được tính là vật cản của chính truy vấn.</span>
+        public static bool ClearPath(Vector3 from, Vector3 to, Transform owner, Survivor player)
+        {
+            Vector3 delta = to - from;
+            int count=Physics.RaycastNonAlloc(from,delta.normalized,sightHits,delta.magnitude,~0,QueryTriggerInteraction.Ignore);
+            if(count==sightHits.Length)return false;
+            for(int i=0;i&lt;count;i++)
+            {
+                var collider=sightHits[i].collider;
+                if (collider.transform.IsChildOf(owner) || collider.transform.IsChildOf(player.transform)) continue;
+<span class="comment">                // A crowd must not make pursuing enemies forget the player. Solid scenery</span>
+<span class="comment">                // still blocks vision and contact; allies are handled by agent avoidance.</span>
+                if(collider.GetComponentInParent&lt;ForestEnemy&gt;()!=null)continue;
+                return false;
+            }
+            return true;
+        }</code></pre>
+</section>
+<section id="support"><h2>Kết nối với motor và dữ liệu</h2>
+<h3>Survivor.cs — dòng 173–182</h3><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+        Vector3 impactVelocity;
+        SurvivorHitFeedback hitFeedback;
+        public Vector3 KnockbackVelocity =&gt; impactVelocity;
+<span class="comment">        // HOC: [VFX/HIỂN THỊ] Giữ hook gốc để hiểu luồng gọi; không cần học phần này trong bài vật lý.</span>
+        public float PoisonFlash =&gt; hitFeedback!=null?hitFeedback.PoisonFlash:0;
+        float stunRemaining, groundShakeRemaining, groundShakePower;
+        public bool IsStunned =&gt; stunRemaining &gt; 0;
+        public float StunRemaining =&gt; stunRemaining;
+        float impactRecoveryUntil, impactShake;
+        public float DamageFlash =&gt; Mathf.Clamp01(impactShake);
+        const int WorldMask = ~(1 &lt;&lt; 2);</code></pre>
+<h3>Survivor.cs — dòng 195–202</h3><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+            if (!ForestRound.Active.IsPlaying) { deflect.Cancel(); return; }
+            if (Input.GetKeyDown(KeyCode.Tab)) { SetInventory(!InventoryOpen); return; }
+            sounds.SetPaused(InventoryOpen || Cursor.lockState != CursorLockMode.Locked);
+            if (InventoryOpen || Cursor.lockState != CursorLockMode.Locked) { deflect.Cancel(); return; }
+            stamina.Tick(Time.deltaTime);
+            TickActions(Time.deltaTime);
+<span class="comment">            // HOC: Giảm thời gian choáng mỗi frame đang chơi; các hành động kiểm tra IsStunned để chặn input.</span>
+            stunRemaining = Mathf.Max(0, stunRemaining - Time.deltaTime);
+            groundShakeRemaining = Mathf.Max(0, groundShakeRemaining - Time.deltaTime);</code></pre>
+<h3>Survivor.cs — dòng 230–249</h3><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+                if (GunEquipped) orbitYaw = orbitPitch = 0;
+            }
+            transform.rotation = Quaternion.Euler(0, yaw, 0);
+            Vector3 move = transform.forward * ((Input.GetKey(KeyCode.W) ? 1 : 0) - (Input.GetKey(KeyCode.S) ? 1 : 0));
+            move += transform.right * ((Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.A) ? 1 : 0));
+            if (motor.isGrounded)
+            {
+                vertical = -2f;
+                if (!IsStunned &amp;&amp; !IsCrouching &amp;&amp; Input.GetKeyDown(KeyCode.Space) &amp;&amp; stamina.TrySpend(stamina.jumpCost))
+                {
+                    vertical = 6f;
+                    if (sounds != null) sounds.Jump();
+                }
+            }
+            vertical -= 18f * Time.deltaTime;
+            bool sprinting = !IsStunned &amp;&amp; !Healing &amp;&amp; !IsCrouching &amp;&amp; !IsAiming &amp;&amp; move.sqrMagnitude &gt; .01f
+                &amp;&amp; Input.GetKey(KeyCode.LeftShift) &amp;&amp; stamina.TrySprint(Time.deltaTime);
+            float speed = IsCrouching ? 1.8f : IsAiming ? 2.4f : sprinting ? 7f : 4f;
+<span class="comment">            // HOC: Choáng khóa di chuyển chủ động; knockback và trọng lực vẫn được cộng vào motor.Move.</span>
+            if (IsStunned) speed = 0;
+<span class="comment">            // HOC: Cộng QUÃNG ĐƯỜNG knockback vào displacement điều khiển. Không nhân ConsumeKnockbackStep thêm dt lần nữa.</span>
+            motor.Move((move.normalized * speed + Vector3.up * vertical) * Time.deltaTime + ConsumeKnockbackStep(Time.deltaTime));</code></pre>
+<h3>Mốc phase — CreatureRig.cs (không kèm diễn hoạt)</h3><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+        public const float RangedReleasePhase = .8f;
+        public const float SmashContactPhase = .46f;
+        public const float SmashLandingPhase = .26f;</code></pre>
+<h3>IDamageable.cs — giao diện nhận damage</h3><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+using UnityEngine;
+
+namespace ForestSurvival
+{
+    public interface IDamageable
+    {
+<span class="comment">        // HOC: Điểm vào chung của IDamageable; xử lý HP theo lớp nhận damage.</span>
+        void TakeDamage(float amount, Vector3 hitPoint);
+    }
+}</code></pre>
+<h3>KnifeDeflect.cs — cửa sổ phản đòn</h3><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+using UnityEngine;
+
+namespace ForestSurvival
+{
+<span class="comment">    // One button press opens one short contact window. Holding the button never guards.</span>
+    public sealed class KnifeDeflect
+    {
+        public const float Window = .18f;
+        const float Recovery = .26f, PoseDuration = .30f;
+        float window, recovery, pose, projectileGrace;
+        public bool Posing =&gt; pose &gt; 0;
+        public bool Active =&gt; window &gt; 0;
+        public bool ActiveFor(bool projectile) =&gt; Active || (projectile &amp;&amp; projectileGrace &gt; 0);
+        public int Count { get; private set; }
+        public float PoseAmount =&gt; Mathf.Min(Mathf.Clamp01((PoseDuration - pose) / .035f), Mathf.Clamp01(pose / .12f));
+
+<span class="comment">        // HOC: Mở cửa sổ deflect 0,18 giây nếu hết recovery. Giữ nút không tự kéo dài cửa sổ.</span>
+        public bool Begin()
+        {
+            if (recovery &gt; 0) return false;
+            float previousPose = PoseAmount;
+            window = Window; recovery = Recovery; pose = PoseDuration - previousPose * .035f; projectileGrace = 0;
+            return true;
+        }
+<span class="comment">        // HOC: Dùng một lần phản đòn; thêm 0,04 giây dung sai để bắt cặp hai cầu lửa gần đồng thời.</span>
+        public bool Consume(bool projectile = false)
+        {
+<span class="comment">            // The boss releases a twin volley. Catch near-simultaneous projectiles in</span>
+<span class="comment">            // the same clash, without extending the window or awarding extra feedback.</span>
+            if (projectile &amp;&amp; projectileGrace &gt; 0) return true;
+            if (!Active) return false;
+            window = 0;
+            projectileGrace = projectile ? .04f : 0;
+<span class="comment">            // A successful deflect can be followed immediately by a new timed press.</span>
+            recovery = 0; pose = .23f; Count++;
+            return true;
+        }
+<span class="comment">        // HOC: Bước mô phỏng theo dt (giây). Kiểm tra pause/trạng thái trước; cập nhật thời gian, chuyển động và va chạm.</span>
+        public void Tick(float dt)
+        {
+            if (dt &lt;= 0 || float.IsNaN(dt) || float.IsInfinity(dt)) return;
+            window = Mathf.Max(0, window - dt);
+            recovery = Mathf.Max(0, recovery - dt);
+            pose = Mathf.Max(0, pose - dt);
+            projectileGrace = Mathf.Max(0, projectileGrace - dt);
+        }
+<span class="comment">        // HOC: Hủy trạng thái hoạt động/đạn đang bay. Với mưa axit, xóa cả vòng cảnh báo để không báo sai.</span>
+        public void Cancel() { window = recovery = pose = projectileGrace = 0; }
+    }
+}</code></pre>
+<h3>FirstNightConfig.cs — cấu hình mặc định</h3><pre><code><span class="comment">// HOC: BẢN HỌC — chỉ thêm chú thích, không sửa câu lệnh của source. Không chép đè vào Assets.</span>
+using UnityEngine;
+
+namespace ForestSurvival
+{
+    [CreateAssetMenu(menuName = &quot;Forest Survival/First Night&quot;)]
+    public class FirstNightConfig : ScriptableObject
+    {
+        [Header(&quot;Waves&quot;)]
+        public int[] waveSizes = { 4, 6, 8 };
+        [Min(1)] public int maxAlive = 8;
+        [Min(.1f)] public float spawnInterval = 3;
+        [Min(1)] public float waveRest = 8;
+        [Min(8)] public float minSpawnDistance = 18;
+        [Min(12)] public float maxSpawnDistance = 30;
+        [Header(&quot;Soi - fast bite&quot;)]
+        public GameObject wolfPrefab;
+        [Min(1)] public float wolfHealth = 75;
+        [Min(.1f)] public float wolfSpeed = 4.8f;
+        [Min(1)] public float wolfDamage = 10;
+        [Header(&quot;ThayMa2 - twin scythes&quot;)]
+        public GameObject zombiePrefab;
+        [Min(1)] public float zombieHealth = 75;
+        [Min(.1f)] public float zombieSpeed = 1.8f;
+        [Min(1)] public float zombieDamage = 12;
+        [Header(&quot;BossNai - melee, twin fireballs and ground smash&quot;)]
+        public GameObject hunterPrefab;
+        [Min(1)] public float hunterHealth = 3000;
+        [Range(.5f,3)] public float bossScale = 1.6f;
+        [Min(.1f)] public float hunterSpeed = 2.4f;
+        [Min(1)] public float hunterDamage = 24;
+        [Min(.1f)] public float bossMeleeSpeed = 1;
+        [Min(.1f)] public float dashWarning = 1.8f;
+        [Min(.1f)] public float dashSpeed = 13;
+        [Min(.1f)] public float dashDuration = .85f;
+        [Min(1)] public float dashCooldown = 7;
+<span class="comment">        // Retained only for compatibility with old serialized presets.</span>
+        [HideInInspector] public float wallStun = 2;
+        [HideInInspector] public float dashDamage = 32;
+        [Header(&quot;Ground smash (dashWarning/Speed/Duration/Cooldown above control the lunge)&quot;)]
+        [Min(.2f)] public float smashStrikeTime = .65f;
+        [Min(.2f)] public float smashRecovery = 1.4f;
+        [Min(.1f)] public float smashCenterRadius = 1.5f;
+        [Min(.2f)] public float smashOuterRadius = 3.8f;
+        [Min(1)] public float smashDamage = 42;
+        [Min(0)] public float smashKnockback = 10;
+        [Min(0)] public float smashStun = .65f;
+        [Header(&quot;Ballistic leap&quot;)]
+        [Min(.5f)] public float leapHeight = 3.3f;
+        [Min(1)] public float leapGravity = 22;
+        [Min(1)] public float rangedDamage = 18;
+        [Min(1)] public float rangedSpeed = 9;
+        [Min(1)] public float rangedCooldown = 6;
+        public GameObject fireballPrefab;
+        [Min(0)] public float bossFireballKnockback = 3;
+        [Range(1.5f, 2f)] public float fireballChargeTime = 2f;
+        [Min(.1f)] public float bossFireballScale = 1.8f;
+        [Header(&quot;Survival&quot;)]
+        [Min(0)] public float lightDrainPerSecond = .35f;
+        [Range(.001f, .04f)] public float nightFogDensity = .012f;
+
+<span class="comment">        // HOC: Giới hạn thông số Inspector; giá trị đã lưu trong asset/prefab có thể khác mặc định trong C#.</span>
+        void OnValidate()
+        {
+            if (waveSizes == null || waveSizes.Length == 0) waveSizes = new[] { 4, 6, 8 };
+            for (int i = 0; i &lt; waveSizes.Length; i++) waveSizes[i] = Mathf.Max(1, waveSizes[i]);
+            maxAlive = Mathf.Max(1, maxAlive);
+            fireballChargeTime = Mathf.Clamp(fireballChargeTime, 1.5f, 2f);
+            smashOuterRadius = Mathf.Max(smashCenterRadius + .1f, smashOuterRadius);
+            minSpawnDistance = Mathf.Max(8, minSpawnDistance);
+            maxSpawnDistance = Mathf.Max(minSpawnDistance + 2, maxSpawnDistance);
+        }
+    }
+}</code></pre>
+<h3>Các câu cần nhớ khi trả lời thầy</h3><ul><li>Cầu lửa: bay thẳng + quét hình cầu, damage trực tiếp, nổ lớn không có nghĩa AoE lớn.</li><li>Nhảy đập: vị trí/vận tốc theo trọng lực, capsule chống xuyên, tay chạm mới xét damage.</li><li>Cầu độc: lực cản bậc hai, quét đường bay, damage trực tiếp rồi tạo vũng DoT.</li><li>Mưa axit: lập lịch 10 lần thử, điểm rơi khóa từng viên, Bézier lên và rơi thẳng xuống, AoE có kiểm tra tường.</li><li>Người chơi: CharacterController.Move nhận displacement knockback; choáng khóa input nhưng vẫn bị đẩy.</li></ul></section></main></html>

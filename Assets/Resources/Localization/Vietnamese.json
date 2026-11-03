@@ -1,0 +1,920 @@
+{
+  "entries": [
+    {
+      "en": "  |  Remaining: ",
+      "vi": "  |  Còn: "
+    },
+    {
+      "en": " (Magazine: ",
+      "vi": " (Băng đạn: "
+    },
+    {
+      "en": " - B: replace cell",
+      "vi": " - B: thay pin"
+    },
+    {
+      "en": " - WOLVES + INFECTED",
+      "vi": " - SÓI + KẺ NHIỄM BỆNH"
+    },
+    {
+      "en": " - [Q] heal",
+      "vi": " — [Q] hồi máu"
+    },
+    {
+      "en": " - can be picked up again.",
+      "vi": " - có thể nhặt lại."
+    },
+    {
+      "en": " - unarmed.",
+      "vi": " - tay không."
+    },
+    {
+      "en": " / 12 slots · Drag to move or stack · Paused",
+      "vi": " / 12 ô   ·   Kéo thả để đổi chỗ hoặc gộp chồng   ·   Đang tạm dừng"
+    },
+    {
+      "en": " / F5 RETRY",
+      "vi": " / F5 CHƠI LẠI"
+    },
+    {
+      "en": " APPROACHING",
+      "vi": " ĐANG ĐẾN"
+    },
+    {
+      "en": " HOSTILES",
+      "vi": " QUÁI"
+    },
+    {
+      "en": " defeated. Dawn has arrived.\nNight 1 demo complete.",
+      "vi": " đã bị hạ. Bình minh đã tới.\nHoàn thành bản chơi Đêm 1."
+    },
+    {
+      "en": " m  ·  RANGE 50 m",
+      "vi": " m · TẦM 50 m"
+    },
+    {
+      "en": " rounds!",
+      "vi": " viên!"
+    },
+    {
+      "en": " rounds) - LMB: fire | R: reload",
+      "vi": " viên) - Chuột trái: bắn | R: nạp"
+    },
+    {
+      "en": " wolves and infected",
+      "vi": " sói và kẻ nhiễm bệnh"
+    },
+    {
+      "en": " | Reserve: ",
+      "vi": " | Dự trữ: "
+    },
+    {
+      "en": ") - LMB: fire",
+      "vi": ") - Chuột trái: bắn"
+    },
+    {
+      "en": ". Night 1 complete.",
+      "vi": ". Hoàn thành Đêm 1."
+    },
+    {
+      "en": "< PREVIOUS",
+      "vi": "‹  TRƯỚC"
+    },
+    {
+      "en": "A N T L E R E D   B O S S",
+      "vi": "B O S S   N A I"
+    },
+    {
+      "en": "A powerful build, familiar glasses and a white fur coat. Ready for Bloodwood Forest.",
+      "vi": "Thể hình vạm vỡ, kính mắt và áo lông trắng. Sẵn sàng tiến vào rừng Bloodwood."
+    },
+    {
+      "en": "ABOUT",
+      "vi": "GIỚI THIỆU"
+    },
+    {
+      "en": "AMMO BOX",
+      "vi": "HỘP ĐẠN"
+    },
+    {
+      "en": "ANTLERED BOSS",
+      "vi": "BOSS NAI"
+    },
+    {
+      "en": "ANTLERED BOSS - STUNNED",
+      "vi": "BOSS NAI - CHOÁNG"
+    },
+    {
+      "en": "APPEARANCE",
+      "vi": "TRANG PHỤC"
+    },
+    {
+      "en": "Antlered Boss",
+      "vi": "Boss Nai"
+    },
+    {
+      "en": "Appearance saved.",
+      "vi": "Đã lưu trang phục."
+    },
+    {
+      "en": "BACK",
+      "vi": "QUAY LẠI"
+    },
+    {
+      "en": "BACK   [Esc]",
+      "vi": "QUAY LẠI   [Esc]"
+    },
+    {
+      "en": "BATTERY",
+      "vi": "PIN"
+    },
+    {
+      "en": "BLOODWOOD SURVIVAL\n\nBale survives a military transport crash en route to rescue his sister at Blackthorn B-17. Salvage the wreck, survive three waves and defeat the first-night boss.\n\nFonts: Bebas Neue and Noto Serif (SIL OFL). Menu artwork: AI-generated project concept. Intro voices: temporary Windows Speech readings.",
+      "vi": "BLOODWOOD SURVIVAL\n\nBale sống sót sau vụ rơi máy bay quân sự trên đường cứu em gái tại Blackthorn B-17. Thu gom tiếp tế, vượt ba đợt quái và hạ boss đêm đầu.\n\nPhông chữ: Bebas Neue, Noto Serif (SIL OFL). Ảnh menu: concept AI của dự án. Lồng tiếng tạm: Windows Speech."
+    },
+    {
+      "en": "BUTTERFLY KNIFE",
+      "vi": "DAO BƯỚM"
+    },
+    {
+      "en": "Battery replaced: +50% power.",
+      "vi": "Đã thay pin: +50% năng lượng."
+    },
+    {
+      "en": "Black symbiote skin, white eyes and a fanged grin. An alternate survivor appearance.",
+      "vi": "Lớp da cộng sinh đen, mắt trắng và hàm răng nanh. Diện mạo khác cho người sống sót."
+    },
+    {
+      "en": "CAPTAIN MERCER",
+      "vi": "ĐẠI ÚY MERCER"
+    },
+    {
+      "en": "CLICK: NEXT SCENE",
+      "vi": "NHẤP CHUỘT: CẢNH TIẾP"
+    },
+    {
+      "en": "CLOSE [Tab]",
+      "vi": "ĐÓNG [Tab]"
+    },
+    {
+      "en": "COMBAT",
+      "vi": "CHIEN DAU"
+    },
+    {
+      "en": "Cannot drop here. Find clear ground.",
+      "vi": "Không thể thả đồ ở đây. Tìm chỗ đất trống."
+    },
+    {
+      "en": "Choose your appearance in Bloodwood Forest.",
+      "vi": "Chọn diện mạo cho hành trình trong rừng Huyết Mộc."
+    },
+    {
+      "en": "Could not change appearance. Try again.",
+      "vi": "Chưa thể đổi trang phục. Hãy thử lại."
+    },
+    {
+      "en": "DAMAGE / STAMINA",
+      "vi": "SÁT THƯƠNG / THỂ LỰC"
+    },
+    {
+      "en": "DAWN",
+      "vi": "BINH MINH"
+    },
+    {
+      "en": "DAWN / DEFEATED ",
+      "vi": "BÌNH MINH / ĐÃ HẠ "
+    },
+    {
+      "en": "DEFAULTS",
+      "vi": "MẶC ĐỊNH"
+    },
+    {
+      "en": "DEFEATED ",
+      "vi": "ĐÃ HẠ "
+    },
+    {
+      "en": "DR. EMMA BALE / DISTRESS RECORDING",
+      "vi": "TIẾN SĨ EMMA BALE / TÍN HIỆU CẦU CỨU"
+    },
+    {
+      "en": "DROP ONE",
+      "vi": "BỎ 1"
+    },
+    {
+      "en": "DROP STACK",
+      "vi": "BỎ CẢ CHỒNG"
+    },
+    {
+      "en": "Deck plate already searched",
+      "vi": "Đã kiểm tra tấm sàn"
+    },
+    {
+      "en": "Defeat the antlered boss. Dodge fire and ground slams.",
+      "vi": "Hạ boss nai. Né cầu lửa và đập đất."
+    },
+    {
+      "en": "Defeat the antlered boss. Dodge fireballs and ground slams!",
+      "vi": "Hạ boss nai. Né cầu lửa và cú đập đất!"
+    },
+    {
+      "en": "Defeat the spider. Dodge acid projectiles, rain and pools!",
+      "vi": "Hạ nhện khổng lồ. Né cầu độc, mưa axit và vũng độc!"
+    },
+    {
+      "en": "Defeat the spider. Parry projectiles; avoid acid.",
+      "vi": "Hạ nhện khổng lồ. Gạt đạn, tránh axit."
+    },
+    {
+      "en": "Defeated ",
+      "vi": "Đã hạ "
+    },
+    {
+      "en": "Document rack already searched",
+      "vi": "Đã tìm trong giá tài liệu"
+    },
+    {
+      "en": "Drawer already searched",
+      "vi": "Đã tìm trong ngăn kéo"
+    },
+    {
+      "en": "Drawing knife...",
+      "vi": "Đang múa rút dao…"
+    },
+    {
+      "en": "Dropped ",
+      "vi": "Đã bỏ "
+    },
+    {
+      "en": "END RUN & RETURN",
+      "vi": "KẾT THÚC & VỀ MENU"
+    },
+    {
+      "en": "EQUIP",
+      "vi": "TRANG BỊ"
+    },
+    {
+      "en": "EQUIPMENT:  ",
+      "vi": "TRANG BỊ:  "
+    },
+    {
+      "en": "EQUIPPED",
+      "vi": "ĐANG SỬ DỤNG"
+    },
+    {
+      "en": "EXHAUSTED · RECOVER",
+      "vi": "KIỆT SỨC · CHỜ HỒI"
+    },
+    {
+      "en": "EXHAUSTED · RECOVERING",
+      "vi": "KIỆT SỨC · ĐANG HỒI"
+    },
+    {
+      "en": "Empty! Find reserve ammunition to reload.",
+      "vi": "Hết đạn! Tìm đạn dự trữ để nạp."
+    },
+    {
+      "en": "FLASHLIGHT",
+      "vi": "ĐÈN PIN"
+    },
+    {
+      "en": "FLASHLIGHT FOUND - F: toggle",
+      "vi": "ĐÃ NHẶT ĐÈN PIN - F: bật/tắt"
+    },
+    {
+      "en": "FOREST   /   50 m",
+      "vi": "KHU RỪNG   /   50 m"
+    },
+    {
+      "en": "FRAGMENT RECOVERED / NIGHT 1 COMPLETE",
+      "vi": "ĐÃ LẤY MẢNH CHÌA / HOÀN THÀNH ĐÊM 1"
+    },
+    {
+      "en": "FRAGMENT RECOVERED!",
+      "vi": "ĐÃ LẤY MẢNH CHÌA!"
+    },
+    {
+      "en": "Find a flashlight first.",
+      "vi": "Hãy tìm đèn pin trước."
+    },
+    {
+      "en": "Find a gun before starting the waves early.",
+      "vi": "Hãy tìm súng trước khi gọi đợt quái sớm."
+    },
+    {
+      "en": "Finish reloading before dropping ammunition.",
+      "vi": "Nạp đạn xong trước khi bỏ đạn ra ngoài."
+    },
+    {
+      "en": "Finish the injection before changing weapons.",
+      "vi": "Tiêm xong rồi hãy đổi vũ khí."
+    },
+    {
+      "en": "Flashlight",
+      "vi": "Đèn pin"
+    },
+    {
+      "en": "Flashlight owned and battery storage full.",
+      "vi": "Đã có đèn pin và túi pin đã đầy."
+    },
+    {
+      "en": "Flashlight power is full.",
+      "vi": "Đèn pin đã đầy năng lượng."
+    },
+    {
+      "en": "Fragment recovered. Night 1 demo complete.",
+      "vi": "Đã lấy mảnh chìa. Hoàn thành bản chơi thử Đêm 1."
+    },
+    {
+      "en": "HEAL",
+      "vi": "HỒI MÁU"
+    },
+    {
+      "en": "HEALING",
+      "vi": "ĐANG HỒI MÁU"
+    },
+    {
+      "en": "HEALING...",
+      "vi": "ĐANG TIÊM HỒI MÁU…"
+    },
+    {
+      "en": "HEALTH",
+      "vi": "SINH LỰC"
+    },
+    {
+      "en": "HOLD ESC TO SKIP",
+      "vi": "GIỮ ESC ĐỂ BỎ QUA"
+    },
+    {
+      "en": "Health full. Save the injector.",
+      "vi": "Sinh lực đầy. Hãy để dành ống tiêm."
+    },
+    {
+      "en": "Holstered ",
+      "vi": "Đã cất "
+    },
+    {
+      "en": "INVENTORY",
+      "vi": "TÚI ĐỒ"
+    },
+    {
+      "en": "Injecting medicine...",
+      "vi": "Đang tiêm hồi máu…"
+    },
+    {
+      "en": "Injection complete: +35 HP.",
+      "vi": "Đã tiêm: +35 HP."
+    },
+    {
+      "en": "Interface and subtitles change immediately. Spoken dialogue: English.\nSettings are saved on this device.",
+      "vi": "Giao diện và phụ đề đổi ngay. Lồng tiếng: tiếng Anh.\nLựa chọn được lưu trên máy này."
+    },
+    {
+      "en": "Inventory full. Press Tab to sort or drop items.",
+      "vi": "Túi đầy. Nhấn Tab để sắp xếp hoặc bỏ bớt đồ."
+    },
+    {
+      "en": "KNIFE FOUND - [3] Equip/stow; LMB: slash",
+      "vi": "ĐÃ NHẶT DAO BƯỚM — [3] chọn/cất · Chuột trái: chém"
+    },
+    {
+      "en": "Key found. Open the secured locker to complete this demo.",
+      "vi": "Đã có chìa. Mở tủ bảo mật để hoàn thành bản chơi thử."
+    },
+    {
+      "en": "Knife   ",
+      "vi": "Dao bướm   "
+    },
+    {
+      "en": "LIEUTENANT HAYES / FLIGHT DECK",
+      "vi": "TRUNG ÚY HAYES / BUỒNG LÁI"
+    },
+    {
+      "en": "LIGHT ",
+      "vi": "ĐÈN "
+    },
+    {
+      "en": "LMB: SLASH · RMB: PARRY",
+      "vi": "TRÁI: CHÉM · PHẢI: GẠT"
+    },
+    {
+      "en": "LMB: slash · [3] Stow",
+      "vi": "Trái: chém · [3] Múa cất dao"
+    },
+    {
+      "en": "Locker locked. Check the loose deck plate near the entrance.",
+      "vi": "Tủ bị khóa. Kiểm tra tấm sàn lỏng gần lối vào."
+    },
+    {
+      "en": "Locker locked. Search the cot, drawer and document rack in the wreck.",
+      "vi": "Tủ bị khóa. Tìm ở giường, ngăn kéo và giá tài liệu trong xác máy bay."
+    },
+    {
+      "en": "MAGAZINE / RESERVE",
+      "vi": "BĂNG ĐẠN / DỰ TRỮ"
+    },
+    {
+      "en": "MED INJECTOR",
+      "vi": "ỐNG TIÊM HỒI MÁU"
+    },
+    {
+      "en": "MOVING SLOT ",
+      "vi": "DI CHUYỂN Ô "
+    },
+    {
+      "en": "Magazine full (",
+      "vi": "Băng đạn đã đầy ("
+    },
+    {
+      "en": "Master volume                         ",
+      "vi": "Âm lượng tổng                         "
+    },
+    {
+      "en": "Mouse sensitivity                       ",
+      "vi": "Độ nhạy chuột                       "
+    },
+    {
+      "en": "N I G H T   I   /   B L O O D W O O D",
+      "vi": "Đ Ê M   I   /   H U Y Ế T   M Ộ C"
+    },
+    {
+      "en": "NEW GAME",
+      "vi": "CHƠI MỚI"
+    },
+    {
+      "en": "NEXT >",
+      "vi": "TIẾP  ›"
+    },
+    {
+      "en": "NIGHT 1  /  OPERATION BLACKTHORN",
+      "vi": "ĐÊM 1  /  CHIẾN DỊCH BLACKTHORN"
+    },
+    {
+      "en": "NIGHT 1 / SALVAGE AND PREPARE",
+      "vi": "ĐÊM 1 / THU GOM VÀ CHUẨN BỊ"
+    },
+    {
+      "en": "NIGHT 1 / WAVE ",
+      "vi": "ĐÊM 1 / ĐỢT "
+    },
+    {
+      "en": "NIGHT 1 SURVIVED!",
+      "vi": "SỐNG SÓT QUA ĐÊM 1!"
+    },
+    {
+      "en": "NO FLASHLIGHT",
+      "vi": "CHƯA CÓ ĐÈN"
+    },
+    {
+      "en": "NO RESERVE AMMO",
+      "vi": "HẾT ĐẠN DỰ TRỮ"
+    },
+    {
+      "en": "NOT EQUIPPED",
+      "vi": "CHƯA TRANG BỊ"
+    },
+    {
+      "en": "New flashlight: 100% battery!",
+      "vi": "Đèn pin mới: 100% năng lượng!"
+    },
+    {
+      "en": "No AKM equipped.",
+      "vi": "Chưa có AKM."
+    },
+    {
+      "en": "No Beretta equipped.",
+      "vi": "Chưa có Beretta."
+    },
+    {
+      "en": "No gun equipped.",
+      "vi": "Chưa trang bị súng."
+    },
+    {
+      "en": "No healing items remaining.",
+      "vi": "Không còn vật phẩm hồi máu."
+    },
+    {
+      "en": "No key here. Search another compartment.",
+      "vi": "Không có chìa ở đây. Hãy tìm ở chỗ khác."
+    },
+    {
+      "en": "No reserve ammo. Find more ammunition.",
+      "vi": "Hết đạn dự trữ. Hãy tìm thêm đạn."
+    },
+    {
+      "en": "No spare cells remaining.",
+      "vi": "Không còn pin dự phòng."
+    },
+    {
+      "en": "No weapon found",
+      "vi": "Chưa tìm thấy súng"
+    },
+    {
+      "en": "Not enough room to stand.",
+      "vi": "Không đủ chỗ để đứng lên."
+    },
+    {
+      "en": "Nothing beneath the cot",
+      "vi": "Không còn gì dưới giường"
+    },
+    {
+      "en": "Nothing else beneath the deck plate.",
+      "vi": "Không còn gì dưới tấm sàn."
+    },
+    {
+      "en": "Nothing else in the document rack.",
+      "vi": "Không còn gì trong giá tài liệu."
+    },
+    {
+      "en": "Nothing left beneath the cot.",
+      "vi": "Không còn gì dưới giường."
+    },
+    {
+      "en": "OBJECTIVE",
+      "vi": "MỤC TIÊU"
+    },
+    {
+      "en": "OFF",
+      "vi": "TẮT"
+    },
+    {
+      "en": "ON",
+      "vi": "BẬT"
+    },
+    {
+      "en": "PAUSED",
+      "vi": "TẠM DỪNG"
+    },
+    {
+      "en": "PICKED UP: ",
+      "vi": "ĐÃ NHẶT: "
+    },
+    {
+      "en": "PICKED UP: AMMO x",
+      "vi": "ĐÃ NHẶT: ĐẠN x"
+    },
+    {
+      "en": "PICKED UP: BATTERY x",
+      "vi": "ĐÃ NHẶT: PIN x"
+    },
+    {
+      "en": "PICKED UP: INJECTOR x",
+      "vi": "ĐÃ NHẶT: ỐNG TIÊM ×"
+    },
+    {
+      "en": "PREPARE",
+      "vi": "CHUAN BI"
+    },
+    {
+      "en": "PREPARE  ·  ",
+      "vi": "CHUẨN BỊ  ·  "
+    },
+    {
+      "en": "Pick up ",
+      "vi": "Nhặt "
+    },
+    {
+      "en": "Press again to holster",
+      "vi": "Nhấn lại để cất vũ khí"
+    },
+    {
+      "en": "QUIT",
+      "vi": "THOÁT"
+    },
+    {
+      "en": "RADIO / AUTOMATED DISTRESS LOOP",
+      "vi": "VÔ TUYẾN / TÍN HIỆU CẦU CỨU LẶP LẠI"
+    },
+    {
+      "en": "RAVEN 06  /  BLACKTHORN EXCLUSION ZONE  /  02:13 AM",
+      "vi": "RAVEN 06  /  VÙNG PHONG TỎA BLACKTHORN  /  02:13 SÁNG"
+    },
+    {
+      "en": "RELOAD [R]",
+      "vi": "NẠP ĐẠN [R]"
+    },
+    {
+      "en": "RELOADING...",
+      "vi": "ĐANG NẠP ĐẠN…"
+    },
+    {
+      "en": "RESERVE AMMO",
+      "vi": "ĐẠN DỰ TRỮ"
+    },
+    {
+      "en": "RESUME   [Esc]",
+      "vi": "TIẾP TỤC   [Esc]"
+    },
+    {
+      "en": "RETRY   [Enter]",
+      "vi": "CHƠI LẠI   [Enter]"
+    },
+    {
+      "en": "RETURN TO TITLE",
+      "vi": "VỀ MÀN HÌNH CHÍNH"
+    },
+    {
+      "en": "RETURN TO TITLE?",
+      "vi": "VỀ MÀN HÌNH CHÍNH?"
+    },
+    {
+      "en": "Recover cargo supplies. [N] Start waves; [N x2] Skip to boss.",
+      "vi": "Nhặt tiếp tế trong khoang. [N] Gọi quái; [N x2] Đến boss."
+    },
+    {
+      "en": "Recover supplies from the cargo deck. Survive the waves and defeat the boss.",
+      "vi": "Nhặt tiếp tế trong khoang. Vượt các đợt quái và hạ boss."
+    },
+    {
+      "en": "Recovered one spare battery.",
+      "vi": "Đã lấy một viên pin dự phòng."
+    },
+    {
+      "en": "Reloaded: ",
+      "vi": "Đã nạp: "
+    },
+    {
+      "en": "Reloading...",
+      "vi": "Đang nạp đạn..."
+    },
+    {
+      "en": "Reserve ammunition for the Beretta and AKM. Press R to reload.",
+      "vi": "Đạn dự trữ dùng chung cho Beretta và AKM. Nhấn R để nạp vào súng."
+    },
+    {
+      "en": "Restores 35 HP over a 3-second injection. Cannot use at full health.",
+      "vi": "Tiêm hồi 35 HP trong động tác 3 giây. Không dùng khi sinh lực đã đầy."
+    },
+    {
+      "en": "Restores 50% flashlight power per cell.",
+      "vi": "Nạp 50% năng lượng cho đèn pin mỗi lần dùng."
+    },
+    {
+      "en": "S P I D E R   B O S S",
+      "vi": "B O S S   N H Ệ N"
+    },
+    {
+      "en": "S: gun · D: ammo · H: heal · P: cell",
+      "vi": "S: súng · D: đạn · H: máu · P: pin"
+    },
+    {
+      "en": "SAVE & BACK   [Esc]",
+      "vi": "LƯU & VỀ   [Esc]"
+    },
+    {
+      "en": "SELECTED",
+      "vi": "ĐÃ CHỌN"
+    },
+    {
+      "en": "SERGEANT CHRISTIAN BALE",
+      "vi": "TRUNG SĨ CHRISTIAN BALE"
+    },
+    {
+      "en": "SETTINGS",
+      "vi": "CÀI ĐẶT"
+    },
+    {
+      "en": "SOLDIER",
+      "vi": "NGƯỜI LÍNH"
+    },
+    {
+      "en": "SPIDER BOSS",
+      "vi": "BOSS NHEN"
+    },
+    {
+      "en": "SPLIT STACK",
+      "vi": "TÁCH ĐÔI CHỒNG"
+    },
+    {
+      "en": "STACK AND SORT",
+      "vi": "GỘP CHỒNG VÀ SẮP XẾP"
+    },
+    {
+      "en": "STAMINA",
+      "vi": "THỂ LỰC"
+    },
+    {
+      "en": "STAY   [Esc]",
+      "vi": "Ở LẠI   [Esc]"
+    },
+    {
+      "en": "SURVIVE THE NIGHT. REACH B-17. FIND EMMA.",
+      "vi": "SỐNG QUA ĐÊM. ĐẾN B-17. TÌM EMMA."
+    },
+    {
+      "en": "Salvage supplies before the creatures arrive.",
+      "vi": "Thu gom tiếp tế trước khi lũ quái đến."
+    },
+    {
+      "en": "Saved locally. Appearance does not change your combat stats.",
+      "vi": "Diện mạo TPS, lưu trên máy này.\nGiữ nguyên chỉ số và animation tay FPS."
+    },
+    {
+      "en": "Search the wreck. A key beneath a loose deck plate opens an alternate demo ending.",
+      "vi": "Tìm trong xác máy bay. Chìa dưới tấm sàn lỏng mở lối kết thúc khác."
+    },
+    {
+      "en": "Search the wreck. [N] Start waves; [N x2] Skip to boss.",
+      "vi": "Tìm trong xác máy bay. [N] Gọi quái; [N x2] Đến boss."
+    },
+    {
+      "en": "Secured locker is open",
+      "vi": "Tủ bảo mật đã mở"
+    },
+    {
+      "en": "Secured locker key found beneath the deck plate!",
+      "vi": "Tìm thấy chìa tủ bảo mật dưới tấm sàn!"
+    },
+    {
+      "en": "Secured locker opened. Fragment recovered.\nNight 1 demo complete.",
+      "vi": "Đã mở tủ bảo mật và lấy mảnh chìa.\nHoàn thành bản chơi thử Đêm 1."
+    },
+    {
+      "en": "Select a slot to inspect or use an item.",
+      "vi": "Chọn một ô để xem và sử dụng vật phẩm."
+    },
+    {
+      "en": "Selected ",
+      "vi": "Đã chọn "
+    },
+    {
+      "en": "Settings are saved on this device.\nSensitivity affects looking and aiming.",
+      "vi": "Cai dat duoc luu tren may nay khi quay lai.\nDo nhay ap dung cho ca nhin thuong va ngam ban."
+    },
+    {
+      "en": "Spider Boss",
+      "vi": "Boss Nhện"
+    },
+    {
+      "en": "Splitting requires two items and an empty slot.",
+      "vi": "Cần ít nhất 2 vật phẩm và 1 ô trống để tách."
+    },
+    {
+      "en": "Stowing knife...",
+      "vi": "Đang múa cất dao…"
+    },
+    {
+      "en": "Supplies remain inside. Look at them and press E.",
+      "vi": "Vẫn còn đồ trong tủ. Nhìn vào và nhấn E để lấy."
+    },
+    {
+      "en": "Supply key found behind the documents!",
+      "vi": "Tìm thấy chìa tủ tiếp tế sau tập tài liệu!"
+    },
+    {
+      "en": "Supply key found beneath the field cot!",
+      "vi": "Tìm thấy chìa tủ tiếp tế dưới giường dã chiến!"
+    },
+    {
+      "en": "Supply key found in the drawer!",
+      "vi": "Tìm thấy chìa tủ tiếp tế trong ngăn kéo!"
+    },
+    {
+      "en": "Supply locker empty. All items recovered.",
+      "vi": "Tủ tiếp tế trống. Đã lấy toàn bộ vật phẩm."
+    },
+    {
+      "en": "Supply locker is empty",
+      "vi": "Tủ tiếp tế đã trống"
+    },
+    {
+      "en": "Supply locker unlocked. Take the equipment inside.",
+      "vi": "Đã mở tủ tiếp tế. Hãy lấy trang bị bên trong."
+    },
+    {
+      "en": "Survive three waves of creatures.",
+      "vi": "Sống sót qua ba đợt quái."
+    },
+    {
+      "en": "Survive until dawn.",
+      "vi": "Đón bình minh."
+    },
+    {
+      "en": "The drawer is empty.",
+      "vi": "Ngăn kéo trống."
+    },
+    {
+      "en": "The forest can wait.\nResume when you are ready.",
+      "vi": "Khu rừng vẫn ở đó.\nTiếp tục khi bạn sẵn sàng."
+    },
+    {
+      "en": "The soldier's standard field uniform.",
+      "vi": "Quân phục dã chiến tiêu chuẩn của người lính."
+    },
+    {
+      "en": "This run will end. Current run progress has not been saved.",
+      "vi": "Lượt chơi sẽ kết thúc. Tiến độ lượt chơi hiện tại chưa được lưu."
+    },
+    {
+      "en": "Try again. Prepare for the next night.",
+      "vi": "Thử lại và chuẩn bị tốt hơn cho đêm tới."
+    },
+    {
+      "en": "UNARMED",
+      "vi": "TAY KHÔNG"
+    },
+    {
+      "en": "USE ONE",
+      "vi": "DÙNG 1"
+    },
+    {
+      "en": "WAVE ",
+      "vi": "ĐỢT "
+    },
+    {
+      "en": "WRECK",
+      "vi": "XÁC MÁY BAY"
+    },
+    {
+      "en": "WRECK ",
+      "vi": "XÁC MÁY BAY "
+    },
+    {
+      "en": "Wave ",
+      "vi": "Đợt "
+    },
+    {
+      "en": "YOU HAVE FALLEN",
+      "vi": "BẠN ĐÃ GỤC NGÃ"
+    },
+    {
+      "en": "You already have a knife.",
+      "vi": "Bạn đã có dao bướm."
+    },
+    {
+      "en": "You already have this weapon.",
+      "vi": "Bạn đã có vũ khí này."
+    },
+    {
+      "en": "You have fallen.",
+      "vi": "Bạn đã gục ngã."
+    },
+    {
+      "en": "[1] AKM  [2] Beretta  [3] Knife",
+      "vi": "[1] AKM   [2] Beretta   [3] Dao"
+    },
+    {
+      "en": "[E] Inspect secured locker (locked)",
+      "vi": "[E] Kiểm tra tủ bảo mật (đang khóa)"
+    },
+    {
+      "en": "[E] Inspect supply locker (locked)",
+      "vi": "[E] Kiểm tra tủ tiếp tế (đang khóa)"
+    },
+    {
+      "en": "[E] Open secured locker",
+      "vi": "[E] Mở tủ bảo mật"
+    },
+    {
+      "en": "[E] PICK UP   x",
+      "vi": "[E] NHẶT   ×"
+    },
+    {
+      "en": "[E] Search beneath the field cot",
+      "vi": "[E] Tìm dưới giường dã chiến"
+    },
+    {
+      "en": "[E] Search loose deck plate",
+      "vi": "[E] Kiểm tra tấm sàn lỏng"
+    },
+    {
+      "en": "[E] Search the communications drawer",
+      "vi": "[E] Tìm trong ngăn bàn liên lạc"
+    },
+    {
+      "en": "[E] Search the document rack",
+      "vi": "[E] Tìm trong giá tài liệu"
+    },
+    {
+      "en": "[E] Take supplies",
+      "vi": "[E] Lấy tiếp tế"
+    },
+    {
+      "en": "[E] Unlock supply locker",
+      "vi": "[E] Mở khóa tủ tiếp tế"
+    },
+    {
+      "en": "[N] Start waves · [N x2] Boss",
+      "vi": "[N] Vào đêm   ·   [N ×2] Tới boss"
+    },
+    {
+      "en": "[Q] Heal · [B] Replace cell\nDropped items can be picked up again.",
+      "vi": "[Q] Hồi máu   ·   [B] Thay pin\nVật phẩm bỏ xuống đất có thể nhặt lại."
+    },
+    {
+      "en": "[R] RELOAD",
+      "vi": "[R] NẠP ĐẠN"
+    },
+    {
+      "en": "[R] Reload",
+      "vi": "[R] Nạp đạn"
+    },
+    {
+      "en": "[Tab] Inventory   [Esc] Pause",
+      "vi": "[Tab] Túi đồ     [Esc] Tạm dừng"
+    },
+    {
+      "en": "[V] Camera   [C] Crouch",
+      "vi": "[V] Góc nhìn     [C] Cúi người"
+    }
+  ]
+}

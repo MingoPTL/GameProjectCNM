@@ -5,14 +5,15 @@ using UnityEngine.Rendering;
 namespace ForestSurvival
 {
     /// <summary>
-    /// Spawns the player cabin near the start location. Uses the CGTrader concrete house model
-    /// if the prefab exists, otherwise falls back to the procedural box house.
-    /// Interior contains a gun cabinet for supplies and a separate victory cabinet.
+    /// Builds the crash-site salvage shelter near spawn. The optional legacy house remains available.
+    /// Interior contains a supply locker and a separate demo victory locker.
     /// Each cabinet has its own key; opening the victory cabinet ends the round.
     /// </summary>
     public class SpawnCabin : MonoBehaviour
     {
         public CabinProgress Progress { get; } = new CabinProgress();
+        // Reuse the established salvage/key gameplay inside the transport wreck.
+        public bool useAircraftWreck = true;
         readonly List<Material> materials = new List<Material>();
 
         Transform cabinetDoor;
@@ -100,7 +101,16 @@ namespace ForestSurvival
 
             // Try loading the CGTrader concrete house prefab.
             GameObject housePrefab = Resources.Load<GameObject>("House/ConcreteHouse");
-            if (housePrefab != null)
+            if (useAircraftWreck)
+            {
+                houseModel = new GameObject("Raven 06 crash shelter");
+                houseModel.transform.SetParent(transform, false);
+                houseModel.AddComponent<AircraftSet>().BuildWreck();
+                // The crash site is a military cargo bay, not the legacy house puzzle.
+                SpawnCrashSupplies();
+                return;
+            }
+            else if (housePrefab != null)
             {
                 houseModel = Instantiate(housePrefab, transform, false);
                 houseModel.name = "House model";
@@ -114,8 +124,8 @@ namespace ForestSurvival
             }
 
             // Materials shared by interior furniture.
-            Material wood = Mat(new Color(.26f, .14f, .075f));
-            Material trim = Mat(new Color(.12f, .07f, .04f));
+            Material wood = Mat(useAircraftWreck ? new Color(.24f,.28f,.25f) : new Color(.26f, .14f, .075f));
+            Material trim = Mat(useAircraftWreck ? new Color(.09f,.12f,.12f) : new Color(.12f, .07f, .04f));
             Material cloth = Mat(new Color(.28f, .39f, .33f));
             Material pillow = Mat(new Color(.72f, .68f, .53f));
             Material metal = Mat(new Color(.22f, .24f, .26f));
@@ -124,12 +134,12 @@ namespace ForestSurvival
             Material green = Mat(new Color(.18f, .32f, .15f));
 
             // Solid wood subfloor foundation to ensure zero terrain peeking and seamless interior floor.
-            Box(transform, "Interior subfloor", new Vector3(1.5f, 0.04f, -0.5f), new Vector3(17.5f, 0.04f, 16.0f), wood, false);
+            Box(transform, "Interior subfloor", useAircraftWreck?new Vector3(0,.04f,0):new Vector3(1.5f, 0.04f, -0.5f), useAircraftWreck?new Vector3(7,.04f,20):new Vector3(17.5f, 0.04f, 16.0f), wood, false);
 
             // ─── BED (left room) ─────────────────────────────────────────
-            GameObject bed = new GameObject("Bed - search underneath");
+            GameObject bed = new GameObject("Field cot - search underneath");
             bed.transform.SetParent(transform, false);
-            bed.transform.localPosition = new Vector3(-4.0f, 0.07f, 1.5f);
+            bed.transform.localPosition = useAircraftWreck?new Vector3(-2.1f,.07f,-3):new Vector3(-4.0f, 0.07f, 1.5f);
             Target(bed, CabinInteractable.Target.Bed);
 
             Box(bed.transform, "Bed frame", new Vector3(0, .72f, 0), new Vector3(1.85f, .15f, 2.6f), trim);
@@ -146,9 +156,9 @@ namespace ForestSurvival
             }
 
             // ─── DESK WITH DRAWER (right side, near entrance) ────────────
-            GameObject desk = new GameObject("Desk with drawer");
+            GameObject desk = new GameObject("Salvaged communications desk");
             desk.transform.SetParent(transform, false);
-            desk.transform.localPosition = new Vector3(4.5f, 0.07f, -2.5f);
+            desk.transform.localPosition = new Vector3(useAircraftWreck?2.2f:4.5f, 0.07f, -2.5f);
             Target(desk, CabinInteractable.Target.Drawer);
 
             Box(desk.transform, "Desktop", new Vector3(0, .82f, 0), new Vector3(1.6f, .08f, .8f), wood);
@@ -184,7 +194,7 @@ namespace ForestSurvival
             // ─── BOOKSHELF (back wall, center-left) ──────────────────────
             GameObject bookshelf = new GameObject("Bookshelf");
             bookshelf.transform.SetParent(transform, false);
-            bookshelf.transform.localPosition = new Vector3(-1.5f, 0.07f, 5.0f);
+            bookshelf.transform.localPosition = new Vector3(-1.5f, 0.07f, useAircraftWreck?7:5);
             Target(bookshelf, CabinInteractable.Target.Bookshelf);
 
             // Shelf frame.
@@ -231,7 +241,7 @@ namespace ForestSurvival
             // ─── GUN CABINET (right side, back wall) ─────────────────────
             GameObject cabinet = new GameObject("Locked gun cabinet");
             cabinet.transform.SetParent(transform, false);
-            cabinet.transform.localPosition = new Vector3(4.5f, 0.07f, 4.5f);
+            cabinet.transform.localPosition = new Vector3(useAircraftWreck?2.2f:4.5f, 0.07f, 4.5f);
             cabinetInteractable = Target(cabinet, CabinInteractable.Target.Cabinet);
 
             // Cabinet body — taller than the old glass cabinet.
@@ -280,7 +290,7 @@ namespace ForestSurvival
             // ─── CHAIR at the desk ───────────────────────────────────────
             GameObject chair = new GameObject("Chair");
             chair.transform.SetParent(transform, false);
-            chair.transform.localPosition = new Vector3(4.5f, 0.07f, -3.3f);
+            chair.transform.localPosition = new Vector3(useAircraftWreck?2.2f:4.5f, 0.07f, -3.3f);
             Box(chair.transform, "Seat", new Vector3(0, .48f, 0), new Vector3(.5f, .06f, .5f), wood);
             Box(chair.transform, "Backrest", new Vector3(0, .82f, .23f), new Vector3(.5f, .62f, .06f), wood);
             for (int cx = -1; cx <= 1; cx += 2)
@@ -304,7 +314,7 @@ namespace ForestSurvival
             // Smaller accent light near the gun cabinet.
             Light cabinetLight = new GameObject("Cabinet accent light").AddComponent<Light>();
             cabinetLight.transform.SetParent(transform, false);
-            cabinetLight.transform.localPosition = new Vector3(4.5f, 2.5f, 4.5f);
+            cabinetLight.transform.localPosition = new Vector3(useAircraftWreck?2.2f:4.5f, 2.5f, 4.5f);
             cabinetLight.type = LightType.Point;
             cabinetLight.color = new Color(.6f, .7f, 1f);
             cabinetLight.intensity = .6f;
@@ -313,6 +323,14 @@ namespace ForestSurvival
         }
 
         // ─── Build fallback procedural shell ─────────────────────────────
+        void SpawnCrashSupplies()
+        {
+            SpawnLootInCabinet(LootItem.Kind.Gun,transform.TransformPoint(new Vector3(-2.4f,.22f,-4)));
+            SpawnLootInCabinet(LootItem.Kind.Flashlight,transform.TransformPoint(new Vector3(2.4f,.22f,-4)));
+            SpawnLootInCabinet(LootItem.Kind.Ammo,transform.TransformPoint(new Vector3(-2.4f,.22f,-2)),48);
+            SpawnLootInCabinet(LootItem.Kind.Battery,transform.TransformPoint(new Vector3(2.4f,.22f,-2)),2);
+            foreach(var item in cabinetLoot)item.name=item.name.Replace("(cabinet)","(crash supplies)");
+        }
         void BuildProceduralShell()
         {
             Material wood = Mat(new Color(.26f, .14f, .075f));
@@ -353,21 +371,22 @@ namespace ForestSurvival
         // ─── Interaction ─────────────────────────────────────────────────
         public void Interact(CabinInteractable.Target target, Survivor player)
         {
+            if(useAircraftWreck)return;
             if (!player.CanAct || !ForestRound.Active.IsPlaying || player.InventoryOpen || Cursor.lockState != CursorLockMode.Locked)
                 return;
 
             switch (target)
             {
                 case CabinInteractable.Target.Bed:
-                    HandleSearch(player, 0, "Tim thay chia khoa mo tu sung duoi giuong!", "Duoi giuong khong con gi.");
+                    HandleSearch(player, 0, "Supply key found beneath the field cot!", "Nothing left beneath the cot.");
                     break;
 
                 case CabinInteractable.Target.Drawer:
-                    HandleSearch(player, 1, "Tim thay chia khoa mo tu sung trong ngan keo!", "Ngan keo khong co gi dac biet.");
+                    HandleSearch(player, 1, "Supply key found in the drawer!", "The drawer is empty.");
                     break;
 
                 case CabinInteractable.Target.Bookshelf:
-                    HandleSearch(player, 2, "Tim thay chia khoa mo tu sung sau ke sach!", "Ke sach khong co gi dac biet.");
+                    HandleSearch(player, 2, "Supply key found behind the documents!", "Nothing else in the document rack.");
                     break;
 
                 case CabinInteractable.Target.Cabinet:
@@ -385,19 +404,19 @@ namespace ForestSurvival
 
                         Physics.SyncTransforms();
                         if (player.Sounds != null) player.Sounds.CabinetOpen();
-                        player.Notify("Da mo tu sung! Lay vu khi va do tiep te ben trong.");
+                        player.Notify("Supply locker unlocked. Take the equipment inside.");
                     }
                     else if (Progress.CabinetUnlocked)
                     {
                         // Cabinet is open — check if loot remains.
                         if (!Progress.LootTaken)
-                            player.Notify("Vat pham van con trong tu. Nhin va nhan E de nhat.");
+                            player.Notify("Supplies remain inside. Look at them and press E.");
                         else
-                            player.Notify("Tu sung da trong. Da lay toan bo vat pham.");
+                            player.Notify("Supply locker empty. All items recovered.");
                     }
                     else
                     {
-                        player.Notify("Tu sung bi khoa chat. Tim chia khoa trong nha: kiem tra giuong, ngan keo, ke sach.");
+                        player.Notify("Locker locked. Search the cot, drawer and document rack in the wreck.");
                     }
                     break;
 
@@ -409,15 +428,15 @@ namespace ForestSurvival
                     {
                         if (hiddenWinKey != null) hiddenWinKey.SetActive(false);
                         if (player.Sounds != null) player.Sounds.KeyTurn();
-                        player.Notify("Tim thay chia khoa tu manh chia duoi tam san!");
+                        player.Notify("Secured locker key found beneath the deck plate!");
                     }
-                    else player.Notify("Tam san khong con gi.");
+                    else player.Notify("Nothing else beneath the deck plate.");
                     break;
 
                 case CabinInteractable.Target.WinCabinet:
                     if (!Progress.HasWinKey)
                     {
-                        player.Notify("Tu manh chia bi khoa. Hay kiem tra tam san long gan cua vao.");
+                        player.Notify("Locker locked. Check the loose deck plate near the entrance.");
                         break;
                     }
                     if (Progress.TakeFragment())
@@ -441,7 +460,7 @@ namespace ForestSurvival
             }
             else
             {
-                player.Notify(Progress.KeyPicked ? emptyMsg : emptyMsg.Replace("khong con gi", "Khong tim thay chia khoa o day").Replace("khong co gi dac biet", "Khong tim thay chia khoa o day"));
+                player.Notify(Progress.KeyPicked ? emptyMsg : "No key here. Search another compartment.");
             }
         }
 
@@ -451,7 +470,7 @@ namespace ForestSurvival
             lootSpawned = true;
 
             // Spawn items on the cabinet shelves.
-            Vector3 cabinetWorld = transform.TransformPoint(new Vector3(4.5f, 0.07f, 4.5f));
+            Vector3 cabinetWorld = transform.TransformPoint(new Vector3(useAircraftWreck?2.2f:4.5f, 0.07f, 4.5f));
 
             // Gun on the middle shelf.
             SpawnLootInCabinet(LootItem.Kind.Gun, cabinetWorld + new Vector3(-.28f, 1.25f, -.1f));

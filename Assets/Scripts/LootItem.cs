@@ -13,7 +13,7 @@ namespace ForestSurvival
         public int Amount => amount > 0 ? amount : kind == Kind.Ammo ? 24 : 1;
         public static readonly List<LootItem> Items = new List<LootItem>();
         bool collected;
-        public string ItemName => new[] { "BERETTA", "HỘP ĐẠN", "ỐNG TIÊM HỒI MÁU", "ĐÈN PIN", "PIN DỰ PHÒNG", "AKM", "DAO BƯỚM" }[(int)kind];
+        public string ItemName => new[] { "BERETTA", "AMMO BOX", "MED INJECTOR", "FLASHLIGHT", "BATTERY", "AKM", "BUTTERFLY KNIFE" }[(int)kind];
         void OnEnable() { Items.Add(this); }
         void OnDisable() { Items.Remove(this); }
 
@@ -84,21 +84,21 @@ namespace ForestSurvival
             return !Physics.Linecast(player.view.transform.position, transform.position, ~(1 << 2), QueryTriggerInteraction.Ignore)
                 && !Physics.Linecast(player.transform.position + Vector3.up, transform.position, ~(1 << 2), QueryTriggerInteraction.Ignore);
         }
-        public string Label => "Nhặt " + ItemName + (kind == Kind.Gun || kind == Kind.Rifle || kind == Kind.Knife || kind == Kind.Flashlight ? "" : " ×" + Amount);
+        public string Label => "Pick up " + ItemName + (kind == Kind.Gun || kind == Kind.Rifle || kind == Kind.Knife || kind == Kind.Flashlight ? "" : " ×" + Amount);
         public void Collect(Survivor player)
         {
             if (collected) return;
             if (player.Healing && (kind == Kind.Gun || kind == Kind.Rifle || kind == Kind.Knife))
-            { player.Notify("Tiêm xong rồi hãy đổi vũ khí."); return; }
+            { player.Notify("Finish the injection before changing weapons."); return; }
             switch (kind)
             {
                 case Kind.Knife:
-                    if (player.hasKnife) { player.Notify("Bạn đã có dao bướm."); return; }
+                    if (player.hasKnife) { player.Notify("You already have a knife."); return; }
                     player.hasKnife = true; player.SelectKnife(); break;
                 case Kind.Gun:
                 case Kind.Rifle:
                     bool rifle = kind == Kind.Rifle;
-                    if (rifle ? player.hasRifle : player.hasGun) { player.Notify("Ban da co khau sung nay."); return; }
+                    if (rifle ? player.hasRifle : player.hasGun) { player.Notify("You already have this weapon."); return; }
                     if (rifle) player.hasRifle = true; else player.hasGun = true;
                     player.SelectWeapon(rifle);
                     player.EquipGun(true);
@@ -120,21 +120,21 @@ namespace ForestSurvival
                         if (player.battery < 100f)
                         {
                             player.battery = 100f;
-                            player.Notify("Den pin moi: da sac day 100% pin!");
+                            player.Notify("New flashlight: 100% battery!");
                             break;
                         }
                         if (player.Inventory.TryAdd(SupplyKind.Battery, 1))
                         {
-                            player.Notify("Da lay pin tu den pin (+1 Pin)!");
+                            player.Notify("Recovered one spare battery.");
                             break;
                         }
-                        player.Notify("Ban da co den pin va tui pin da day.");
+                        player.Notify("Flashlight owned and battery storage full.");
                         return;
                     }
                     player.hasLight = true; break;
                 default:
                     SupplyKind supply = kind == Kind.Ammo ? SupplyKind.Ammo : kind == Kind.Food ? SupplyKind.Food : SupplyKind.Battery;
-                    if (!player.Inventory.TryAdd(supply, Amount)) { player.Notify("TUI DO DAY — nhan Tab de sap xep hoac bo bot do."); return; }
+                    if (!player.Inventory.TryAdd(supply, Amount)) { player.Notify("Inventory full. Press Tab to sort or drop items."); return; }
                     if (kind == Kind.Ammo && player.HasSelectedWeapon && player.Magazine < player.MagazineCapacity)
                     {
                         int toLoad = Mathf.Min(player.MagazineCapacity - player.Magazine, player.ammo);
@@ -145,12 +145,12 @@ namespace ForestSurvival
             collected = true; Items.Remove(this);
             var sounds = player.GetComponent<PlayerAudio>();
             if (sounds != null) sounds.Pickup();
-            string msg = kind == Kind.Knife ? "ĐÃ NHẶT DAO BƯỚM — [3] chọn/cất · Chuột trái: chém"
-                : (kind == Kind.Gun || kind == Kind.Rifle) ? "DA NHAT: " + player.WeaponName + " (" + player.Magazine + "/" + player.MagazineCapacity + " vien) — Chuot trai: ban | R: nap dan"
-                : kind == Kind.Ammo ? "DA NHAT: HOP DAN x" + Amount + " (Sung: " + player.Magazine + "/" + player.MagazineCapacity + " | Du tru: " + player.ammo + ") — Chuot trai: ban"
-                : kind == Kind.Flashlight ? "DA NHAT: DEN PIN — F: bat den"
-                : kind == Kind.Food ? "ĐÃ NHẶT: ỐNG TIÊM ×" + Amount + " — [Q] hồi máu"
-                : "DA NHAT: PIN DU PHONG x" + Amount + " — B: thay pin";
+            string msg = kind == Kind.Knife ? "KNIFE FOUND - [3] Equip/stow; LMB: slash"
+                : (kind == Kind.Gun || kind == Kind.Rifle) ? "PICKED UP: " + player.WeaponName + " (" + player.Magazine + "/" + player.MagazineCapacity + " rounds) - LMB: fire | R: reload"
+                : kind == Kind.Ammo ? "PICKED UP: AMMO x" + Amount + " (Magazine: " + player.Magazine + "/" + player.MagazineCapacity + " | Reserve: " + player.ammo + ") - LMB: fire"
+                : kind == Kind.Flashlight ? "FLASHLIGHT FOUND - F: toggle"
+                : kind == Kind.Food ? "PICKED UP: INJECTOR x" + Amount + " - [Q] heal"
+                : "PICKED UP: BATTERY x" + Amount + " - B: replace cell";
             player.Notify(msg);
             Destroy(gameObject);
         }

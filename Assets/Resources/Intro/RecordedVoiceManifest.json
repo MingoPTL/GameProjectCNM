@@ -1,0 +1,114 @@
+[
+  {
+    "id": "RAVEN_01",
+    "source": "ThoaiNV\\RAVEN 01  CAPTAIN MERCER.mp3",
+    "sha256": "2d5623396ea4f7664c06f9d49b21d41ba9ff029ca95504633690f576f93d25c6",
+    "duration": 7.9538,
+    "trimStart": 0.0574,
+    "peak": 0.7052
+  },
+  {
+    "id": "RAVEN_02",
+    "source": "ThoaiNV\\RAVEN 02  DR. EMMA BALE.mp3",
+    "sha256": "9f947acc86fa52da86689633d5ae1db40c2bc2a4415a7db0ffa945d41d864feb",
+    "duration": 10.0934,
+    "trimStart": 0.016,
+    "peak": 0.8255
+  },
+  {
+    "id": "RAVEN_03",
+    "source": "ThoaiNV\\RAVEN 03  DR. EMMA BALE.mp3",
+    "sha256": "342577ce0a8e57539c29de4bf7e7b69d3d61c128e86cb585be8e907e9a0b2366",
+    "duration": 6.9043,
+    "trimStart": 0.0,
+    "peak": 0.8532
+  },
+  {
+    "id": "RAVEN_04",
+    "source": "ThoaiNV\\RAVEN 04  SERGEANT CHRISTIAN BALE.mp3",
+    "sha256": "7ae90c51cdb26cbbed1a2c437905f2af20eebf7b7270b909b3bfe9f7ebd5a84e",
+    "duration": 3.9038,
+    "trimStart": 0.0401,
+    "peak": 0.7665
+  },
+  {
+    "id": "RAVEN_05",
+    "source": "ThoaiNV\\RAVEN 05  CAPTAIN MERCER.mp3",
+    "sha256": "d8cc59d01d45c0d04da15864e9c2918940be6386de4279b1df1d59009ece3b70",
+    "duration": 6.7117,
+    "trimStart": 0.0014,
+    "peak": 0.671
+  },
+  {
+    "id": "RAVEN_06",
+    "source": "ThoaiNV\\RAVEN 06  LIEUTENANT HAYES.mp3",
+    "sha256": "dd53d8521d7214f20faba128027f6bfb7d33e520544cacc43b9d03d7738d1910",
+    "duration": 6.2466,
+    "trimStart": 0.0308,
+    "peak": 0.88
+  },
+  {
+    "id": "RAVEN_07",
+    "source": "ThoaiNV\\RAVEN 07  SERGEANT CHRISTIAN BALE.mp3",
+    "sha256": "ee1ca53c7c60efeff489699f32d07b5ab10ff1e6d0767ea92971b604b4cb8848",
+    "duration": 4.2877,
+    "trimStart": 0.0601,
+    "peak": 0.8474
+  },
+  {
+    "id": "RAVEN_08",
+    "source": "ThoaiNV\\RAVEN 08  CAPTAIN MERCER.mp3",
+    "sha256": "0900ed7e74c0e02e3f056ec2cc39bad5d5ad2a1825390ef204dea7d91f1cb573",
+    "duration": 3.543,
+    "trimStart": 0.0,
+    "peak": 0.5803
+  },
+  {
+    "id": "RAVEN_09",
+    "source": "ThoaiNV\\RAVEN 09  SERGEANT CHRISTIAN BALE.mp3",
+    "sha256": "7c7a3b6b28fb0b0f2776c91329913609277fd48283f931533f15fee646570547",
+    "duration": 4.4725,
+    "trimStart": 0.0031,
+    "peak": 0.8311
+  },
+  {
+    "id": "RAVEN_10",
+    "source": "ThoaiNV\\RAVEN 10  LIEUTENANT HAYES.mp3",
+    "sha256": "1d739d28a22ded34c8f5906e21513c9169cf89db63e522151103a58062177183",
+    "duration": 3.7549,
+    "trimStart": 0.0167,
+    "peak": 0.6615
+  },
+  {
+    "id": "RAVEN_11",
+    "source": "ThoaiNV\\RAVEN 11  CAPTAIN MERCER.mp3",
+    "sha256": "0ff0fec5dd7523cf569fd9cd2e105b41952037522bb8ba813eb09e0865d2440a",
+    "duration": 3.6167,
+    "trimStart": 0.0,
+    "peak": 0.6208
+  },
+  {
+    "id": "RAVEN_12",
+    "source": "ThoaiNV\\RAVEN 12  SERGEANT CHRISTIAN BALE.mp3",
+    "sha256": "e89cdfc1eacd519eb72803d16b29a828cbb2d602d5da67a43ad7b5b0e807cc56",
+    "duration": 6.2272,
+    "trimStart": 0.0421,
+    "peak": 0.88
+  },
+  {
+    "id": "RAVEN_13",
+    "source": "ThoaiNV\\RAVEN 13  RADIO.mp3",
+    "sha256": "7ffe1f7b6f4d5174f27a19ffb0e6009243bacc8727168ec642a0e02a5eb6af3b",
+    "duration": 5.8604,
+    "trimStart": 0.0646,
+    "peak": 0.88
+  },
+  {
+    "id": "RAVEN_14",
+    "source": "ThoaiNV\\RAVEN 14  SERGEANT CHRISTIAN BALE.mp3",
+    "sha256": "e17d1db00db6d4fd595059df2b48edcfb0285d4232db6a4d2a8810f6b6c36640",
+    "duration": 4.3829,
+    "trimStart": 0.0481,
+    "peak": 0.6837
+  }
+]

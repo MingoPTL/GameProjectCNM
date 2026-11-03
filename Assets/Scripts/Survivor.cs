@@ -66,15 +66,15 @@ namespace ForestSurvival
                 return BurnerModel.Duration(data, ReloadVariant == 0 ? data.reload1 : data.reload2);
             }
         }
-        public string WeaponName => KnifeEquipped ? "DAO BƯỚM" : RifleSelected ? "AKM" : "BERETTA";
+        public string WeaponName => KnifeEquipped ? "BUTTERFLY KNIFE" : RifleSelected ? "AKM" : "BERETTA";
         public void SelectWeapon(bool rifle, bool toggleIfSelected = false)
         {
             if (Healing) return;
-            if (rifle ? !hasRifle : !hasGun) { Notify(rifle ? "Chua co AKM." : "Chua co Beretta."); return; }
+            if (rifle ? !hasRifle : !hasGun) { Notify(rifle ? "No AKM equipped." : "No Beretta equipped."); return; }
             if (toggleIfSelected && RifleSelected == rifle && GunEquipped)
             {
                 EquipGun(false);
-                Notify("Da cat " + WeaponName + " — tay khong.");
+                Notify("Holstered " + WeaponName + " - unarmed.");
                 return;
             }
             reloadRemaining = 0;
@@ -83,7 +83,7 @@ namespace ForestSurvival
             deflect.Cancel();
             RifleSelected = rifle; gunHolstered = false; blockFireUntilRelease = true;
             nextShot = Time.time + .15f;
-            Notify("Da chon " + WeaponName);
+            Notify("Selected " + WeaponName);
             if (sounds != null) sounds.DrawGun(rifle);
         }
         public bool gunHolstered;
@@ -299,7 +299,7 @@ namespace ForestSurvival
                     if (count > 0 && Inventory.Consume(SupplyKind.Ammo, count))
                     {
                         magazine += count;
-                        Notify("Da nap xong dan: " + magazine + "/" + MagazineCapacity + " vien!");
+                        Notify("Reloaded: " + magazine + "/" + MagazineCapacity + " rounds!");
                     }
                 }
             }
@@ -323,7 +323,7 @@ namespace ForestSurvival
                     health = Mathf.Min(100, health + 35);
                     healingApplied = true;
                     if (sounds != null) sounds.Heal();
-                    Notify("Đã tiêm: +35 HP.");
+                    Notify("Injection complete: +35 HP.");
                 }
             }
             if (KnifeAttacking)
@@ -431,7 +431,7 @@ namespace ForestSurvival
                         else
                         {
                             sounds.EmptyClick();
-                            Notify("Het dan! Can nhat them hop dan du tru de nap.");
+                            Notify("Empty! Find reserve ammunition to reload.");
                         }
                     }
                 }
@@ -575,7 +575,7 @@ namespace ForestSurvival
                 if (Physics.CheckCapsule(transform.position + Vector3.up * (1.1f - radius),
                     transform.position + Vector3.up * (1.8f - radius), radius, WorldMask, QueryTriggerInteraction.Ignore))
                 {
-                    Notify("Khong du cho de dung day."); return false;
+                    Notify("Not enough room to stand."); return false;
                 }
             }
             IsCrouching = crouching;
@@ -619,7 +619,7 @@ namespace ForestSurvival
         public void BeginReload()
         {
             if (!CanAct || Healing || KnifeEquipped || Reloading) return;
-            if (!HasSelectedWeapon) { Notify("Chua co sung."); return; }
+            if (!HasSelectedWeapon) { Notify("No gun equipped."); return; }
             if (gunHolstered)
             {
                 return;
@@ -627,46 +627,46 @@ namespace ForestSurvival
             if (ammo == 0)
             {
                 sounds.EmptyClick();
-                Notify("Het dan du tru! Can nhat them hop dan de nap.");
+                Notify("No reserve ammo. Find more ammunition.");
                 return;
             }
-            if (magazine >= MagazineCapacity) { Notify("Bang dan da day (" + magazine + "/" + MagazineCapacity + ")."); return; }
+            if (magazine >= MagazineCapacity) { Notify("Magazine full (" + magazine + "/" + MagazineCapacity + ")."); return; }
             ReloadVariant = Random.Range(0, 2);
             reloadRemaining = ReloadDuration;
             if (sounds != null) sounds.Reload(ReloadDuration);
-            Notify("Dang nap dan...");
+            Notify("Reloading...");
         }
         public void UseFood(int slot = -1)
         {
             if (!CanAct || Healing) return;
-            if (health >= 100) { Notify("Mau da day — giu lai vat pham."); return; }
+            if (health >= 100) { Notify("Health full. Save the injector."); return; }
             bool used = slot < 0 ? Inventory.Consume(SupplyKind.Food, 1) : Inventory[slot].Kind == SupplyKind.Food && Inventory.RemoveAt(slot, 1);
-            if (!used) { Notify("Khong con vat pham hoi mau."); return; }
+            if (!used) { Notify("No healing items remaining."); return; }
             reloadRemaining = 0; if (sounds != null) sounds.CancelReload();
             healingRemaining = HealDuration; healingApplied = false; blockFireUntilRelease = true;
             deflect.Cancel();
             if (KnifeStowing) { KnifeEquipped = false; KnifeStowing = false; }
             knifeRemaining = 0; pendingKnifeHit = false; flourishRemaining = 0;
             if (InventoryOpen) SetInventory(false);
-            Notify("Đang tiêm hồi máu…");
+            Notify("Injecting medicine...");
         }
         public void UseBattery(int slot = -1)
         {
             if (!CanAct) return;
-            if (!hasLight) { Notify("Can nhat den pin truoc."); return; }
-            if (battery >= 100) { Notify("Den pin da day nang luong."); return; }
+            if (!hasLight) { Notify("Find a flashlight first."); return; }
+            if (battery >= 100) { Notify("Flashlight power is full."); return; }
             bool used = slot < 0 ? Inventory.Consume(SupplyKind.Battery, 1) : Inventory[slot].Kind == SupplyKind.Battery && Inventory.RemoveAt(slot, 1);
-            if (!used) { Notify("Khong con pin du phong."); return; }
-            battery = Mathf.Min(100, battery + 50); Notify("Da thay pin: +50% nang luong.");
+            if (!used) { Notify("No spare cells remaining."); return; }
+            battery = Mathf.Min(100, battery + 50); Notify("Battery replaced: +50% power.");
         }
         public void DropSlot(int index, bool all)
         {
             if (!CanAct || !InventoryOpen || index < 0 || index >= Inventory.Capacity) return;
             PlayerInventory.Slot slot = Inventory[index]; if (slot.Empty) return;
-            if (Reloading && slot.Kind == SupplyKind.Ammo) { Notify("Dang nap dan — dong tui de nap xong truoc khi bo dan."); return; }
+            if (Reloading && slot.Kind == SupplyKind.Ammo) { Notify("Finish reloading before dropping ammunition."); return; }
             int count = all ? slot.Count : 1;
-            if (!ForestRound.Active.DropSupply(slot.Kind, count)) { Notify("Cho nay khong the dat do. Thu o khoang dat trong."); return; }
-            Inventory.RemoveAt(index, count); Notify("Da bo " + count + " " + SurvivalHud.SupplyName(slot.Kind) + " — co the nhat lai.");
+            if (!ForestRound.Active.DropSupply(slot.Kind, count)) { Notify("Cannot drop here. Find clear ground."); return; }
+            Inventory.RemoveAt(index, count); Notify("Dropped " + count + " " + SurvivalHud.SupplyName(slot.Kind) + " - can be picked up again.");
         }
     }
 }

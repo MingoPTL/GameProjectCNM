@@ -10,8 +10,8 @@ namespace ForestSurvival
         public enum BossKind { Deer, Spider }
         public BossKind SelectedBoss { get; private set; }
         public bool IsSpiderBoss => SelectedBoss == BossKind.Spider;
-        public string BossName => IsSpiderBoss ? "Boss Nhện" : "Boss Nai";
-        string BossBanner => IsSpiderBoss ? "BOSS NHEN" : "BOSS NAI";
+        public string BossName => IsSpiderBoss ? "Spider Boss" : "Antlered Boss";
+        string BossBanner => IsSpiderBoss ? "SPIDER BOSS" : "ANTLERED BOSS";
         public Phase CurrentPhase { get; private set; } = Phase.Day;
         public FirstNightConfig Config { get; private set; }
         public ForestNavigation Navigation { get; private set; }
@@ -59,18 +59,18 @@ namespace ForestSurvival
             if (Config == null) { Config = ScriptableObject.CreateInstance<FirstNightConfig>(); ownsConfig = true; }
             Navigation = gameObject.AddComponent<ForestNavigation>();
             Navigation.Build(round);
-            Announce("NGAY 1  /  CHUAN BI TRUOC KHI TROI TOI");
+            Announce("NIGHT 1 / SALVAGE AND PREPARE");
         }
 
         public string Objective => IsSpiderPractice ? "BOSS NHEN  |  F6: danh gan  |  F7: cau doc  |  F9: mua axit  |  F5: choi lai"
             : IsBossPractice ? "BOSS LAB  |  F6: dam dat  |  F7: cau lua  |  F5: choi lai"
-            : round.WonWithFragment ? "Da lay manh chia. Hoan thanh Dem 1."
-            : CurrentPhase == Phase.Day ? "Tim chia duoi tham/tam san de thang som. [N] vao dem, [N x2] vao thang boss."
-            : CurrentPhase == Phase.Waves ? "Dot " + WaveNumber + "/" + WaveCount + "  |  Con " +
-                (enemies.Count + Mathf.Max(0, Config.waveSizes[WaveNumber - 1] - spawned)) + " soi va thay ma 2"
-            : CurrentPhase == Phase.Boss ? (IsSpiderBoss ? "Ha Boss Nhen. Ne cau doc, vong mua axit va vung doc!" : "Ha Boss Nai. Ne cau lua va don dam dat!")
-            : CurrentPhase == Phase.Dawn || CurrentPhase == Phase.Complete ? "Da ha " + BossBanner + ". Dem 1 hoan thanh."
-            : "Ban da bi ha guc.";
+            : round.WonWithFragment ? "Fragment recovered. Night 1 demo complete."
+            : CurrentPhase == Phase.Day ? "Recover cargo supplies. [N] Start waves; [N x2] Skip to boss."
+            : CurrentPhase == Phase.Waves ? "Wave " + WaveNumber + "/" + WaveCount + "  |  Remaining: " +
+                (enemies.Count + Mathf.Max(0, Config.waveSizes[WaveNumber - 1] - spawned)) + " wolves and infected"
+            : CurrentPhase == Phase.Boss ? (IsSpiderBoss ? "Defeat the spider. Dodge acid projectiles, rain and pools!" : "Defeat the antlered boss. Dodge fireballs and ground slams!")
+            : CurrentPhase == Phase.Dawn || CurrentPhase == Phase.Complete ? "Defeated " + BossBanner + ". Night 1 complete."
+            : "You have fallen.";
 
         public void Tick(float dt)
         {
@@ -149,7 +149,7 @@ namespace ForestSurvival
             if (!round.player.HasAnyWeapon)
             {
                 lastNightShortcut = float.NegativeInfinity;
-                round.player.Notify("Hay nhat sung truoc khi bat dau dem som.");
+                round.player.Notify("Find a gun before starting the waves early.");
                 return;
             }
             bool doubleTap = pressedAt >= lastNightShortcut && pressedAt - lastNightShortcut <= BossShortcutDoubleTapWindow;
@@ -169,7 +169,7 @@ namespace ForestSurvival
         {
             lastNightShortcut = float.NegativeInfinity;
             SelectedBoss = ChooseBoss(UnityEngine.Random.value);
-            ChangePhase(Phase.Boss); spawnWait = delay; Announce(BossBanner + " DANG DEN");
+            ChangePhase(Phase.Boss); spawnWait = delay; Announce(BossBanner + " APPROACHING");
         }
         public ForestEnemy BeginBossPractice(Vector3 position)
         {
@@ -207,8 +207,8 @@ namespace ForestSurvival
             // Never turn defeat or a fragment victory into another result.
             if(CurrentPhase==Phase.Boss&&!round.finished&&round.player.health>0)
             {
-                if(IsBossPractice)Announce("DA HA "+BossBanner+" / F5 THU LAI");
-                else {ChangePhase(Phase.Dawn);Announce("BINH MINH / DA HA "+BossBanner);}
+                if(IsBossPractice)Announce("DEFEATED "+BossBanner+" / F5 RETRY");
+                else {ChangePhase(Phase.Dawn);Announce("DAWN / DEFEATED "+BossBanner);}
             }
             BossDefeated?.Invoke();
         }
@@ -216,7 +216,7 @@ namespace ForestSurvival
         void StartWave(int number)
         {
             WaveNumber = number; spawned = 0; spawnWait = 1;
-            Announce("DEM 1  /  DOT " + number + " - SOI + THAY MA 2");
+            Announce("NIGHT 1 / WAVE " + number + " - WOLVES + INFECTED");
             WaveStarted?.Invoke(number);
         }
 
@@ -237,7 +237,7 @@ namespace ForestSurvival
             if (round.finished || round.player.health <= 0 || !round.Cabin.Progress.FragmentRecovered) return;
             ChangePhase(Phase.Complete);
             round.finished = true;
-            Announce("DA LAY MANH CHIA  /  HOAN THANH DEM 1");
+            Announce("FRAGMENT RECOVERED / NIGHT 1 COMPLETE");
         }
 
         void ChangePhase(Phase phase) { CurrentPhase = phase; PhaseTime = 0; PhaseChanged?.Invoke(phase); }

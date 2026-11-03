@@ -9,13 +9,14 @@ namespace ForestSurvival
         GUIStyle text, title, small, tiny, number, centered, right, centerSmall;
         float width, height, scale;
         Texture2D edgeVignette;
+        readonly System.Collections.Generic.List<Rect> worldLabelRects = new System.Collections.Generic.List<Rect>(3);
         static Color Ivory => BloodwoodUI.Ivory;
         static Color Muted => BloodwoodUI.Muted;
         static Color Brass => BloodwoodUI.Brass;
         static Color Red => BloodwoodUI.Red;
         static Color Amber => BloodwoodUI.Amber;
         void Awake() { player = GetComponent<Survivor>(); }
-        public static string SupplyName(SupplyKind kind) => kind == SupplyKind.Ammo ? "ĐẠN DỰ TRỮ" : kind == SupplyKind.Food ? "ỐNG TIÊM" : "PIN DỰ PHÒNG";
+        public static string SupplyName(SupplyKind kind) => kind == SupplyKind.Ammo ? "RESERVE AMMO" : kind == SupplyKind.Food ? "MED INJECTOR" : "BATTERY";
 
         void Styles()
         {
@@ -35,6 +36,7 @@ namespace ForestSurvival
         static void Fill(Rect rect, Color color) { BloodwoodUI.Fill(rect, color); }
         void Label(Rect rect, string value, GUIStyle style = null, Color? color = null)
         {
+            value = GameLanguage.Text(value);
             GUIStyle font = style ?? text;
             Color previous = GUI.contentColor;
             GUI.contentColor = new Color(0, 0, 0, .9f * (color ?? Ivory).a);
@@ -97,16 +99,16 @@ namespace ForestSurvival
             ForestRound round = ForestRound.Active;
             FirstNightDirector night = round.NightDirector;
             DrawVitals(); DrawEquipment(); DrawMapAndObjective(round);
-            Label(new Rect(width / 2 - 140, 28, 280, 22), "Đ Ê M   I   /   H U Y Ế T   M Ộ C", centerSmall, Muted);
+            Label(new Rect(width / 2 - 140, 28, 280, 22), "N I G H T   I   /   B L O O D W O O D", centerSmall, Muted);
             string phase;
             if (night.CurrentPhase == FirstNightDirector.Phase.Day)
             {
                 int seconds = Mathf.CeilToInt(round.SecondsLeft);
-                phase = "CHUẨN BỊ  ·  " + (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
+                phase = "PREPARE  ·  " + (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
             }
             else if (night.CurrentPhase == FirstNightDirector.Phase.Waves)
-                phase = "ĐỢT " + night.WaveNumber + " / " + night.WaveCount + "   ·   " + night.AliveCount + " QUÁI";
-            else phase = night.IsNight ? (night.IsSpiderBoss ? "BOSS NHỆN" : "BOSS NAI") : "BÌNH MINH";
+                phase = "WAVE " + night.WaveNumber + " / " + night.WaveCount + "   ·   " + night.AliveCount + " HOSTILES";
+            else phase = night.IsNight ? (night.IsSpiderBoss ? "SPIDER BOSS" : "ANTLERED BOSS") : "DAWN";
             Label(new Rect(width / 2 - 140, 53, 280, 26), phase, centered);
             BloodwoodUI.Line(new Vector2(width / 2 - 78, 85), new Vector2(width / 2 + 78, 85), Brass);
             BloodwoodUI.Diamond(new Vector2(width / 2, 85), 5, Brass);
@@ -114,11 +116,11 @@ namespace ForestSurvival
             var spiderPractice=round.GetComponent<SpiderBossArena>();
             bool showBoss=spiderPractice!=null?spiderPractice.showBossHud:practice==null || practice.showBossHud;
             if(showBoss&&night.SpiderBoss!=null&&night.SpiderBoss.Health>0)
-            {float x=width/2-230,y=height-82;Label(new Rect(x,y-31,460,26),"B O S S   N H Ệ N",centered);BloodwoodUI.Bar(new Rect(x,y,460,12),night.SpiderBoss.HealthFraction,new Color(.3f,.7f,.15f));}
+            {float x=width/2-230,y=height-82;Label(new Rect(x,y-31,460,26),"S P I D E R   B O S S",centered);BloodwoodUI.Bar(new Rect(x,y,460,12),night.SpiderBoss.HealthFraction,new Color(.3f,.7f,.15f));}
             if (showBoss && night.Boss != null && night.Boss.Health > 0)
             {
                 float x = width / 2 - 230, y = height - 82;
-                Label(new Rect(x, y - 31, 460, 26), "B O S S   N A I", centered);
+                Label(new Rect(x, y - 31, 460, 26), "A N T L E R E D   B O S S", centered);
                 BloodwoodUI.Bar(new Rect(x, y, 460, 12), night.Boss.HealthFraction, Red);
                 Label(new Rect(x, y + 24, 460, 28), night.Boss.SkillLabel, centerSmall, Amber);
             }
@@ -131,45 +133,45 @@ namespace ForestSurvival
                 BloodwoodUI.Line(new Vector2(banner.x + 60, banner.y), new Vector2(banner.xMax - 60, banner.y), new Color(Brass.r, Brass.g, Brass.b, alpha));
                 Label(banner, night.Banner, centered, color);
             }
-            Label(new Rect(width - 272, height - 77, 238, 25), "[Tab] Túi đồ     [Esc] Tạm dừng", right, Muted);
-            Label(new Rect(width - 272, height - 51, 238, 25), "[V] Góc nhìn     [C] Cúi người", right, Muted);
+            Label(new Rect(width - 272, height - 77, 238, 25), "[Tab] Inventory   [Esc] Pause", right, Muted);
+            Label(new Rect(width - 272, height - 51, 238, 25), "[V] Camera   [C] Crouch", right, Muted);
         }
         void DrawVitals()
         {
             BloodwoodUI.Frame(new Rect(30, 32, 46, 58));
             BloodwoodUI.Antlers(new Rect(35, 39, 36, 43));
-            Label(new Rect(96, 27, 150, 20), "SINH LỰC", small, Muted);
+            Label(new Rect(96, 27, 150, 20), "HEALTH", small, Muted);
             Label(new Rect(286, 27, 96, 20), Mathf.CeilToInt(player.health) + " / 100", right);
             BloodwoodUI.Bar(new Rect(96, 53, 284, 13), player.health / 100, player.health <= 30 ? new Color(.84f, .19f, .13f) : Red);
-            Label(new Rect(96, 76, 188, 20), player.stamina.Exhausted ? "KIỆT SỨC · ĐANG HỒI" : "THỂ LỰC", tiny, player.stamina.Exhausted ? Amber : Muted);
+            Label(new Rect(96, 76, 188, 20), player.stamina.Exhausted ? "EXHAUSTED · RECOVERING" : "STAMINA", tiny, player.stamina.Exhausted ? Amber : Muted);
             Label(new Rect(286, 76, 96, 20), Mathf.CeilToInt(player.stamina.Current) + " / " + Mathf.CeilToInt(player.stamina.Maximum), right, Muted);
             BloodwoodUI.Bar(new Rect(96, 100, 284, 8), player.stamina.Fraction, player.stamina.Exhausted ? Amber : BloodwoodUI.Stamina);
             BloodwoodUI.Bar(new Rect(96, 123, 220, 5), player.hasLight ? player.battery / 100 : 0, player.battery < 20 ? Red : Amber);
-            string lamp = !player.hasLight ? "CHƯA CÓ ĐÈN" : "ĐÈN " + (player.flashlight.enabled ? "BẬT" : "TẮT") + "   " + Mathf.CeilToInt(player.battery) + "%";
+            string lamp = !player.hasLight ? "NO FLASHLIGHT" : "LIGHT " + (player.flashlight.enabled ? "ON" : "OFF") + "   " + Mathf.CeilToInt(player.battery) + "%";
             Label(new Rect(96, 136, 284, 20), "[F]  " + lamp, tiny, Muted);
         }
         void DrawEquipment()
         {
             float x = 34, y = height - 220;
             BloodwoodUI.Frame(new Rect(x, y, 164, 88), player.GunEquipped || player.KnifeEquipped);
-            Label(new Rect(x + 10, y + 5, 144, 18), player.Healing ? "ĐANG HỒI MÁU" : player.GunEquipped || player.KnifeEquipped ? player.WeaponName : "TAY KHÔNG", tiny, Muted);
+            Label(new Rect(x + 10, y + 5, 144, 18), player.Healing ? "HEALING" : player.GunEquipped || player.KnifeEquipped ? player.WeaponName : "UNARMED", tiny, Muted);
             if (player.KnifeEquipped) BloodwoodUI.KnifeIcon(new Rect(x + 18, y + 26, 128, 48), Ivory);
             else if (player.HasSelectedWeapon) BloodwoodUI.WeaponIcon(new Rect(x + 18, y + 26, 128, 48), player.RifleSelected, player.GunEquipped ? Ivory : Brass);
-            else Label(new Rect(x + 12, y + 26, 140, 44), "Chưa tìm thấy súng", centerSmall, Muted);
+            else Label(new Rect(x + 12, y + 26, 140, 44), "No weapon found", centerSmall, Muted);
             BloodwoodUI.Diamond(new Vector2(x + 82, y + 95), 5, Brass);
             float ammoX = x + 184;
-            Label(new Rect(ammoX, y + 3, 180, 20), player.KnifeEquipped ? "SÁT THƯƠNG / THỂ LỰC" : "BĂNG ĐẠN / DỰ TRỮ", tiny, Muted);
+            Label(new Rect(ammoX, y + 3, 180, 20), player.KnifeEquipped ? "DAMAGE / STAMINA" : "MAGAZINE / RESERVE", tiny, Muted);
             Label(new Rect(ammoX, y + 23, 72, 49), player.KnifeEquipped ? "35" : player.HasSelectedWeapon ? player.Magazine.ToString("00") : "--", number, !player.KnifeEquipped && player.HasSelectedWeapon && player.Magazine == 0 ? Red : Ivory);
             Label(new Rect(ammoX + 68, y + 39, 105, 24), player.KnifeEquipped ? "/ 15" : "/ " + player.ammo.ToString("00"), text, Muted);
-            Label(new Rect(ammoX, y + 76, 180, 20), player.Healing ? "ĐANG TIÊM HỒI MÁU…" : player.Reloading ? "ĐANG NẠP ĐẠN…" : player.stamina.Exhausted ? "KIỆT SỨC · CHỜ HỒI" : player.KnifeEquipped ? "TRÁI: CHÉM · PHẢI: GẠT" : player.HasSelectedWeapon && player.Magazine == 0 ? player.ammo > 0 ? "[R] NẠP ĐẠN" : "HẾT ĐẠN DỰ TRỮ" : "[R] Nạp đạn", tiny, player.Reloading || player.stamina.Exhausted ? Amber : Muted);
+            Label(new Rect(ammoX, y + 76, 180, 20), player.Healing ? "HEALING..." : player.Reloading ? "RELOADING..." : player.stamina.Exhausted ? "EXHAUSTED · RECOVER" : player.KnifeEquipped ? "LMB: SLASH · RMB: PARRY" : player.HasSelectedWeapon && player.Magazine == 0 ? player.ammo > 0 ? "[R] RELOAD" : "NO RESERVE AMMO" : "[R] Reload", tiny, player.Reloading || player.stamina.Exhausted ? Amber : Muted);
             if (player.Reloading) BloodwoodUI.Bar(new Rect(ammoX, y + 103, 142, 4), player.ReloadProgress, Amber);
             else if (player.Healing) BloodwoodUI.Bar(new Rect(ammoX, y + 103, 142, 4), player.HealingProgress, Ivory);
             QuickItem(new Rect(x, y + 102, 76, 70), SupplyKind.Food, "Q", player.food);
             QuickItem(new Rect(x + 88, y + 102, 76, 70), SupplyKind.Battery, "B", player.Inventory.Count(SupplyKind.Battery));
-            Label(new Rect(x, y + 179, 76, 20), "HỒI MÁU", centerSmall, Muted);
-            Label(new Rect(x + 88, y + 179, 76, 20), "THAY PIN", centerSmall, Muted);
-            Label(new Rect(ammoX, y + 136, 185, 21), "[1] AKM   [2] Beretta   [3] Dao", tiny);
-            Label(new Rect(ammoX, y + 158, 185, 30), player.KnifeEquipped ? (player.KnifeStowing ? "Đang múa cất dao…" : player.KnifeFlourishing ? "Đang múa rút dao…" : "Trái: chém · [3] Múa cất dao") : "Nhấn lại để cất vũ khí", tiny, Muted);
+            Label(new Rect(x, y + 179, 76, 20), "HEAL", centerSmall, Muted);
+            Label(new Rect(x + 88, y + 179, 76, 20), "BATTERY", centerSmall, Muted);
+            Label(new Rect(ammoX, y + 136, 185, 21), "[1] AKM  [2] Beretta  [3] Knife", tiny);
+            Label(new Rect(ammoX, y + 158, 185, 30), player.KnifeEquipped ? (player.KnifeStowing ? "Stowing knife..." : player.KnifeFlourishing ? "Drawing knife..." : "LMB: slash · [3] Stow") : "Press again to holster", tiny, Muted);
         }
         void QuickItem(Rect rect, SupplyKind kind, string key, int count)
         {
@@ -182,39 +184,49 @@ namespace ForestSurvival
         {
             float x = width - 226;
             Vector3 homeDelta = round.Cabin != null ? round.Cabin.transform.position - player.transform.position : Vector3.zero;
-            string mapCaption = round.Cabin != null ? "NHÀ " + Mathf.CeilToInt(new Vector2(homeDelta.x, homeDelta.z).magnitude) + " m  ·  TẦM 50 m" : "KHU RỪNG   /   50 m";
+            string mapCaption = round.Cabin != null ? "WRECK " + Mathf.CeilToInt(new Vector2(homeDelta.x, homeDelta.z).magnitude) + " m  ·  RANGE 50 m" : "FOREST   /   50 m";
             Label(new Rect(x, 27, 192, 20), mapCaption, centerSmall, Muted);
             BloodwoodUI.Frame(new Rect(x - 4, 55, 200, 200));
             player.Map.Draw(new Rect(x + 2, 61, 188, 188));
             BloodwoodUI.Diamond(new Vector2(x + 96, 257), 5, Brass);
             float questX = width - 286;
-            Label(new Rect(questX, 264, 252, 18), "S: súng · D: đạn · H: máu · P: pin", tiny, Muted);
+            Label(new Rect(questX, 264, 252, 18), "S: gun · D: ammo · H: heal · P: cell", tiny, Muted);
             BloodwoodUI.Line(new Vector2(questX, 284), new Vector2(width - 34, 284), Brass);
-            Label(new Rect(questX, 294, 252, 21), "MỤC TIÊU", small, Amber);
+            Label(new Rect(questX, 294, 252, 21), "OBJECTIVE", small, Amber);
             FirstNightDirector night = round.NightDirector;
-            string objective = night.CurrentPhase == FirstNightDirector.Phase.Boss && night.IsSpiderBoss ? "Hạ Boss Nhện. Parry đạn bằng dao, tránh axit."
-                : night.CurrentPhase == FirstNightDirector.Phase.Day ? "Chuẩn bị trước khi trời tối."
-                : night.CurrentPhase == FirstNightDirector.Phase.Waves ? "Sống sót qua ba đợt quái."
-                : night.CurrentPhase == FirstNightDirector.Phase.Boss ? "Hạ Boss Nai. Né cầu lửa và cú đập đất." : "Đón bình minh.";
+            string objective = night.CurrentPhase == FirstNightDirector.Phase.Boss && night.IsSpiderBoss ? "Defeat the spider. Parry projectiles; avoid acid."
+                : night.CurrentPhase == FirstNightDirector.Phase.Day ? "Salvage supplies before the creatures arrive."
+                : night.CurrentPhase == FirstNightDirector.Phase.Waves ? "Survive three waves of creatures."
+                : night.CurrentPhase == FirstNightDirector.Phase.Boss ? "Defeat the antlered boss. Dodge fire and ground slams." : "Survive until dawn.";
             Label(new Rect(questX, 322, 252, 49), objective, text);
-            string quest = round.Cabin.Progress.HasWinKey ? "Đã có chìa. Mở tủ mảnh chìa trong nhà để hoàn thành."
-                : "Khám phá căn nhà. Tìm chìa dưới tấm sàn lỏng để mở lối thắng sớm.";
+            string quest = round.Cabin.useAircraftWreck ? "Recover supplies from the cargo deck. Survive the waves and defeat the boss."
+                : round.Cabin.Progress.HasWinKey ? "Key found. Open the secured locker to complete this demo."
+                : "Search the wreck. A key beneath a loose deck plate opens an alternate demo ending.";
             Label(new Rect(questX, 379, 252, 65), quest, small, Muted);
             if (night.CurrentPhase == FirstNightDirector.Phase.Day || night.CurrentPhase == FirstNightDirector.Phase.Waves)
-                Label(new Rect(questX, 452, 252, 28), "[N] Vào đêm   ·   [N ×2] Tới boss", tiny, Muted);
+                Label(new Rect(questX, 452, 252, 28), "[N] Start waves · [N x2] Boss", tiny, Muted);
         }
         void DrawWorldLabels()
         {
+            worldLabelRects.Clear();
+            // Selected pickup has priority. Nearby labels must not overlap each other
+            // or the objective panel, especially with longer Vietnamese item names.
+            for(int pass=0;pass<2;pass++)
             foreach (LootItem loot in LootItem.Items)
             {
+                if(loot==null||(pass==0)!=(player.selectedLoot==loot)||worldLabelRects.Count>=3)continue;
                 float distance = Vector3.Distance(player.transform.position, loot.transform.position);
                 if (distance > 10 || !loot.VisibleTo(player)) continue;
                 Vector3 p = player.view.WorldToScreenPoint(loot.transform.position + Vector3.up * .65f);
-                Rect rect = new Rect(p.x / scale - 96, (Screen.height - p.y) / scale - 44, 192, 44);
+                float labelWidth=Mathf.Clamp(small.CalcSize(new GUIContent(GameLanguage.Text(loot.ItemName))).x+24,192,244);
+                Rect rect = new Rect(p.x / scale - labelWidth*.5f, (Screen.height - p.y) / scale - 44, labelWidth, 44);
+                if(rect.x<20||rect.xMax>width-300||rect.y<170||rect.yMax>height-235)continue;
+                bool overlap=false;foreach(var used in worldLabelRects)if(new Rect(used.x-6,used.y-6,used.width+12,used.height+12).Overlaps(rect)){overlap=true;break;}
+                if(overlap)continue;worldLabelRects.Add(rect);
                 Fill(rect, BloodwoodUI.Ink);
                 Fill(new Rect(rect.x, rect.y, 2, rect.height), player.selectedLoot == loot ? Amber : Brass);
-                Label(new Rect(rect.x + 10, rect.y + 3, 174, 19), loot.ItemName, small, player.selectedLoot == loot ? Ivory : Muted);
-                Label(new Rect(rect.x + 10, rect.y + 23, 174, 19), player.selectedLoot == loot ? "[E] NHẶT   ×" + loot.Amount : Mathf.CeilToInt(distance) + " m", tiny, Muted);
+                Label(new Rect(rect.x + 10, rect.y + 3, rect.width-20, 19), loot.ItemName, small, player.selectedLoot == loot ? Ivory : Muted);
+                Label(new Rect(rect.x + 10, rect.y + 23, rect.width-20, 19), player.selectedLoot == loot ? "[E] PICK UP   x" + loot.Amount : Mathf.CeilToInt(distance) + " m", tiny, Muted);
             }
             float gap = player.IsAiming ? 3 : 7;
             Color crosshair = Time.time < player.HitMarkerUntil ? Red : Ivory;
@@ -236,9 +248,9 @@ namespace ForestSurvival
             float x = (width - 920) / 2, y = (height - 548) / 2;
             BloodwoodUI.Frame(new Rect(x, y, 920, 548));
             Fill(new Rect(x + 1, y + 20, 3, 47), Red);
-            Label(new Rect(x + 24, y + 18, 400, 36), "TÚI ĐỒ", title);
-            Label(new Rect(x + 24, y + 61, 724, 26), player.Inventory.Used + " / 12 ô   ·   Kéo thả để đổi chỗ hoặc gộp chồng   ·   Đang tạm dừng", small, Muted);
-            if (Button(new Rect(x + 794, y + 20, 102, 34), "ĐÓNG [Tab]")) { player.SetInventory(false); return; }
+            Label(new Rect(x + 24, y + 18, 400, 36), "INVENTORY", title);
+            Label(new Rect(x + 24, y + 61, 724, 26), player.Inventory.Used + " / 12 slots · Drag to move or stack · Paused", small, Muted);
+            if (Button(new Rect(x + 794, y + 20, 102, 34), "CLOSE [Tab]")) { player.SetInventory(false); return; }
             float gridX = x + 24, gridY = y + 100;
             Vector2 mouse = new Vector2(Input.mousePosition.x / scale, (Screen.height - Input.mousePosition.y) / scale);
             Event e = Event.current;
@@ -264,32 +276,32 @@ namespace ForestSurvival
                 dragging = -1; e.Use();
             }
             if (dragging >= 0 && e.type == EventType.Repaint)
-                Label(new Rect(mouse.x + 16, mouse.y + 10, 160, 30), "DI CHUYỂN Ô " + (dragging + 1), small, Amber);
+                Label(new Rect(mouse.x + 16, mouse.y + 10, 160, 30), "MOVING SLOT " + (dragging + 1), small, Amber);
             float detailX = x + 594;
             BloodwoodUI.Line(new Vector2(detailX - 18, gridY), new Vector2(detailX - 18, gridY + 312), Brass);
             if (selected >= 0 && !player.Inventory[selected].Empty)
             {
                 PlayerInventory.Slot slot = player.Inventory[selected];
                 Label(new Rect(detailX + 18, gridY + 16, 270, 32), SupplyName(slot.Kind), text, Amber);
-                string description = slot.Kind == SupplyKind.Ammo ? "Đạn dự trữ dùng chung cho Beretta và AKM. Nhấn R để nạp vào súng."
-                    : slot.Kind == SupplyKind.Food ? "Tiêm hồi 35 HP trong động tác 3 giây. Không dùng khi sinh lực đã đầy."
-                    : "Nạp 50% năng lượng cho đèn pin mỗi lần dùng.";
+                string description = slot.Kind == SupplyKind.Ammo ? "Reserve ammunition for the Beretta and AKM. Press R to reload."
+                    : slot.Kind == SupplyKind.Food ? "Restores 35 HP over a 3-second injection. Cannot use at full health."
+                    : "Restores 50% flashlight power per cell.";
                 Label(new Rect(detailX + 18, gridY + 58, 266, 73), description, text, Muted);
-                if (Button(new Rect(detailX + 18, gridY + 148, 266, 36), slot.Kind == SupplyKind.Ammo ? "NẠP ĐẠN [R]" : "DÙNG 1"))
+                if (Button(new Rect(detailX + 18, gridY + 148, 266, 36), slot.Kind == SupplyKind.Ammo ? "RELOAD [R]" : "USE ONE"))
                 {
                     if (slot.Kind == SupplyKind.Food) player.UseFood(selected);
                     else if (slot.Kind == SupplyKind.Battery) player.UseBattery(selected);
                     else { player.BeginReload(); player.SetInventory(false); }
                 }
-                if (Button(new Rect(detailX + 18, gridY + 194, 266, 32), "TÁCH ĐÔI CHỒNG"))
-                    if (!player.Inventory.Split(selected)) player.Notify("Cần ít nhất 2 vật phẩm và 1 ô trống để tách.");
-                if (Button(new Rect(detailX + 18, gridY + 236, 126, 36), "BỎ 1")) player.DropSlot(selected, false);
-                if (Button(new Rect(detailX + 158, gridY + 236, 126, 36), "BỎ CẢ CHỒNG")) player.DropSlot(selected, true);
+                if (Button(new Rect(detailX + 18, gridY + 194, 266, 32), "SPLIT STACK"))
+                    if (!player.Inventory.Split(selected)) player.Notify("Splitting requires two items and an empty slot.");
+                if (Button(new Rect(detailX + 18, gridY + 236, 126, 36), "DROP ONE")) player.DropSlot(selected, false);
+                if (Button(new Rect(detailX + 158, gridY + 236, 126, 36), "DROP STACK")) player.DropSlot(selected, true);
             }
-            else Label(new Rect(detailX + 22, gridY + 30, 260, 90), "Chọn một ô để xem và sử dụng vật phẩm.", text, Muted);
-            Label(new Rect(x + 24, y + 438, 550, 28), "TRANG BỊ:  " + (player.hasGun ? "Beretta   " : "") + (player.hasRifle ? "AKM   " : "") + (player.hasKnife ? "Dao bướm   " : "") + (player.hasLight ? "Đèn pin" : ""), small);
-            Label(new Rect(x + 24, y + 477, 550, 45), "[Q] Hồi máu   ·   [B] Thay pin\nVật phẩm bỏ xuống đất có thể nhặt lại.", small, Muted);
-            if (Button(new Rect(detailX, y + 450, 302, 40), "GỘP CHỒNG VÀ SẮP XẾP")) { player.Inventory.Sort(); selected = -1; dragging = -1; }
+            else Label(new Rect(detailX + 22, gridY + 30, 260, 90), "Select a slot to inspect or use an item.", text, Muted);
+            Label(new Rect(x + 24, y + 438, 550, 28), "EQUIPMENT:  " + (player.hasGun ? "Beretta   " : "") + (player.hasRifle ? "AKM   " : "") + (player.hasKnife ? "Knife   " : "") + (player.hasLight ? "Flashlight" : ""), small);
+            Label(new Rect(x + 24, y + 477, 550, 45), "[Q] Heal · [B] Replace cell\nDropped items can be picked up again.", small, Muted);
+            if (Button(new Rect(detailX, y + 450, 302, 40), "STACK AND SORT")) { player.Inventory.Sort(); selected = -1; dragging = -1; }
         }
     }
 }

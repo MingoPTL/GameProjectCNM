@@ -14,7 +14,7 @@ namespace ForestSurvival
         public float MaxHealth { get; private set; }
         public float HealthFraction => MaxHealth > 0 ? Health / MaxHealth : 0;
         public float AttackProgress => duration > 0 ? Mathf.Clamp01(elapsed / duration) : 0;
-        public string SkillLabel => CurrentState == State.Stunned ? "BOSS NAI - CHOANG" : "BOSS NAI";
+        public string SkillLabel => CurrentState == State.Stunned ? "ANTLERED BOSS - STUNNED" : "ANTLERED BOSS";
         NavMeshAgent agent;
         CapsuleCollider hitbox;
         Survivor player;

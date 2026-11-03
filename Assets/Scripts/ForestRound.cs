@@ -28,11 +28,13 @@ namespace ForestSurvival
         CelestialSky sky;
         float nightSkyTime;
         float lightingBlend;
+        [Header("Story opening")]
+        public bool crashSiteOpening = true;
         readonly List<Material> materials = new List<Material>();
         Material bark, foliage, stone, enemyMaterial, tracerMaterial;
 
         Material[] lootColors;
-        public string PhaseLabel => NightDirector == null || NightDirector.CurrentPhase == FirstNightDirector.Phase.Day ? "CHUAN BI" : NightDirector.CurrentPhase == FirstNightDirector.Phase.Boss ? (NightDirector.IsSpiderBoss ? "BOSS NHEN" : "BOSS NAI") : NightDirector.IsNight ? "CHIEN DAU" : "BINH MINH";
+        public string PhaseLabel => NightDirector == null || NightDirector.CurrentPhase == FirstNightDirector.Phase.Day ? "PREPARE" : NightDirector.CurrentPhase == FirstNightDirector.Phase.Boss ? (NightDirector.IsSpiderBoss ? "SPIDER BOSS" : "ANTLERED BOSS") : NightDirector.IsNight ? "COMBAT" : "DAWN";
         public float SecondsLeft => NightDirector != null && NightDirector.CurrentPhase == FirstNightDirector.Phase.Day ? Mathf.Max(0, daySeconds - NightDirector.PhaseTime) : 0;
         public bool SimulationRunning => IsPlaying && !finished && player.health > 0 && !player.InventoryOpen && Cursor.lockState == CursorLockMode.Locked;
         void Awake()
@@ -48,6 +50,7 @@ namespace ForestSurvival
             NightDirector.Initialize(this, firstNightConfig);
             Soundscape = gameObject.AddComponent<NightAudio>(); Soundscape.Initialize(this);
             sky = gameObject.AddComponent<CelestialSky>(); sky.Initialize(player.view, sun);
+            if (crashSiteOpening) lightingBlend=.9f;
             UpdateLighting();
             Menu = gameObject.AddComponent<GameMenu>();
         }
@@ -216,6 +219,9 @@ namespace ForestSurvival
             float target = NightDirector != null && NightDirector.IsNight ? 1 : 0;
             if (NightDirector != null && NightDirector.CurrentPhase == FirstNightDirector.Phase.Day)
                 target = Mathf.InverseLerp(daySeconds - 12, daySeconds, NightDirector.PhaseTime);
+            // Preparation still lasts the full configured interval, but the crash occurs before dawn.
+            if (crashSiteOpening && NightDirector != null && NightDirector.CurrentPhase == FirstNightDirector.Phase.Day)
+                target = Mathf.Max(.9f, target);
             lightingBlend = Mathf.MoveTowards(lightingBlend, target, Time.deltaTime / 5);
             sun.intensity = Mathf.Lerp(1.1f, .12f, lightingBlend);
             sun.color = Color.Lerp(Color.white, new Color(.6f, .72f, 1), lightingBlend);
@@ -227,6 +233,7 @@ namespace ForestSurvival
             float skyTime = NightDirector.CurrentPhase == FirstNightDirector.Phase.Day ? NightDirector.PhaseTime
                 : NightDirector.IsNight ? daySeconds + Mathf.Min(nightSkyTime, nightSeconds * .75f)
                 : daySeconds + Mathf.Lerp(nightSeconds * .75f, nightSeconds, Mathf.Clamp01(NightDirector.PhaseTime / 5));
+            if (crashSiteOpening && NightDirector.CurrentPhase == FirstNightDirector.Phase.Day) skyTime=daySeconds+30;
             sky.SetTime(skyTime, daySeconds, nightSeconds, lightingBlend);
         }
         public void SetPracticeNightLighting()
@@ -243,7 +250,7 @@ namespace ForestSurvival
             GameObject prefab = boss ? config.hunterPrefab : kind == CreatureKind.Wolf ? config.wolfPrefab : config.zombiePrefab;
             if (prefab == null) prefab = Resources.Load<GameObject>("Creatures/" + (boss ? "BossNai" : kind == CreatureKind.Wolf ? "Soi" : "ThayMa2"));
             if (prefab == null) { Debug.LogError("Missing Night 1 creature prefab for " + kind); return null; }
-            GameObject enemy = new GameObject(boss ? "Boss Nai" : kind == CreatureKind.Wolf ? "Soi" : "Thay ma 2");
+            GameObject enemy = new GameObject(boss ? "Antlered Boss" : kind == CreatureKind.Wolf ? "Soi" : "Thay ma 2");
             enemy.transform.SetParent(transform); enemy.transform.position = position;
             Instantiate(prefab, enemy.transform, false);
             ForestEnemy result = enemy.AddComponent<ForestEnemy>();

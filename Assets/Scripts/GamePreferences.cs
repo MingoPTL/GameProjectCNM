@@ -11,6 +11,7 @@ namespace ForestSurvival
 
         public static void Load()
         {
+            GameLanguage.Load();
             Set(PlayerPrefs.GetFloat(VolumeKey, 1f), PlayerPrefs.GetFloat(SensitivityKey, 1f));
         }
 

@@ -1,0 +1,146 @@
+{
+  "duration": 144,
+  "cues": [
+    {
+      "id": "RAVEN_01",
+      "speaker": "CAPTAIN MERCER",
+      "voice": "User supplied English recording",
+      "rate": 0,
+      "start": 3,
+      "end": 12,
+      "text": "Raven Six, rescue detachment aboard. Destination: Blackthorn B-seventeen. This is a recovery mission.",
+      "textVi": "Raven Six, đội cứu hộ đã lên máy bay. Điểm đến: Blackthorn B-17. Nhiệm vụ của chúng ta là đưa người về."
+    },
+    {
+      "id": "RAVEN_02",
+      "speaker": "DR. EMMA BALE / DISTRESS RECORDING",
+      "voice": "User supplied English recording",
+      "rate": 0,
+      "start": 14,
+      "end": 26,
+      "text": "This is Doctor Emma Bale. Military biological research station B-seventeen. Containment has failed. There are people alive in the lower laboratory.",
+      "textVi": "Tôi là tiến sĩ Emma Bale, trạm nghiên cứu sinh học quân sự B-17. Hệ thống cách ly đã thất bại. Vẫn còn người sống trong phòng thí nghiệm tầng dưới."
+    },
+    {
+      "id": "RAVEN_03",
+      "speaker": "DR. EMMA BALE / DISTRESS RECORDING",
+      "voice": "User supplied English recording",
+      "rate": 0,
+      "start": 27,
+      "end": 36,
+      "text": "The organism has reached the forest. Do not recover the specimens. Please... send someone for us.",
+      "textVi": "Sinh vật đã lan ra khu rừng. Đừng thu hồi các mẫu vật. Làm ơn... hãy cử người đến cứu chúng tôi."
+    },
+    {
+      "id": "RAVEN_04",
+      "speaker": "SERGEANT CHRISTIAN BALE",
+      "voice": "User supplied English recording",
+      "rate": 0,
+      "start": 38,
+      "end": 44,
+      "text": "That's my sister. How old is that transmission?",
+      "textVi": "Đó là em gái tôi. Tín hiệu này được gửi từ khi nào?"
+    },
+    {
+      "id": "RAVEN_05",
+      "speaker": "CAPTAIN MERCER",
+      "voice": "User supplied English recording",
+      "rate": 0,
+      "start": 45,
+      "end": 54,
+      "text": "Forty minutes. We bring them home. No samples, Bale. Quarantine stays in force.",
+      "textVi": "Bốn mươi phút trước. Ta sẽ đưa họ về. Không lấy mẫu vật, Bale. Lệnh cách ly vẫn còn hiệu lực."
+    },
+    {
+      "id": "RAVEN_06",
+      "speaker": "LIEUTENANT HAYES / FLIGHT DECK",
+      "voice": "User supplied English recording",
+      "rate": 0,
+      "start": 55,
+      "end": 63,
+      "text": "Landing beacon is dead. Descending for a visual approach. Keep clear of the ramp. We're over the tree line.",
+      "textVi": "Đèn hiệu hạ cánh đã tắt. Đang hạ độ cao để tiếp cận bằng mắt. Tránh xa cửa dốc. Chúng ta đang bay trên tán rừng."
+    },
+    {
+      "id": "RAVEN_07",
+      "speaker": "SERGEANT CHRISTIAN BALE",
+      "voice": "User supplied English recording",
+      "rate": 0,
+      "start": 65,
+      "end": 71,
+      "text": "Red lights, starboard. Is there a patrol below us?",
+      "textVi": "Có ánh sáng đỏ bên phải. Bên dưới có đội tuần tra nào không?"
+    },
+    {
+      "id": "RAVEN_08",
+      "speaker": "CAPTAIN MERCER",
+      "voice": "User supplied English recording",
+      "rate": 0,
+      "start": 72,
+      "end": 77,
+      "text": "Negative. No friendly units outside the perimeter.",
+      "textVi": "Không. Không có đơn vị đồng minh nào ngoài vành đai."
+    },
+    {
+      "id": "RAVEN_09",
+      "speaker": "SERGEANT CHRISTIAN BALE",
+      "voice": "User supplied English recording",
+      "rate": 0,
+      "start": 77.5,
+      "end": 82.6,
+      "text": "Those aren't lights. It's looking at us.",
+      "textVi": "Đó không phải đèn. Nó đang nhìn chúng ta."
+    },
+    {
+      "id": "RAVEN_10",
+      "speaker": "LIEUTENANT HAYES / FLIGHT DECK",
+      "voice": "User supplied English recording",
+      "rate": 0,
+      "start": 83,
+      "end": 88,
+      "text": "Incoming! Hold on! Right engine is on fire!",
+      "textVi": "Có vật thể lao tới! Bám chắc! Động cơ bên phải đang cháy!"
+    },
+    {
+      "id": "RAVEN_11",
+      "speaker": "CAPTAIN MERCER",
+      "voice": "User supplied English recording",
+      "rate": 0,
+      "start": 89,
+      "end": 94,
+      "text": "Brace! Heads down! Bale, brace for impact!",
+      "textVi": "Chuẩn bị va chạm! Cúi đầu xuống! Bale, bám chắc!"
+    },
+    {
+      "id": "RAVEN_12",
+      "speaker": "SERGEANT CHRISTIAN BALE",
+      "voice": "User supplied English recording",
+      "rate": 0,
+      "start": 108,
+      "end": 117,
+      "text": "Mercer? Hayes? Raven Six, does anyone copy? ... Anybody?",
+      "textVi": "Mercer? Hayes? Raven Six, có ai nghe thấy không? ... Có ai không?"
+    },
+    {
+      "id": "RAVEN_13",
+      "speaker": "RADIO / AUTOMATED DISTRESS LOOP",
+      "voice": "User supplied English recording",
+      "rate": 0,
+      "start": 120,
+      "end": 128,
+      "text": "Doctor Emma Bale. People are alive in the lower laboratory. Please... send someone for us.",
+      "textVi": "Tiến sĩ Emma Bale. Vẫn còn người sống trong phòng thí nghiệm tầng dưới. Làm ơn... hãy cử người đến cứu chúng tôi."
+    },
+    {
+      "id": "RAVEN_14",
+      "speaker": "SERGEANT CHRISTIAN BALE",
+      "voice": "User supplied English recording",
+      "rate": 0,
+      "start": 130,
+      "end": 137,
+      "text": "I'm still here, Emma. I'll find you. I promise.",
+      "textVi": "Anh vẫn còn đây, Emma. Anh sẽ tìm được em. Anh hứa."
+    }
+  ],
+  "voiceSource": "ThoaiNV user supplied English recordings"
+}

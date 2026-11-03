@@ -25,7 +25,7 @@ namespace ForestSurvival
             {
                 if (choices != null) return choices;
                 var result = new List<Choice> {
-                    new Choice(DefaultId, "NGƯỜI SỐNG SÓT", "Trang phục người lính quen thuộc của khu rừng Huyết Mộc.", Resources.Load<GameObject>("Characters/Survivor"))
+                    new Choice(DefaultId, "SOLDIER", "The soldier's standard field uniform.", Resources.Load<GameObject>("Characters/Survivor"))
                 };
                 var ids = new HashSet<string>(StringComparer.Ordinal) { DefaultId };
                 foreach (var skin in Resources.LoadAll<CharacterSkin>("Skins").OrderBy(s => s.order).ThenBy(s => s.id, StringComparer.Ordinal))

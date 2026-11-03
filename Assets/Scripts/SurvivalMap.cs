@@ -136,7 +136,7 @@ namespace ForestSurvival
             BloodwoodUI.Line(point + new Vector2(6, -1), point + new Vector2(6, 6), color, 2);
             BloodwoodUI.Line(point + new Vector2(-6, 6), point + new Vector2(6, 6), color, 2);
             Fill(new Rect(point.x - 1, point.y + 1, 3, 5), color);
-            if (!outside) Label(new Rect(point.x - 18, point.y + 7, 36, 15), "NHÀ", color, marker);
+            if (!outside) Label(new Rect(point.x - 55, point.y + 7, 110, 15), "WRECK", color, marker);
         }
 
         // Intersect the bearing from the player's actual map point with the inset map edge.
@@ -167,7 +167,7 @@ namespace ForestSurvival
         static void Fill(Rect rect, Color color)
         { Color previous = GUI.color; GUI.color = color; GUI.DrawTexture(rect, Texture2D.whiteTexture); GUI.color = previous; }
         static void Label(Rect rect, string value, Color color, GUIStyle style)
-        { Color previous = GUI.contentColor; GUI.contentColor = color; GUI.Label(rect, value, style); GUI.contentColor = previous; }
+        { Color previous = GUI.contentColor; GUI.contentColor = color; GUI.Label(rect, GameLanguage.Text(value), style); GUI.contentColor = previous; }
         void OnDestroy() { if (terrain != null) Destroy(terrain); }
     }
 }
