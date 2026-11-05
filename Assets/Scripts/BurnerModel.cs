@@ -18,6 +18,7 @@ namespace ForestSurvival
             public int firstFrame, fps, muzzleNode;
             public float shootDuration;
             public int[] idle, shoot, reload1, reload2, draw, attack, attack2, heal, inspect, holster;
+            public int[] reload1SoundFrames, reload2SoundFrames;
             public int attackHitFrame, attack2HitFrame;
             public int deflectFrame;
             public float[] aimPosition;
