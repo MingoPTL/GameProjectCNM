@@ -42,7 +42,7 @@ Kiểm tra bản merge: Unity biên dịch thành công; 293 mục BURNER, 371 m
 
 Đã thay AK74U bằng **AKM**, thay súng lục bằng **Beretta**, thêm **dao bướm** và **animation ống tiêm hồi máu**. Nhấn **1/2/3** để chọn hoặc cất AKM/Beretta/dao; **Q** tiêm hồi máu. Dao ở cạnh đồ khởi đầu, nhấn E để nhặt. Mỗi lần reload súng chọn ngẫu nhiên một trong hai động tác gốc và giữ lựa chọn đó tới khi nạp xong; FPS/TPS dùng cùng động tác.
 
-Ống tiêm phát động tác 5,7 giây, cộng 35 HP tại thời điểm tiêm; không bắn/đổi súng/nạp trong lúc tiêm. Dao phát animation xuất hiện/mở dao gốc khi chọn, rồi chuyển sang tư thế cầm ngược hai tay; nhấn **3** lần nữa phát múa cất dao rồi trở về hai tay không. **R** chỉ nạp súng. Chờ múa rút/cất kết thúc; khi sẵn sàng, chuột trái đánh luân phiên hai đòn gốc trong FBX (25 FPS). Idle giữ tư thế ổn định, ADS căn thước ngắm và chuyển động có blend. Dao hao 15 stamina, chém 35 damage và bị vật cản chặn. Tham khảo [triển khai và kiểm tra bộ BURNER](BURNER_PACK_IMPLEMENTATION.md) và [nguồn/ghi công](Assets/Art/BurnerPack/ASSET_CREDITS.md). Các ghi chép AK74U phía dưới là lịch sử trước khi thay bộ súng này.
+Ống tiêm phát động tác 4,75 giây (tốc độ 1,2×), cộng 35 HP tại thời điểm tiêm; không bắn/đổi súng/nạp trong lúc tiêm. Dao phát animation xuất hiện/mở dao gốc khi chọn, rồi chuyển sang tư thế cầm ngược hai tay; nhấn **3** lần nữa phát múa cất dao rồi trở về hai tay không. **R** chỉ nạp súng. Chờ múa rút/cất kết thúc; khi sẵn sàng, chuột trái đánh luân phiên hai đòn gốc trong FBX (25 FPS). Idle giữ tư thế ổn định, ADS căn thước ngắm và chuyển động có blend. Dao hao 15 stamina, chém 35 damage và bị vật cản chặn. Tham khảo [triển khai và kiểm tra bộ BURNER](BURNER_PACK_IMPLEMENTATION.md) và [nguồn/ghi công](Assets/Art/BurnerPack/ASSET_CREDITS.md). Các ghi chép AK74U phía dưới là lịch sử trước khi thay bộ súng này.
 
 ## Bản tích hợp Quan và hai súng — 14/10/2026
 
@@ -124,7 +124,7 @@ Minimap luôn đánh dấu căn nhà và hiện khoảng cách tới nhà; đi x
 | 1 / 2 / 3 | Chọn AKM / Beretta / dao bướm; nhấn lại để cất về tay không |
 | R | Nạp đạn khẩu đang cầm |
 | F / B | Bật-tắt đèn / dùng pin dự phòng |
-| Q | Tiêm hồi 35 HP; động tác 5,7 giây |
+| Q | Tiêm hồi 35 HP; động tác 4,75 giây (tốc độ 1,2×) |
 | N | Vào đêm sớm sau khi có súng |
 | Tab / Esc | Túi đồ / tạm dừng |
 | Enter | Chơi lại khi thắng/thua |
