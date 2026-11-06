@@ -19,6 +19,7 @@ namespace ForestSurvival
         public int RocksPlaced { get; private set; }
         public ForestLandscape Landscape { get; private set; }
         public SpawnCabin Cabin { get; private set; }
+        public EmmaLabExpedition Expedition { get; private set; }
         public bool WonWithFragment { get; private set; }
         public Survivor player;
         public bool finished;
@@ -36,7 +37,7 @@ namespace ForestSurvival
         Material[] lootColors;
         public string PhaseLabel => NightDirector == null || NightDirector.CurrentPhase == FirstNightDirector.Phase.Day ? "PREPARE" : NightDirector.CurrentPhase == FirstNightDirector.Phase.Boss ? (NightDirector.IsSpiderBoss ? "SPIDER BOSS" : "ANTLERED BOSS") : NightDirector.IsNight ? "COMBAT" : "DAWN";
         public float SecondsLeft => NightDirector != null && NightDirector.CurrentPhase == FirstNightDirector.Phase.Day ? Mathf.Max(0, daySeconds - NightDirector.PhaseTime) : 0;
-        public bool SimulationRunning => IsPlaying && !finished && player.health > 0 && !player.InventoryOpen && Cursor.lockState == CursorLockMode.Locked;
+        public bool SimulationRunning => !(Expedition!=null && Expedition.Writing) && IsPlaying && !finished && player.health > 0 && !player.InventoryOpen && Cursor.lockState == CursorLockMode.Locked;
         void Awake()
         {
             Active = this;
@@ -53,6 +54,7 @@ namespace ForestSurvival
             if (crashSiteOpening) lightingBlend=.9f;
             UpdateLighting();
             Menu = gameObject.AddComponent<GameMenu>();
+            if(crashSiteOpening) Expedition = gameObject.AddComponent<EmmaLabExpedition>();
         }
 
         Material Mat(Color color)
@@ -209,7 +211,7 @@ namespace ForestSurvival
         void Update()
         {
             if (!SimulationRunning) return;
-            NightDirector.Tick(Time.deltaTime);
+            if(Expedition==null||!Expedition.Inside) NightDirector.Tick(Time.deltaTime);
             if (NightDirector.IsNight) nightSkyTime += Time.deltaTime;
             UpdateLighting();
         }
@@ -241,9 +243,10 @@ namespace ForestSurvival
             lightingBlend=1;nightSkyTime=30;UpdateLighting();
         }
 
-        public ForestEnemy SpawnNightEnemy(bool boss)
+        public ForestEnemy SpawnNightEnemy(bool boss, Vector3? gatePosition=null)
         {
-            if (!NightDirector.Navigation.TrySpawn(this, NightDirector.Config, out Vector3 position)) return null;
+            Vector3 position=gatePosition.GetValueOrDefault();
+            if (!gatePosition.HasValue&&!NightDirector.Navigation.TrySpawn(this, NightDirector.Config, out position)) return null;
             FirstNightConfig config = NightDirector.Config;
             // Alternate successful spawns so every wave includes both ordinary creatures.
             CreatureKind kind = boss ? CreatureKind.DeerBoss : ordinarySpawnCount % 2 == 0 ? CreatureKind.Wolf : CreatureKind.Reaper;

@@ -1,0 +1,15 @@
+B-17 military biological laboratory
+
+Environment geometry, microscopes, terminals, pressure chambers, piping,
+procedural bubbles, steam and transformer hum: authored in this project.
+Visual direction: two reference images supplied by the user.
+
+MetalColor.jpg / MetalNormal.jpg:
+Metal Plates 006, ambientCG (Lennart Demes), CC0 1.0 Universal.
+Source: https://ambientcg.com/view?id=MetalPlates006
+Download: https://ambientcg.com/get?file=MetalPlates006_1K-JPG.zip
+License: https://docs.ambientcg.com/license/
+Downloaded 2026-11-04. Color and OpenGL normal maps, 1K JPG.
+
+Emma forest mission: English temporary speech rendered with Microsoft Zira Desktop.
+Script and Vietnamese subtitles: Radio/Cues.json.

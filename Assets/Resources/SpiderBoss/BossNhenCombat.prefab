@@ -203,7 +203,7 @@ MonoBehaviour:
   projectile: {fileID: 2302505526434283242, guid: 10c5b2bbaacf75e478fb6dd27e22e789, type: 3}
   acidRain: {fileID: 780091021000001}
   maxHealth: 1800
-  moveSpeed: 2.8
+  moveSpeed: 4.48
   meleeDamage: 24
   skillCooldown: 6
   automaticAI: 1

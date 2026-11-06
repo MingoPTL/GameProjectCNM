@@ -65,7 +65,7 @@ namespace ForestSurvival
         public string Objective => IsSpiderPractice ? "BOSS NHEN  |  F6: danh gan  |  F7: cau doc  |  F9: mua axit  |  F5: choi lai"
             : IsBossPractice ? "BOSS LAB  |  F6: dam dat  |  F7: cau lua  |  F5: choi lai"
             : round.WonWithFragment ? "Fragment recovered. Night 1 demo complete."
-            : CurrentPhase == Phase.Day ? "Recover cargo supplies. [N] Start waves; [N x2] Skip to boss."
+            : CurrentPhase == Phase.Day ? (round.Expedition!=null && round.Expedition.Ready ? GameLanguage.Choose("Recover weapons. Follow Emma's forest relays.","Lấy vũ khí. Đi theo các trạm tiếp sóng Emma chỉ dẫn.") : "Recover cargo supplies. [N] Start waves; [N x2] Skip to boss.")
             : CurrentPhase == Phase.Waves ? "Wave " + WaveNumber + "/" + WaveCount + "  |  Remaining: " +
                 (enemies.Count + Mathf.Max(0, Config.waveSizes[WaveNumber - 1] - spawned)) + " wolves and infected"
             : CurrentPhase == Phase.Boss ? (IsSpiderBoss ? "Defeat the spider. Dodge acid projectiles, rain and pools!" : "Defeat the antlered boss. Dodge fireballs and ground slams!")
@@ -112,17 +112,20 @@ namespace ForestSurvival
             else if (CurrentPhase == Phase.Boss && !bossSpawned)
             {
                 spawnWait -= dt;
-                if (spawnWait <= 0)
+                bool guarding=round.Expedition!=null && round.Expedition.Ready;
+                Vector3 gateSpawn=default;
+                if (spawnWait <= 0 && (!guarding || round.Expedition.GuardPosition(IsSpiderBoss,out gateSpawn)))
                 {
                     if(IsSpiderBoss)
                     {
                         var prefab=Resources.Load<GameObject>("SpiderBoss/BossNhenCombat");
-                        if(prefab!=null&&Navigation.TrySpawn(round,Config,out Vector3 position,spider:true))
+                        Vector3 position=gateSpawn;
+                        if(prefab!=null&&(guarding||Navigation.TrySpawn(round,Config,out position,spider:true)))
                         {SpiderBoss=Instantiate(prefab,position,Quaternion.identity,round.transform).GetComponent<SpiderBossCombat>();SpiderBoss.Initialize(round);bossSpawned=true;}
                     }
                     else
                     {
-                        Boss=round.SpawnNightEnemy(true);
+                        Boss=round.SpawnNightEnemy(true,guarding?(Vector3?)gateSpawn:null);
                         if(Boss!=null){enemies.Add(Boss);bossSpawned=true;}
                     }
                     if(bossSpawned)Announce(BossBanner);else spawnWait=1;
@@ -131,7 +134,8 @@ namespace ForestSurvival
             else if (CurrentPhase == Phase.Dawn && PhaseTime >= 5)
             {
                 ChangePhase(Phase.Complete);
-                round.finished = true;
+                // The forest now continues into the B-17 exploration chapter.
+                round.finished = round.Expedition==null || !round.Expedition.Ready;
             }
         }
 
@@ -154,7 +158,7 @@ namespace ForestSurvival
             }
             bool doubleTap = pressedAt >= lastNightShortcut && pressedAt - lastNightShortcut <= BossShortcutDoubleTapWindow;
             lastNightShortcut = pressedAt;
-            if (doubleTap)
+            if (doubleTap && !(round.Expedition!=null&&round.Expedition.Ready))
             {
                 // Skipping a wave must not count its enemies as kills or drop supplies.
                 foreach (var enemy in enemies)

@@ -20,16 +20,16 @@ MonoBehaviour:
   maxSpawnDistance: 30
   wolfPrefab: {fileID: 6033505870074844550, guid: 915142a31a023034c8b7198b54053bc8, type: 3}
   wolfHealth: 75
-  wolfSpeed: 4.8
+  wolfSpeed: 3.84
   wolfDamage: 10
   zombiePrefab: {fileID: 5837583626978791421, guid: bcad3fefa99fcf34b8effdd7a7ce135b, type: 3}
   zombieHealth: 75
-  zombieSpeed: 1.8
+  zombieSpeed: 2.88
   zombieDamage: 12
   hunterPrefab: {fileID: 5511350577427577991, guid: ae6040cfdfd4016409157f80684d8291, type: 3}
   hunterHealth: 3000
   bossScale: 1.6
-  hunterSpeed: 2.4
+  hunterSpeed: 3.84
   hunterDamage: 24
   dashWarning: 1.8
   dashSpeed: 13

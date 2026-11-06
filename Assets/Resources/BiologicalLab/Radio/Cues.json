@@ -1,0 +1,64 @@
+{
+  "lines": [
+    {
+      "id": "relay1",
+      "en": "Bale, follow the cyan posts to the first relay mast. Switch it on. Get a weapon from the wreck first. That antenna draws more than my signal.",
+      "vi": "Bale, theo cọc đèn xanh đến ăng-ten đầu tiên rồi bật công tắc. Nhớ lấy súng ở xác máy bay. Ăng-ten sẽ thu hút cả lũ quái."
+    },
+    {
+      "id": "relay2",
+      "en": "I have your bearing. Keep following the service posts. Restore the second relay while you fight through the forest.",
+      "vi": "Em bắt được tín hiệu rồi. Tiếp tục theo cọc đèn và bật trạm thứ hai trên đường vượt qua lũ quái."
+    },
+    {
+      "id": "waves",
+      "en": "Both repeaters are live. The pack is following you. Clear them before you approach the bunker.",
+      "vi": "Hai trạm đã kết nối. Bầy quái đang bám theo anh. Hạ chúng trước khi tới bunker."
+    },
+    {
+      "id": "gate",
+      "en": "Follow the last markers to the red airlock light. Something large is guarding it. The seal will only release when the creature is down.",
+      "vi": "Theo các cọc cuối đến đèn đỏ của bunker. Có một sinh vật lớn giữ cửa. Anh phải hạ nó để mở khóa."
+    },
+    {
+      "id": "clear",
+      "en": "The gate is clear. Use the lift and get below ground.",
+      "vi": "Cửa đã an toàn. Dùng thang máy xuống dưới lòng đất."
+    },
+    {
+      "id": "terminal",
+      "en": "I'm behind the inner isolation door. My terminal is just past the green specimen tank. Use it to release the lock.",
+      "vi": "Em ở sau cửa cách ly. Máy tính điều khiển nằm phía sau bồn mẫu màu xanh. Dùng nó để mở khóa."
+    },
+    {
+      "id": "rescue",
+      "en": "I can see you. I'm by the open isolation door. Come help me out.",
+      "vi": "Em thấy anh rồi. Em ở cạnh cửa cách ly vừa mở. Đến đưa em ra ngoài nhé."
+    },
+    {
+      "id": "squad",
+      "en": "Your squad's beacons went silent after the crash. You're the only military signal I can reach.",
+      "vi": "Tín hiệu của cả tiểu đội đã tắt sau vụ rơi. Em chỉ còn liên lạc được với anh."
+    },
+    {
+      "id": "location",
+      "en": "I'm hurt, but I'm alive. I'm in the isolation wing of B-17. Stay on the service route.",
+      "vi": "Em bị thương nhưng vẫn sống. Em ở khu cách ly của B-17. Anh cứ bám theo đường kỹ thuật."
+    },
+    {
+      "id": "spider",
+      "en": "Keep moving across the acid rain. Never stand in the pools. Shoot while it recovers.",
+      "vi": "Chạy ngang qua vùng mưa axit. Tránh các vũng độc. Bắn khi nó hồi sức."
+    },
+    {
+      "id": "fight",
+      "en": "Use the tree trunks as cover. Dodge sideways before impact and reload when the creature recovers.",
+      "vi": "Dùng thân cây làm chỗ nấp. Né ngang trước va chạm và thay đạn khi quái hồi sức."
+    },
+    {
+      "id": "repeat",
+      "en": "Say again. Ask about the route, the fight, my location, or the squad.",
+      "vi": "Anh nói lại đi. Hỏi về đường đi, cách đánh, vị trí của em hoặc tiểu đội."
+    }
+  ]
+}
