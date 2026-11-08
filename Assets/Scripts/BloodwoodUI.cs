@@ -117,40 +117,12 @@ namespace ForestSurvival
 
         public static void KnifeIcon(Rect rect, Color color)
         {
-            Vector2 grip = new Vector2(rect.x + rect.width * .24f, rect.center.y + 4);
-            Vector2 guard = new Vector2(rect.x + rect.width * .48f, rect.center.y);
-            Vector2 tip = new Vector2(rect.x + rect.width * .88f, rect.center.y - 8);
-            Line(grip, guard, color, 8);
-            Line(guard + new Vector2(0,-8), guard + new Vector2(0,8), color, 2);
-            Line(guard, tip, color, 5); Line(guard + new Vector2(0,-4), tip, color, 2);
+            WeaponHudIcons.Draw(rect, WeaponHudIcons.Kind.ButterflyKnife, color);
         }
 
         public static void WeaponIcon(Rect rect, bool rifle, Color color)
         {
-            // Silhouettes, drawn in a 120 x 48 design space.
-            Matrix4x4 previous = GUI.matrix;
-            GUI.matrix = previous * Matrix4x4.TRS(new Vector3(rect.x, rect.y, 0), Quaternion.identity, new Vector3(rect.width / 120, rect.height / 48, 1));
-            if (rifle)
-            {
-                Fill(new Rect(29, 14, 51, 12), color); Fill(new Rect(78, 17, 34, 5), color);
-                Fill(new Rect(111, 13, 4, 12), color); Fill(new Rect(76, 9, 5, 7), color);
-                Line(new Vector2(7, 21), new Vector2(30, 19), color, 8);
-                Line(new Vector2(8, 21), new Vector2(5, 32), color, 4);
-                Line(new Vector2(37, 24), new Vector2(33, 39), color, 8);
-                Line(new Vector2(59, 25), new Vector2(64, 39), color, 10);
-                Line(new Vector2(64, 39), new Vector2(74, 42), color, 8);
-                Fill(new Rect(42, 9, 10, 5), color);
-            }
-            else
-            {
-                Fill(new Rect(29, 12, 68, 12), color); Fill(new Rect(93, 15, 7, 7), color);
-                Line(new Vector2(44, 24), new Vector2(36, 43), color, 14);
-                Line(new Vector2(53, 25), new Vector2(64, 25), color, 2);
-                Line(new Vector2(64, 25), new Vector2(60, 33), color, 2);
-                Line(new Vector2(60, 33), new Vector2(46, 33), color, 2);
-                Fill(new Rect(33, 8, 5, 4), color); Fill(new Rect(89, 8, 4, 4), color);
-            }
-            GUI.matrix = previous;
+            WeaponHudIcons.Draw(rect, rifle ? WeaponHudIcons.Kind.AKM : WeaponHudIcons.Kind.Beretta, color);
         }
     }
 }

@@ -11,6 +11,11 @@ namespace ForestSurvival
         AudioClip switchOn, switchOff, pistolShot, rifleShot, knifeSwing, knifeHit, knifeDeflect, emptyClickClip;
         AudioClip knifeDraw, pistolDraw, rifleDraw;
         AudioClip reloadClip, pickup, jump, hurt, heal, keyTurn, cabinetOpen;
+        AudioClip[] rifleReloadClips;
+        readonly float[] rifleReloadTimes = new float[3];
+        int nextReloadCue;
+        int rifleReloadCueCount;
+        bool rifleReloadActive;
         AudioClip[] footsteps;
         int footstepIndex;
         bool paused;
@@ -35,6 +40,7 @@ namespace ForestSurvival
             rifleDraw = Load("Weapons/RifleDraw", "Weapons/Reload");
             emptyClickClip = Load("Weapons/EmptyClick", "FlashlightOff");
             reloadClip = Load("Weapons/Reload", "Reload");
+            rifleReloadClips = new[] { Load("Weapons/RifleMagazineOut"), Load("Weapons/RifleMagazineIn"), Load("Weapons/RifleBolt") };
             pickup = Load("Player/Interact", "Pickup");
             jump = Load("Player/Jump");
             hurt = Load("Player/Hurt");
@@ -209,13 +215,45 @@ namespace ForestSurvival
             if (pickup != null) actions.PlayOneShot(pickup, effectsVolume * .6f);
         }
 
-        public void Reload(float duration)
+        public void Reload(float duration) => Reload(duration, false, 0);
+
+        public void Reload(float duration, bool isRifle, int variant)
         {
+            CancelReload();
+            if (duration <= 0) return;
+            if (isRifle)
+            {
+                var data = BurnerModel.GetDefinition("AKM");
+                var range = variant == 0 ? data.reload1 : data.reload2;
+                var cues = variant == 0 ? data.reload1SoundFrames : data.reload2SoundFrames;
+                if (cues != null && cues.Length >= 2 && cues.Length <= 3 && rifleReloadClips[0] != null && rifleReloadClips[1] != null && rifleReloadClips[2] != null)
+                {
+                    rifleReloadCueCount = cues.Length;
+                    for (int i = 0; i < rifleReloadCueCount; i++)
+                        rifleReloadTimes[i] = Mathf.Clamp01((cues[i] - range[0]) / (float)Mathf.Max(1, range[1] - range[0])) * duration;
+                    reload.clip = null;
+                    reload.pitch = 1;
+                    reload.volume = effectsVolume * .8f;
+                    rifleReloadActive = true;
+                    TickReloadAudio(0);
+                    return;
+                }
+            }
             if (reloadClip == null) return;
             reload.clip = reloadClip;
             reload.volume = effectsVolume * .8f;
             reload.pitch = Mathf.Clamp(reloadClip.length / duration, .5f, 2f);
             reload.Play();
+        }
+
+        // Use the same elapsed gameplay time as the sampled hand animation.
+        // Short mechanical cues retain their natural pitch across both reload takes.
+        public void TickReloadAudio(float elapsed)
+        {
+            if (!rifleReloadActive || paused) return;
+            while (nextReloadCue < rifleReloadCueCount && elapsed >= rifleReloadTimes[nextReloadCue])
+                reload.PlayOneShot(rifleReloadClips[nextReloadCue++]);
+            if (nextReloadCue == rifleReloadCueCount) rifleReloadActive = false;
         }
 
         public void SetPaused(bool value)
@@ -244,18 +282,24 @@ namespace ForestSurvival
         {
             actions.Stop();
             weapon.Stop();
-            reload.Stop();
+            CancelReload();
             movement.Stop();
             body.Stop();
         }
 
         public void StopGameplay()
         {
-            weapon.Stop(); reload.Stop(); movement.Stop();
+            weapon.Stop(); CancelReload(); movement.Stop();
             // Result menus stop gameplay, but the last hurt/key/cabinet cue should finish.
             actions.UnPause(); body.UnPause();
         }
 
-        public void CancelReload() { reload.Stop(); }
+        public void CancelReload()
+        {
+            rifleReloadActive = false;
+            nextReloadCue = 0;
+            rifleReloadCueCount = 0;
+            reload.Stop();
+        }
     }
 }

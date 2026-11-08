@@ -31,7 +31,8 @@ namespace ForestSurvival
         public bool hasKnife;
         public bool KnifeEquipped { get; private set; }
         public int ReloadVariant { get; private set; }
-        public float HealDuration => BurnerModel.Duration(BurnerModel.GetDefinition("Syringe"), BurnerModel.GetDefinition("Syringe").heal);
+        public const float HealAnimationSpeed = 1.2f;
+        public float HealDuration => BurnerModel.Duration(BurnerModel.GetDefinition("Syringe"), BurnerModel.GetDefinition("Syringe").heal) / HealAnimationSpeed;
         public int KnifeAttackVariant { get; private set; }
         int knifeSwingCounter;
         public const float KnifeAttackSpeed = 2f;
@@ -293,6 +294,7 @@ namespace ForestSurvival
             if (Reloading)
             {
                 reloadRemaining = Mathf.Max(0, reloadRemaining - dt);
+                if (sounds != null) sounds.TickReloadAudio(ReloadDuration - reloadRemaining);
                 if (!Reloading)
                 {
                     int count = Mathf.Min(MagazineCapacity - magazine, ammo);
@@ -457,7 +459,15 @@ namespace ForestSurvival
             }
             ForestRound.Active.Tracer(muzzle, target);
             if (Equipment != null) Equipment.OnShot();
+            if (RifleSelected) ApplyRifleAimRecoil(IsAiming);
             if (magazine == 0 && ammo > 0) BeginReload();
+        }
+
+        void ApplyRifleAimRecoil(bool aiming)
+        {
+            // Shift the real aim after this shot. Mouse input must counter subsequent
+            // climb; releasing the trigger does not pull the aim down automatically.
+            pitch = Mathf.Clamp(pitch - (aiming ? .75f : 1.05f), -65f, 75f);
         }
 
         public void Damage(float amount)
@@ -633,7 +643,7 @@ namespace ForestSurvival
             if (magazine >= MagazineCapacity) { Notify("Magazine full (" + magazine + "/" + MagazineCapacity + ")."); return; }
             ReloadVariant = Random.Range(0, 2);
             reloadRemaining = ReloadDuration;
-            if (sounds != null) sounds.Reload(ReloadDuration);
+            if (sounds != null) sounds.Reload(ReloadDuration, RifleSelected, ReloadVariant);
             Notify("Reloading...");
         }
         public void UseFood(int slot = -1)

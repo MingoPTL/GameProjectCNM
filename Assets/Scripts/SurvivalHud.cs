@@ -155,8 +155,8 @@ namespace ForestSurvival
             float x = 34, y = height - 220;
             BloodwoodUI.Frame(new Rect(x, y, 164, 88), player.GunEquipped || player.KnifeEquipped);
             Label(new Rect(x + 10, y + 5, 144, 18), player.Healing ? "HEALING" : player.GunEquipped || player.KnifeEquipped ? player.WeaponName : "UNARMED", tiny, Muted);
-            if (player.KnifeEquipped) BloodwoodUI.KnifeIcon(new Rect(x + 18, y + 26, 128, 48), Ivory);
-            else if (player.HasSelectedWeapon) BloodwoodUI.WeaponIcon(new Rect(x + 18, y + 26, 128, 48), player.RifleSelected, player.GunEquipped ? Ivory : Brass);
+            if (player.KnifeEquipped) BloodwoodUI.KnifeIcon(new Rect(x + 10, y + 25, 144, 54), Ivory);
+            else if (player.HasSelectedWeapon) BloodwoodUI.WeaponIcon(new Rect(x + 10, y + 25, 144, 54), player.RifleSelected, player.GunEquipped ? Ivory : Brass);
             else Label(new Rect(x + 12, y + 26, 140, 44), "No weapon found", centerSmall, Muted);
             BloodwoodUI.Diamond(new Vector2(x + 82, y + 95), 5, Brass);
             float ammoX = x + 184;

@@ -6,7 +6,7 @@
 - Beretta thay model súng lục; phím **2** chọn/cất, băng 12 viên, nạp 3,8 hoặc 3,47 giây. Hai băng độc lập, dùng chung đạn dự trữ và gây 25 sát thương/phát như trước.
 - Mỗi lần bắt đầu reload hợp lệ chọn ngẫu nhiên `reload1` hoặc `reload2`. Lựa chọn được giữ nguyên tới khi hoàn thành/hủy nạp; giữ R hay gọi nạp lại khi đang nạp không đổi động tác. FPS và TPS dùng cùng lựa chọn. Mỗi động tác chạy ở 30 FPS gốc; thời gian gameplay lấy trực tiếp từ frame range, đạn chỉ cộng khi động tác kết thúc.
 - Dao bướm nằm cùng đồ khởi đầu, nhấn E để nhặt; phím **3** chọn/cất và phát animation xuất hiện/mở dao gốc 2–362, rồi chuyển sang tư thế cầm ngược; nhấn **3** khi đang cầm dao phát múa cất 392–662, giữ rig dao đến hết động tác rồi bật hai tay không. R không điều khiển dao. Không đánh trong khi múa rút/cất. Khi sẵn sàng, chuột trái đánh bằng hai đoạn FBX gốc, luân phiên 758–792 và 798–824. Tư thế sẵn sàng ở frame 700, cầm ngược và có tay trái như model nguồn. Đòn hao 15 stamina, gây 35 sát thương, tầm 1,65 m, thời gian 1,36/1,04 giây cộng 0,08 giây nghỉ; sát thương kích hoạt tại frame 772/805. Kiểm tra vật cản và gây sát thương một lần mỗi nhát. Chuyển vũ khí hủy đòn đang chờ.
-- Ống tiêm là vật phẩm và animation hồi máu. Phím **Q** hoặc nút dùng trong túi bắt đầu động tác 5,7 giây; tiêu hao một món ngay khi bắt đầu, cộng 35 HP tại 60% động tác. Đủ máu không tiêu hao; không chồng nhiều lần tiêm, bắn, đổi vũ khí hay nạp đạn trong lúc tiêm. Dùng từ túi sẽ đóng túi để phát động tác. Nếu bị hạ trước thời điểm tiêm, không hồi máu. Menu/túi đồ/mất focus dừng thời gian động tác.
+- Ống tiêm là vật phẩm và animation hồi máu. Phím **Q** hoặc nút dùng trong túi bắt đầu động tác 4,75 giây (tốc độ 1,2×); tiêu hao một món ngay khi bắt đầu, cộng 35 HP tại 60% động tác. Đủ máu không tiêu hao; không chồng nhiều lần tiêm, bắn, đổi vũ khí hay nạp đạn trong lúc tiêm. Dùng từ túi sẽ đóng túi để phát động tác. Nếu bị hạ trước thời điểm tiêm, không hồi máu. Menu/túi đồ/mất focus dừng thời gian động tác.
 - Giữ các thay đổi HUD, dấu nhà/minimap, hướng mặt và stamina trước đó. Các trường `SupplyKind.Food` và `LootItem.Kind.Rifle` giữ tên cũ để tương thích dữ liệu, nay hiển thị ống tiêm và AKM.
 
 ## Asset và animation
@@ -17,10 +17,20 @@ FBX nguồn gom các động tác vào một timeline dài và dùng hai rig ri�
 
 | Bộ | Idle | Bắn | Reload 1 | Reload 2 | Động tác khác |
 | --- | --- | --- | --- | --- | --- |
-| AKM | 190 (giữ) | 384–412 | 212–382 | 450–642 | Nguồn có đoạn rút súng 2–30 |
+| AKM | 190 (giữ) | Giật bằng lò xo; đoạn nguồn 384–412 được giữ trong asset | 212–382 | 450–642 | Nguồn có đoạn rút súng 2–30 |
 | Beretta | 335 (giữ) | 341–355 (0,20 giây) | 216–330 | 382–486 | Nguồn có đoạn rút súng 2–30 |
 | Dao bướm | 700 (giữ) | — | — | — | Xuất hiện 2–362; múa cất 392–662; đánh 758–792 và 798–824 |
 | Ống tiêm | 40–41 | — | — | — | Hồi máu 2–173 |
+
+### Giật AKM — 04/11/2026
+
+`BurnerEquipment` dùng xung giật cho toàn bộ rig tay/súng, xoay quanh điểm cầm: hất đầu nòng, lùi súng và nghiêng ngang nhẹ theo từng phát. Tích phân lò xo tắt dần có nghiệm chính xác nên không phụ thuộc bước thời gian. Bắn liên thanh cộng xung vào phần hồi đang diễn ra, thay vì khởi động lại animation nguồn 0,93 giây sau mỗi 0,10 giây. Hai tay giữ tư thế cầm gốc; nhả cò hồi về vị trí cũ. ADS giảm biên độ xuống 45%. Nạp đạn, cất hoặc đổi vũ khí xóa xung còn dư. Beretta tiếp tục dùng animation bắn gốc; trạng thái bắn không truyền sang khẩu vừa đổi. Áp dụng rig cho cả FPS và TPS, giữ cách tính sát thương và tốc độ bắn hiện có.
+
+Kiểm tra Unity 6000.0.63f1 trên bản sao riêng: bắn liên tục 5 giây tại 30/60/120 FPS, biên độ đỉnh khoảng 3,04/3,04/3,09 độ; không tích lũy lệch sau khi nhả cò, tay giữ điểm cầm, ADS và hủy giật khi nạp/đổi súng đều pass. Bản kiểm tra chỉ dùng module Unity cần thiết và assets BURNER của project; không chạy toàn bộ gameplay hoặc thao tác chuột vật lý. Bản sao, script, log và ảnh kiểm thử được xóa sau kiểm tra.
+
+Điều chỉnh tiếp theo để người chơi phải ghìm tâm: tăng xung nảy của rig thêm 20% (90 → 108, giới hạn vận tốc 140 → 168). Mỗi phát AKM được chấp nhận tăng hướng ngắm lên 1,05° khi bắn thường hoặc 0,75° khi ADS. Thay đổi góc xảy ra sau khi xử lý viên đạn hiện tại, nên các viên tiếp theo đi theo hướng ngắm đã giật lên. Hướng ngắm giữ vị trí mới khi nhả cò; người chơi kéo chuột xuống để bù. Chỉ độ nảy của model tự hồi. Súng lục, tốc độ bắn, sát thương và kiểm tra stamina/đạn giữ nguyên. Phát bắn bị từ chối không làm giật hướng ngắm; góc vẫn giới hạn −65° đến 75°.
+
+Kiểm tra Play Mode trên fixture riêng đã pass: 20 phát AKM bắn thường nâng hướng ngắm 21°, đường tính ADS nâng 15° sau 20 xung, phát bắn bị chặn bởi cooldown/đạn/stamina không đổi góc, súng lục bắn được mà không nhận độ giật AKM, góc ngắm không vượt giới hạn. Fixture gọi đường xử lý bắn thật và hàm tính recoil ADS, không mô phỏng thao tác chuột. Các file và bản sao kiểm thử được dọn sau khi chạy.
 
 AKM, Beretta và ống tiêm dùng 30 FPS; FBX dao dùng 25 FPS. Bộ xuất đọc FPS của scene, không cố định 30 FPS. Reload, bắn và tiêm phát theo tốc độ nguồn. Idle không lặp các đoạn demo có đầu/cuối khác nhau; giữ pose và thêm nhịp thở 1,2 mm, giảm về 0 khi ngắm. Chuyển state blend xương 0,18 giây, bắn blend 0,035 giây. ADS dùng điểm hiệu chỉnh cố định theo thước ngắm, không kéo đầu nòng về tâm mỗi frame; FOV ADS là 58°. Các đoạn rút súng được giữ trong metadata để chỉnh tiếp; hiện chọn súng chuyển về pose idle, không khóa người chơi chờ động tác rút súng.
 

@@ -18,6 +18,8 @@
     450,
     642
   ],
+  "reload1SoundFrames": [233, 330],
+  "reload2SoundFrames": [460, 520, 562],
   "draw": [
     2,
     30

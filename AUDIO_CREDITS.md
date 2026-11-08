@@ -1,13 +1,13 @@
 # Audio sources
 
-All assets are licensed under **Creative Commons CC0 1.0 Universal (Public Domain Dedication)** or provided project assets.
+Assets below have individual provenance: CC0 assets, original synthesis, and user-provided recordings. User-provided recordings are not automatically covered by CC0.
 License: https://creativecommons.org/publicdomain/zero/1.0/
 
 ## 1. Weapons & Equipment
 | In-game asset | Creator / source | Original file | Notes |
 |---|---|---|---|
 | Audio/Weapons/PistolShot.wav | kurt — [Gunshots](https://opengameart.org/content/gunshots) | 22 Pistol.wav | 48 kHz mono, peak normalized. |
-| Audio/Weapons/RifleShot.wav | kurt — [Gunshots](https://opengameart.org/content/gunshots) | Unkown.wav | First shot cut (0.38s), 48 kHz mono, normalized for AKM rifle. |
+| Audio/Weapons/RifleShot.wav | User-provided `sungtruong.mp3` | Source 3.197–3.280 s | Isolated first shot before the next automatic-fire attack; 48 kHz mono PCM, peak −4 dBFS, 0.5 ms attack / 8 ms release fades. Replaces the previous rifle shot while preserving its Unity GUID. |
 | Audio/Weapons/KnifeSwing.wav | artisticdude — [Swishes Sound Pack](https://opengameart.org/content/swishes-sound-pack) | swish-1.wav | Fast melee swing / slash whoosh. |
 | Audio/Weapons/KnifeHit.ogg | rubberduck — [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) | hit_01.ogg | Melee blade impact on flesh. |
 | Audio/Weapons/KnifeDeflect.wav | Original synthesis for this project | Tools/generate_knife_deflect.py | Metallic "keng", 44.1 kHz mono, 0.36 s; played once per successful melee/fireball deflect. No external recording. |
@@ -15,11 +15,27 @@ License: https://creativecommons.org/publicdomain/zero/1.0/
 | Audio/Weapons/RifleDraw.wav | SpringySpringo — [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds) | Slide rack cut (0.38s) | Solid AKM charging handle pull & metallic draw. |
 | Audio/Weapons/PistolDraw.wav | SpringySpringo — [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds) | Hammer cock & slide cut (0.28s) | Crisp Beretta pistol draw & cock. |
 | Audio/Weapons/Reload.wav | SpringySpringo — [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds) | gunreload1.wav | Mono normalized. |
+| Audio/Weapons/RifleMagazineOut.wav | User-provided `sungtruong.mp3` | Source 6.43–6.70 s | First reload handling cue; mono 48 kHz PCM, 3 ms edge fades, peak −4 dBFS. |
+| Audio/Weapons/RifleMagazineIn.wav | User-provided `sungtruong.mp3` | Source 7.87–8.17 s | Magazine insertion cue, processed as above. |
+| Audio/Weapons/RifleBolt.wav | User-provided `sungtruong.mp3` | Source 8.50–8.91 s | Final mechanical/charging cue, processed as above. |
 | Audio/Weapons/EmptyClick.ogg | Kenney — [Interface Sounds](https://kenney.nl/assets/interface-sounds) | toggle_002.ogg | Dry fire click sound. |
 | Audio/FlashlightOn.ogg | Kenney — [Interface Sounds](https://kenney.nl/assets/interface-sounds) | toggle_001.ogg | Flashlight switch on. |
 | Audio/FlashlightOff.ogg | Kenney — [Interface Sounds](https://kenney.nl/assets/interface-sounds) | toggle_002.ogg | Flashlight switch off. |
 
+### User rifle recording — 2026-11-04
+
+Imported from `E:/record/MUSIC/sungtruong.mp3`, SHA-256 recorded in `AudioReferences/README.md`. The user identified the section before 6 s as automatic fire and the section after 6 s as reload. The three short reload cues are scheduled against the AKM's two original BURNER reload takes using `reload1SoundFrames` / `reload2SoundFrames` in its Definition.json; they retain their natural pitch. Switching weapons, canceling, or ending gameplay cancels pending cues. The Beretta retains the existing reload sound.
+
+The file metadata identifies `PUBG - M762 Sound - [High Quality]`, artist `sebruka`; this records the supplied file's provenance, not a verified license. No CC0 status is asserted for these extracts.
+
+The first reload take only swaps magazines: cues start at frames 233 and 330. The second take also works the charging handle: cues start at frames 460, 520 and 562. The bolt cue is omitted from the magazine-only take. Markers account for the short lead-ins before each recording's main transient.
+
+Unity 6000.0.63f1 validation on 2026-11-04 passed both production reload variants, cue timing, pause/resume, weapon-swap and gameplay-stop cancellation, magazine completion, unchanged pistol fallback, and imported clip formats. Reload poses were rendered and inspected. This checks runtime wiring and visual timing; no subjective audio listening pass was available. Temporary validation scripts, logs and renders were removed afterward.
+
+`AudioReferences/RifleBurst.wav` is the separate automatic-fire extract (3.197–6.000 s), retained outside `Assets` as an editing reference; it is not loaded by the game. Runtime AKM fire now uses the isolated first-shot extract from the same source at `Audio/Weapons/RifleShot.wav`, once per gameplay shot. The full burst is not replayed for each trigger event; pistol fire is unchanged.
+
 ## 2. Player
+
 | In-game asset | Creator / source | Original file | Notes |
 |---|---|---|---|
 | Audio/Player/Footstep1..4.ogg | Fantozzi / qubodup — [Fantozzi's Footsteps](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone) | Fantozzi-SandL1, R1, L2, R2.ogg | Realistic footsteps on grass and forest dirt. |
