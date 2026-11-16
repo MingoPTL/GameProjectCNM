@@ -4,8 +4,8 @@ using UnityEngine.AI;
 
 namespace ForestSurvival
 {
-    /// <summary>Scripted exploration/radio foundation, not a neural conversation model.
-    /// Voice slots use English audio while subtitle selection follows game language.</summary>
+    /// <summary>Gated rescue mission with contextual LLM radio conversation.
+    /// Authored voice slots use English audio; text follows the selected language.</summary>
     public sealed partial class EmmaLabExpedition : MonoBehaviour
     {
         public BiologicalLaboratory Lab { get; private set; }
@@ -152,7 +152,7 @@ namespace ForestSurvival
         }
         public void Say(int cue)
         {
-            customLine=null;RadioCue=cue;radio.Stop();var clip=Resources.Load<AudioClip>("BiologicalLab/Voice/EMMA_LAB_"+(cue+1).ToString("00"));
+            generatedSubtitle=false;customLine=null;RadioCue=cue;radio.Stop();var clip=Resources.Load<AudioClip>("BiologicalLab/Voice/EMMA_LAB_"+(cue+1).ToString("00"));
             messageTime=clip!=null?Mathf.Max(9,clip.length+.5f):12;
             if(clip!=null){radio.clip=clip;radio.Play();}
         }
@@ -183,13 +183,15 @@ namespace ForestSurvival
         void OnGUI()
         {
             if(!Ready||round.Menu==null||!round.Menu.IsPlaying||round.player.InventoryOpen)return;
+            if(DrawRadio())return;
             if(text==null){text=new GUIStyle(GUI.skin.label){fontSize=20,wordWrap=true,alignment=TextAnchor.MiddleCenter};text.normal.textColor=Color.white;heading=new GUIStyle(text){fontSize=14};heading.normal.textColor=new Color(.35f,.9f,.75f);}
-            float width=Mathf.Min(900,Screen.width-40),x=(Screen.width-width)/2;
-            text.fontSize=Mathf.Clamp(Screen.height/40,16,24);
+            float width=Mathf.Min(1100,Screen.width-40),x=(Screen.width-width)/2;
+            text.fontSize=Mathf.Clamp(Screen.height/32,22,32);
+            heading.fontSize=Mathf.Clamp(Screen.height/48,17,22);
             string objective=Inside?GameLanguage.Choose("B-17 / Find Emma's emergency terminal","B-17 / Tìm máy tính khẩn cấp của Emma"):GameLanguage.Choose("B-17 / Follow the cyan service markers","B-17 / Theo các cọc đèn xanh");
             if(!Inside)objective=TrailObjective();
             if(TerminalRecovered)objective=GameLanguage.Choose("Isolation open / Reach Emma","Đã mở cửa cách ly / Tới chỗ Emma");
-            GUI.Label(new Rect(Screen.width-390,110,375,54),objective+"\n"+GameLanguage.Choose("[T] Radio Emma","[T] Bộ đàm Emma"),heading);
+            GUI.Label(new Rect(Screen.width-475,110,460,80),objective+"\n"+GameLanguage.Choose("[T] Radio Emma","[T] Bộ đàm Emma"),heading);
             string prompt="";Vector3 p=round.player.transform.position;
             if(!Inside&&Vector3.Distance(p,Entrance)<3)prompt=GameLanguage.Choose("[E] Enter decontamination lift","[E] Vào thang máy khử nhiễm");
             if(Inside&&Vector3.Distance(p,Lab.Exit)<2.5f)prompt=GameLanguage.Choose("[E] Return to the forest","[E] Trở lại khu rừng");
@@ -198,12 +200,14 @@ namespace ForestSurvival
             if(!Inside&&!GateOpen&&Vector3.Distance(p,Entrance)<3)prompt=TrailObjective();
             if(Inside&&TerminalRecovered)prompt=Vector3.Distance(p,Lab.EmmaPosition)<2 ? L("[E] Help Emma evacuate","[E] Giúp Emma sơ tán") : "";
             GUI.Label(new Rect(x,Screen.height*.60f,width,45),prompt,text);
-            if(DrawRadio())return;
             if(messageTime<=0||RadioCue<0)return;
-            Color old=GUI.color;GUI.color=new Color(0,0,0,.86f);GUI.DrawTexture(new Rect(x-12,Screen.height-160,width+24,125),Texture2D.whiteTexture);GUI.color=old;
-            GUI.Label(new Rect(x,Screen.height-155,width,24),"DR. EMMA BALE  /  RADIO CHANNEL 04",heading);
-            GUI.Label(new Rect(x+16,Screen.height-129,width-32,90),customLine??GameLanguage.Choose(en[RadioCue],vi[RadioCue]),text);
+            string subtitle=generatedSubtitle?L(LastGeneratedEnglish,LastGeneratedVietnamese):customLine??GameLanguage.Choose(en[RadioCue],vi[RadioCue]);
+            float subtitleHeight=text.CalcHeight(new GUIContent(subtitle),width-32)+64;
+            float subtitleY=Screen.height-subtitleHeight-24;
+            Color old=GUI.color;GUI.color=new Color(0,0,0,.9f);GUI.DrawTexture(new Rect(x-12,subtitleY,width+24,subtitleHeight),Texture2D.whiteTexture);GUI.color=old;
+            GUI.Label(new Rect(x,subtitleY+8,width,30),"DR. EMMA BALE  /  RADIO CHANNEL 04",heading);
+            GUI.Label(new Rect(x+16,subtitleY+42,width-32,subtitleHeight-50),subtitle,text);
         }
-        void OnDestroy(){if(round!=null&&round.NightDirector!=null)round.NightDirector.BossDefeated-=ClearGate;foreach(var mesh in clearedMeshes)if(mesh!=null)Destroy(mesh);if(concrete!=null)Destroy(concrete);if(metal!=null)Destroy(metal);if(lightMaterial!=null)Destroy(lightMaterial);}
+        void OnDestroy(){DisposeRadioChat();if(round!=null&&round.NightDirector!=null)round.NightDirector.BossDefeated-=ClearGate;foreach(var mesh in clearedMeshes)if(mesh!=null)Destroy(mesh);if(concrete!=null)Destroy(concrete);if(metal!=null)Destroy(metal);if(lightMaterial!=null)Destroy(lightMaterial);}
     }
 }

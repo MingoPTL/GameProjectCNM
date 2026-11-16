@@ -75,6 +75,7 @@ namespace ForestSurvival
 
         void OnApplicationFocus(bool focused)
         {
+            if(round!=null&&round.Expedition!=null&&round.Expedition.Writing)return;
             if (!focused && round != null && IsPlaying) Show(Page.Pause);
         }
 

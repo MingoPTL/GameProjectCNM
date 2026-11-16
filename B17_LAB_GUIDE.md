@@ -8,10 +8,13 @@ Mở Docker Desktop, chờ Engine chạy rồi mở PowerShell trong thư mục 
 git switch Quan
 git pull --ff-only origin Quan
 docker compose -f Tools/EmmaRadio/compose.yaml up --build -d
-Invoke-RestMethod http://127.0.0.1:8017/health
+docker compose -f Tools/EmmaRadio/compose.yaml exec ollama ollama pull qwen2.5:7b
+Invoke-RestMethod http://127.0.0.1:8017/chat/health
 ```
 
-Lần đầu cần Internet để tải mô hình. Khi lệnh cuối trả về tên model và revision, mở Unity 6000.0.63f1, chọn `Assets/Scenes/ForestPrototype.unity`, nhấn Play → New Game.
+Lần đầu cần Internet và dung lượng trống cho Docker image cùng model Qwen 2.5 7B (~4,7 GB). Khi lệnh cuối trả `ready: True`, mở Unity 6000.0.63f1, chọn `Assets/Scenes/ForestPrototype.unity`, nhấn Play → New Game. Các lần sau chỉ cần lệnh `up -d`; model được giữ trong Docker volume. Không cần API key hay tài khoản AI trả phí.
+
+Trên máy 16 GB chạy cả Unity Editor và Docker, có thể lưu dòng `EMMA_MODEL=qwen2.5:3b` vào `Tools/EmmaRadio/.env`. Khi đó dùng `ollama pull qwen2.5:3b` ở lệnh tải bên trên rồi kiểm tra tên model thực tế trong `/chat/health`. Cấu hình này chỉ áp dụng trên máy đó. Bản 7B nhớ đúng Mercer, điều kiện mở cổng và vị trí cứu Emma trong bốn lượt thử dịch vụ. Lượt đầu trên CPU mất 51 giây, ba lượt sau mất 15–23 giây.
 
 Lấy súng tại xác máy bay. Theo cọc đèn xanh và nhấn **E** bật hai trạm tiếp sóng theo thứ tự. Nhấn **T**, nhập “Em ơi, anh đi đâu tiếp?” rồi nhấn **Enter**. Vượt qua các đợt quái, hạ boss giữ cửa, vào B-17, mở buồng cách ly tại máy tính và đến chỗ Emma nhấn **E** để cứu cô.
 
@@ -53,20 +56,48 @@ transition, not a physically excavated terrain tunnel.
 - `BiologicalLabPreview.cs`: standalone inspection controls.
 - `BiologicalLabValidation.cs`: disposable-project integration checks and captures.
 
-## Emma radio / Deep Learning
+## Emma radio / Transformer LLM chatbot
 
 From the project root with Docker Desktop running:
 
 ```powershell
 docker compose -f Tools/EmmaRadio/compose.yaml up --build -d
-Invoke-RestMethod http://127.0.0.1:8017/health
+docker compose -f Tools/EmmaRadio/compose.yaml exec ollama ollama pull qwen2.5:7b
+Invoke-RestMethod http://127.0.0.1:8017/chat/health
 ```
 
-Unity sends the typed question to loopback port 8017. A pretrained multilingual MiniLM transformer runs on CPU in ONNX Runtime. Masked mean pooling gives a sentence embedding. The closest authored examples select route, combat, Emma, or squad. A low cosine similarity asks for clarification. Unity selects the appropriate reply using actual relay, guardian and rescue state. Losing the service plays a clearly labeled cached instruction. The model downloads during the first image build; gameplay inference uses the local container.
+Unity sends questions, up to six successful conversation turns (also capped by text length), and mission state to `POST http://127.0.0.1:8017/chat`. FastAPI builds Emma's character/canon prompt and calls Ollama's autoregressive Transformer LLM `qwen2.5:7b`. It generates a fresh reply in English and a Vietnamese translation. UI language selects which to display, including earlier messages. No questions leave this local Docker stack during inference.
+
+The model receives relay count, gate/terminal/rescue status, combat phase, currently revealed boss and health. Unity alone changes gameplay state. The prompt instructs Emma to respect these facts and avoid invented objectives; a small LLM can still make dialogue mistakes, so evaluate answers before reporting accuracy. Chat memory lasts for this play session and is bounded to six user/assistant pairs. Starting a new mission resets it.
+
+**Controls:** T opens the radio; Enter sends; Shift+Enter adds a line; Escape or CLOSE returns to gameplay. The chat stays open after a reply and scrolls through up to 60 messages. The world pauses while the radio is open, so typing and inference time do not expose the player to attacks. The UI has large responsive text, military teal panels, separate Bale/Emma messages, quick-question buttons and a waiting indicator. Inspector `EmmaLabExpedition > Chat Font Size` adjusts body text from 20–34 reference pixels (default 27).
+
+Generated replies currently display as text. Existing English mission recordings still play for authored mission cues. Live text is not voiced by an unrelated existing recording; dynamic TTS would be a separate integration. If the LLM fails or takes over 150 seconds, the panel identifies the failure and shows a saved mission instruction. Retry with another message after checking `/chat/health` and Docker logs.
+
+CPU is the default to leave GPU memory available for Unity. Optional NVIDIA mode:
+
+```powershell
+docker compose -f Tools/EmmaRadio/compose.yaml -f Tools/EmmaRadio/compose.gpu.yaml up -d
+```
+
+On a 4 GB GPU, Unity plus a model can compete for VRAM; use CPU on this machine. GPU mode is intended for machines with sufficient free VRAM. Switch back to CPU using the base compose command if necessary. Allow roughly 7–8 GB RAM for Docker with the 7B model; generation speed depends on CPU and available RAM. Change the model with `$env:EMMA_MODEL = 'qwen2.5:3b'` (lighter, lower dialogue quality) or another Ollama chat model, run `up -d`, then `exec ollama ollama pull <model-name>`. The initial 3B/4B trials confused Vietnamese wording and mission details, so the default was upgraded. Ollama runtime is pinned by image digest to the tested 0.40.16 release.
+
+Implementation: `Tools/EmmaRadio/chat.py` (character prompt, context, generated bilingual output), `Assets/Scripts/EmmaRadioChat.cs` (Unity request, history, themed UI), `EmmaForestMission.cs` (mission cues). `/radio` and `/health` retain the original MiniLM classifier for older tooling; the new chat window uses `/chat`.
+
+Contract checks and real-model smoke test:
+
+```powershell
+Get-Content -Raw Tools/EmmaRadio/test_chat.py | docker compose -f Tools/EmmaRadio/compose.yaml exec -T emma python -
+Get-Content -Raw Tools/EmmaRadio/smoke_chat.py | docker compose -f Tools/EmmaRadio/compose.yaml exec -T emma python -
+```
+
+`ForestSurvival.Editor.EmmaRadioValidation.Run` opens the main scene, runs a real bilingual request in Play Mode, verifies pause/resume and saves chat screenshots. Run it in a disposable project copy, since it exits Unity when finished.
 
 The 12 English temporary recordings use Microsoft Zira Desktop. Dialogue and both subtitle languages live in `Assets/Resources/BiologicalLab/Radio/Cues.json`. Replace the WAVs using their existing filenames for final voice acting. The original intro recordings are separate.
 
-Model: https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2
+Chat model: https://ollama.com/library/qwen2.5:7b
+Ollama API: https://docs.ollama.com/api/chat
+Original classifier: https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2
 
 ## Asset provenance
 

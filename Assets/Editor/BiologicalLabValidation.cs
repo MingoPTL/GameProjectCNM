@@ -74,7 +74,7 @@ namespace ForestSurvival.Editor
                 if(Array.IndexOf(Environment.GetCommandLineArgs(),"-verifyEmmaRadio")>=0)
                 {
                     if(mission.LastIntent==null)return;
-                    Check(mission.LastIntent=="combat","Unity radio response: "+mission.LastIntent);
+                    Check(mission.LastIntent=="generated"&&!string.IsNullOrEmpty(mission.LastGeneratedEnglish),"Unity radio response: "+mission.LastIntent);
                     Check(Resources.Load<AudioClip>("BiologicalLab/Radio/fight")!=null,"Missing English radio take");
                 }
                 Check(mission.Lab.Workstations==6&&mission.Lab.Chambers==3,"Missing modular equipment");
