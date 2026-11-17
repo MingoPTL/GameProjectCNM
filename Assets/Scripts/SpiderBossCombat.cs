@@ -12,7 +12,7 @@ namespace ForestSurvival
         public SpiderBossRig rig;
         public ToxicBallController projectile;
         public BossAcidRain acidRain;
-        public float maxHealth=1800,moveSpeed=2.8f,meleeDamage=24,skillCooldown=6;
+        public float maxHealth=1800,moveSpeed=4.48f,meleeDamage=24,skillCooldown=6;
         public float Health {get;private set;}
         public State CurrentState {get;private set;}
         public int ShotsFired {get;private set;}

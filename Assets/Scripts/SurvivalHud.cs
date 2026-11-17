@@ -55,7 +55,7 @@ namespace ForestSurvival
         void OnGUI()
         {
             if (player == null || ForestRound.Active == null) return;
-            if (!ForestRound.Active.IsPlaying) { dragging = -1; return; }
+            if (!ForestRound.Active.IsPlaying || (ForestRound.Active.Expedition!=null && ForestRound.Active.Expedition.Writing)) { dragging = -1; return; }
             Styles();
             scale = Mathf.Max(.1f, Mathf.Min(Screen.width / 1280f, Screen.height / 720f));
             width = Screen.width / scale; height = Screen.height / scale;

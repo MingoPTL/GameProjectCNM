@@ -193,7 +193,7 @@ namespace ForestSurvival
         void Update()
         {
             if (!CanAct) { deflect.Cancel(); InventoryOpen = false; sounds.StopGameplay(); aimBlend = 0; view.fieldOfView = 70; return; }
-            if (!ForestRound.Active.IsPlaying) { deflect.Cancel(); return; }
+            if (!ForestRound.Active.IsPlaying || (ForestRound.Active.Expedition!=null && ForestRound.Active.Expedition.Writing)) { deflect.Cancel(); return; }
             if (Input.GetKeyDown(KeyCode.Tab)) { SetInventory(!InventoryOpen); return; }
             sounds.SetPaused(InventoryOpen || Cursor.lockState != CursorLockMode.Locked);
             if (InventoryOpen || Cursor.lockState != CursorLockMode.Locked) { deflect.Cancel(); return; }

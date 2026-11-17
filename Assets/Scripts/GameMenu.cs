@@ -52,6 +52,7 @@ namespace ForestSurvival
         {
             if (page == Page.Intro) return; // Intro owns Escape hold, camera and input.
             if (IsPlaying && !round.player.CanAct) { Show(Page.Result); return; }
+            if(IsPlaying&&round.Expedition!=null&&round.Expedition.Writing){if(Input.GetKeyDown(KeyCode.Escape))round.Expedition.CloseRadio();return;}
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 if (IsPlaying)
@@ -74,6 +75,7 @@ namespace ForestSurvival
 
         void OnApplicationFocus(bool focused)
         {
+            if(round!=null&&round.Expedition!=null&&round.Expedition.Writing)return;
             if (!focused && round != null && IsPlaying) Show(Page.Pause);
         }
 
@@ -328,8 +330,8 @@ namespace ForestSurvival
                 return;
             }
             bool result = page == Page.Result;
-            Label(new Rect(x + 36, y + 32, 448, 56), result ? round.finished ? (round.WonWithFragment ? "FRAGMENT RECOVERED!" : "NIGHT 1 SURVIVED!") : "YOU HAVE FALLEN" : "PAUSED", title);
-            Label(new Rect(x + 36, y + 105, 448, 60), result ? (round.finished ? (round.WonWithFragment ? "Secured locker opened. Fragment recovered.\nNight 1 demo complete." : round.NightDirector.BossName + " defeated. Dawn has arrived.\nNight 1 demo complete.") : "Try again. Prepare for the next night.") : "The forest can wait.\nResume when you are ready.", text, muted);
+            Label(new Rect(x + 36, y + 32, 448, 56), result && round.Expedition!=null && round.Expedition.Rescued ? GameLanguage.Choose("EMMA RESCUED","ĐÃ CỨU EMMA") : result ? round.finished ? (round.WonWithFragment ? "FRAGMENT RECOVERED!" : "NIGHT 1 SURVIVED!") : "YOU HAVE FALLEN" : "PAUSED", title);
+            Label(new Rect(x + 36, y + 105, 448, 60), result && round.Expedition!=null && round.Expedition.Rescued ? GameLanguage.Choose("Isolation released. Emma is back with Bale.","Cửa cách ly đã mở. Emma đã đoàn tụ với Bale.") : result ? (round.finished ? (round.WonWithFragment ? "Secured locker opened. Fragment recovered.\nNight 1 demo complete." : round.NightDirector.BossName + " defeated. Dawn has arrived.\nNight 1 demo complete.") : "Try again. Prepare for the next night.") : "The forest can wait.\nResume when you are ready.", text, muted);
             if (Button(new Rect(x + 36, y + 194, 448, 54), result ? "RETRY   [Enter]" : "RESUME   [Esc]", true))
             { if (result) Reload(true); else Resume(); return; }
             if (!result && Button(new Rect(x + 36, y + 256, 448, 48), "APPEARANCE")) { OpenSkins(); return; }

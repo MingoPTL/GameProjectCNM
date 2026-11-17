@@ -15,18 +15,18 @@ namespace ForestSurvival
         [Header("Soi - fast bite")]
         public GameObject wolfPrefab;
         [Min(1)] public float wolfHealth = 75;
-        [Min(.1f)] public float wolfSpeed = 4.8f;
+        [Min(.1f)] public float wolfSpeed = 3.84f;
         [Min(1)] public float wolfDamage = 10;
         [Header("ThayMa2 - twin scythes")]
         public GameObject zombiePrefab;
         [Min(1)] public float zombieHealth = 75;
-        [Min(.1f)] public float zombieSpeed = 1.8f;
+        [Min(.1f)] public float zombieSpeed = 2.88f;
         [Min(1)] public float zombieDamage = 12;
         [Header("BossNai - melee, twin fireballs and ground smash")]
         public GameObject hunterPrefab;
         [Min(1)] public float hunterHealth = 3000;
         [Range(.5f,3)] public float bossScale = 1.6f;
-        [Min(.1f)] public float hunterSpeed = 2.4f;
+        [Min(.1f)] public float hunterSpeed = 3.84f;
         [Min(1)] public float hunterDamage = 24;
         [Min(.1f)] public float bossMeleeSpeed = 1;
         [Min(.1f)] public float dashWarning = 1.8f;

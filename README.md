@@ -1,5 +1,8 @@
 # Bloodwood Survival — Đêm đầu tiên
 
+**[Hướng dẫn chơi nhiệm vụ cứu Emma và chạy Docker](B17_LAB_GUIDE.md)**
+
+
 Unity **6000.0.63f1**, chơi đơn FPS/TPS. Mở `Assets/Scenes/ForestPrototype.unity`, nhấn Play → **CHƠI MỚI**. Rừng, nhân vật, vật phẩm và NavMesh được tạo lúc chạy; scene trong Editor chỉ có đối tượng điều khiển là bình thường.
 
 Khi đã có súng, nhấn **N** một lần để vào đêm sớm; nhấn **N hai lần trong 0,4 giây** để vào thẳng boss ngẫu nhiên, bỏ qua các đợt quái. Dùng được khi đang chuẩn bị hoặc đang đánh quái. Quái bị bỏ qua được dọn ngay, không cộng lượt hạ hay rơi vật phẩm; hạ boss vẫn thắng theo luồng bình thường.

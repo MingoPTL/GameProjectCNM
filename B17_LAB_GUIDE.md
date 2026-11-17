@@ -1,0 +1,116 @@
+# B-17 / Military Biological Laboratory
+
+## Chạy thử cùng team
+
+Mở Docker Desktop, chờ Engine chạy rồi mở PowerShell trong thư mục gốc của repo.
+
+```powershell
+git switch Quan
+git pull --ff-only origin Quan
+docker compose -f Tools/EmmaRadio/compose.yaml up --build -d
+docker compose -f Tools/EmmaRadio/compose.yaml exec ollama ollama pull qwen2.5:7b
+Invoke-RestMethod http://127.0.0.1:8017/chat/health
+```
+
+Lần đầu cần Internet và dung lượng trống cho Docker image cùng model Qwen 2.5 7B (~4,7 GB). Khi lệnh cuối trả `ready: True`, mở Unity 6000.0.63f1, chọn `Assets/Scenes/ForestPrototype.unity`, nhấn Play → New Game. Các lần sau chỉ cần lệnh `up -d`; model được giữ trong Docker volume. Không cần API key hay tài khoản AI trả phí.
+
+Trên máy 16 GB chạy cả Unity Editor và Docker, có thể lưu dòng `EMMA_MODEL=qwen2.5:3b` vào `Tools/EmmaRadio/.env`. Khi đó dùng `ollama pull qwen2.5:3b` ở lệnh tải bên trên rồi kiểm tra tên model thực tế trong `/chat/health`. Cấu hình này chỉ áp dụng trên máy đó. Bản 7B nhớ đúng Mercer, điều kiện mở cổng và vị trí cứu Emma trong bốn lượt thử dịch vụ. Lượt đầu trên CPU mất 51 giây, ba lượt sau mất 15–23 giây.
+
+Lấy súng tại xác máy bay. Theo cọc đèn xanh và nhấn **E** bật hai trạm tiếp sóng theo thứ tự. Nhấn **T**, nhập “Em ơi, anh đi đâu tiếp?” rồi nhấn **Enter**. Vượt qua các đợt quái, hạ boss giữ cửa, vào B-17, mở buồng cách ly tại máy tính và đến chỗ Emma nhấn **E** để cứu cô.
+
+Kết thúc buổi thử, dùng `docker compose -f Tools/EmmaRadio/compose.yaml down` để dừng dịch vụ. Lần sau chạy lại lệnh `up` phía trên. Nếu bộ đàm báo mất sóng, kiểm tra bằng `docker compose -f Tools/EmmaRadio/compose.yaml logs --tail 30`.
+
+## Play
+
+- Main game: open `Assets/Scenes/ForestPrototype.unity`, Play, New Game.
+- After the intro, Emma's text radio directs Bale along cyan service posts.
+- Follow the posts away from the wreck to the surface airlock. Placement uses
+  a complete NavMesh path and a clear area at the distant edge of the forest.
+- T opens Emma's radio. Type in English or Vietnamese and press Enter. Escape closes the radio.
+- Restore both relay masts in order with E. The first starts the forest combat waves.
+- Clear the waves and approach within 32 m of B-17. The selected Night 1 boss spawns on reachable ground near the gate.
+- Defeating the guardian unlocks the airlock. E enters the lift.
+- Use E at the terminal, then approach Emma at the open isolation door and press E to rescue her.
+- The normal ending now follows the rescue. The room preview is independent of quest progression.
+
+## Inspect the room
+
+Open `Assets/Scenes/BiologicalLabPreview.unity` and press Play.
+WASD/mouse fly camera, Q/E height, Shift fast, Escape releases cursor.
+The environment is generated on Play; an empty-looking edit scene is expected.
+This preview is for inspecting art, not combat.
+
+## Contents and implementation
+
+14 x 24 m underground cell: six research benches, three containment tanks,
+microscopes, reagent vials, keyboards, monitors, documents, archive racks,
+pressure bottles, cargo, overhead conduits, structural panels, floor cables,
+cyan utility lighting, red emergency lighting, culture bubbles, vent steam,
+and procedural transformer hum. Collider-free decoration surrounds solid
+walls, floor, benches and containment chambers. Entry/exit uses an airlock
+transition, not a physically excavated terrain tunnel.
+
+- `BiologicalLaboratory.cs`: modular geometry, materials, effects and ambient sound.
+- `EmmaLabExpedition.cs`: reachable bunker placement, route posts, radio cues,
+  bilingual UI, airlock and terminal interaction.
+- `BiologicalLabPreview.cs`: standalone inspection controls.
+- `BiologicalLabValidation.cs`: disposable-project integration checks and captures.
+
+## Emma radio / Transformer LLM chatbot
+
+From the project root with Docker Desktop running:
+
+```powershell
+docker compose -f Tools/EmmaRadio/compose.yaml up --build -d
+docker compose -f Tools/EmmaRadio/compose.yaml exec ollama ollama pull qwen2.5:7b
+Invoke-RestMethod http://127.0.0.1:8017/chat/health
+```
+
+Unity sends questions, up to six successful conversation turns (also capped by text length), and mission state to `POST http://127.0.0.1:8017/chat`. FastAPI builds Emma's character/canon prompt and calls Ollama's autoregressive Transformer LLM `qwen2.5:7b`. It generates a fresh reply in English and a Vietnamese translation. UI language selects which to display, including earlier messages. No questions leave this local Docker stack during inference.
+
+The model receives relay count, gate/terminal/rescue status, combat phase, currently revealed boss and health. Unity alone changes gameplay state. The prompt instructs Emma to respect these facts and avoid invented objectives; a small LLM can still make dialogue mistakes, so evaluate answers before reporting accuracy. Chat memory lasts for this play session and is bounded to six user/assistant pairs. Starting a new mission resets it.
+
+**Controls:** T opens the radio; Enter sends; Shift+Enter adds a line; Escape or CLOSE returns to gameplay. The chat stays open after a reply and scrolls through up to 60 messages. The world pauses while the radio is open, so typing and inference time do not expose the player to attacks. The UI has large responsive text, military teal panels, separate Bale/Emma messages, quick-question buttons and a waiting indicator. Inspector `EmmaLabExpedition > Chat Font Size` adjusts body text from 20–34 reference pixels (default 27).
+
+Generated replies currently display as text. Existing English mission recordings still play for authored mission cues. Live text is not voiced by an unrelated existing recording; dynamic TTS would be a separate integration. If the LLM fails or takes over 150 seconds, the panel identifies the failure and shows a saved mission instruction. Retry with another message after checking `/chat/health` and Docker logs.
+
+CPU is the default to leave GPU memory available for Unity. Optional NVIDIA mode:
+
+```powershell
+docker compose -f Tools/EmmaRadio/compose.yaml -f Tools/EmmaRadio/compose.gpu.yaml up -d
+```
+
+On a 4 GB GPU, Unity plus a model can compete for VRAM; use CPU on this machine. GPU mode is intended for machines with sufficient free VRAM. Switch back to CPU using the base compose command if necessary. Allow roughly 7–8 GB RAM for Docker with the 7B model; generation speed depends on CPU and available RAM. Change the model with `$env:EMMA_MODEL = 'qwen2.5:3b'` (lighter, lower dialogue quality) or another Ollama chat model, run `up -d`, then `exec ollama ollama pull <model-name>`. The initial 3B/4B trials confused Vietnamese wording and mission details, so the default was upgraded. Ollama runtime is pinned by image digest to the tested 0.40.16 release.
+
+Implementation: `Tools/EmmaRadio/chat.py` (character prompt, context, generated bilingual output), `Assets/Scripts/EmmaRadioChat.cs` (Unity request, history, themed UI), `EmmaForestMission.cs` (mission cues). `/radio` and `/health` retain the original MiniLM classifier for older tooling; the new chat window uses `/chat`.
+
+Contract checks and real-model smoke test:
+
+```powershell
+Get-Content -Raw Tools/EmmaRadio/test_chat.py | docker compose -f Tools/EmmaRadio/compose.yaml exec -T emma python -
+Get-Content -Raw Tools/EmmaRadio/smoke_chat.py | docker compose -f Tools/EmmaRadio/compose.yaml exec -T emma python -
+```
+
+`ForestSurvival.Editor.EmmaRadioValidation.Run` opens the main scene, runs a real bilingual request in Play Mode, verifies pause/resume and saves chat screenshots. Run it in a disposable project copy, since it exits Unity when finished.
+
+The 12 English temporary recordings use Microsoft Zira Desktop. Dialogue and both subtitle languages live in `Assets/Resources/BiologicalLab/Radio/Cues.json`. Replace the WAVs using their existing filenames for final voice acting. The original intro recordings are separate.
+
+Chat model: https://ollama.com/library/qwen2.5:7b
+Ollama API: https://docs.ollama.com/api/chat
+Original classifier: https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2
+
+## Asset provenance
+
+Metal Plates 006 from ambientCG, CC0:
+https://ambientcg.com/view?id=MetalPlates006
+https://docs.ambientcg.com/license/
+Only the 1K color and OpenGL normal maps were imported. Other lab geometry,
+effects and ambient hum were authored in-project. User images are visual references.
+
+## Validation
+
+Run `ForestSurvival.Editor.BiologicalLabValidation.Run` only in a disposable copy:
+it opens scenes, enters Play Mode, captures PNGs and exits the Editor.
+Checks cover a complete route to the entrance, module counts, unobstructed
+entry and side aisles, and the airlock roundtrip. This is not a full playthrough
+or a performance benchmark on a built player.

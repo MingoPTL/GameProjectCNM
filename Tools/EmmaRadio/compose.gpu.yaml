@@ -1,0 +1,4 @@
+# Optional NVIDIA acceleration. CPU compose remains portable for the whole team.
+services:
+  ollama:
+    gpus: all
