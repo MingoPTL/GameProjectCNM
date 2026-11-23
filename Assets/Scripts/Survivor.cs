@@ -336,6 +336,13 @@ namespace ForestSurvival
             }
         }
 
+        internal void FaceDirection(Vector3 forward)
+        {
+            yaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+            pitch = orbitYaw = orbitPitch = 0f;
+            transform.rotation = Quaternion.Euler(0, yaw, 0);
+        }
+
         void LateUpdate()
         {
             if (!CanAct || !ForestRound.Active.IsPlaying || InventoryOpen || Cursor.lockState != CursorLockMode.Locked) return;

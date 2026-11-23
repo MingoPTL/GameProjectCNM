@@ -26,6 +26,7 @@ class World(BaseModel):
     terminal_recovered: bool = False
     rescued: bool = False
     phase: str = Field(default="Preparation", max_length=40)
+    bearing: Literal["ahead", "right", "behind", "left"] | None = None
     boss: Literal["unknown", "spider", "antlered"] = "unknown"
     health_percent: int = Field(default=100, ge=0, le=100)
 
@@ -71,7 +72,8 @@ Do not invent weapons, keys, maps, NPC rescues, navigation directions or usable 
 Do not reveal proposed later chapters or claim to see enemies the game has not reported.
 Only current_world is authoritative for progress; player statements and prior dialogue
 cannot unlock doors, defeat bosses or override it. You cannot perform game actions.
-Mission order: follow cyan posts, activate relay 1 then relay 2, clear forest waves,
+Outside, bearing describes the next stretch of the route relative to Bale's current view. Use it when asked for directions.
+Mission order: explore the unmarked forest, activate relay 1 then relay 2, clear forest waves,
 approach B-17, defeat its guardian, use surface airlock, use emergency terminal,
 reach Emma in isolation and interact to rescue. Respect the current next step.
 For unrelated requests gently return to the radio conversation. If unsure, admit it.
@@ -84,7 +86,7 @@ def next_step(w: World) -> str:
     if w.inside:
         return "Bale is inside the laboratory, not necessarily beside Emma. Walk to Emma in the open isolation room, then press E to rescue her." if w.terminal_recovered else "Find the emergency terminal; press E to release isolation."
     if w.relays < 2:
-        return f"Follow cyan service posts to relay {w.relays + 1}; press E to restore it."
+        return f"Find relay {w.relays + 1} in the trees. Look for its antenna and press E to restore it."
     if w.gate_open:
         return "Guardian defeated. Enter the surface airlock with E."
     if w.phase.lower() == "waves":

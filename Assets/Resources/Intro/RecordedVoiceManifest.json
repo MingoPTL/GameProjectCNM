@@ -9,19 +9,19 @@
   },
   {
     "id": "RAVEN_02",
-    "source": "ThoaiNV\\RAVEN 02  DR. EMMA BALE.mp3",
-    "sha256": "9f947acc86fa52da86689633d5ae1db40c2bc2a4415a7db0ffa945d41d864feb",
-    "duration": 10.0934,
-    "trimStart": 0.016,
-    "peak": 0.8255
+    "source": "Emma_Ending/1.mp3",
+    "sha256": "dfbfe9922810697401b2e3bb86c65893ffa790a268c7620c9fb445d4c2943d20",
+    "duration": 9.7959,
+    "trimStart": 0,
+    "peak": 0.93
   },
   {
     "id": "RAVEN_03",
-    "source": "ThoaiNV\\RAVEN 03  DR. EMMA BALE.mp3",
-    "sha256": "342577ce0a8e57539c29de4bf7e7b69d3d61c128e86cb585be8e907e9a0b2366",
-    "duration": 6.9043,
-    "trimStart": 0.0,
-    "peak": 0.8532
+    "source": "Emma_Ending/2.mp3",
+    "sha256": "a709547c45846fbae6c3ee5f15001498e927678b064df305bcfbe385d06da0c6",
+    "duration": 7.2359,
+    "trimStart": 0,
+    "peak": 0.7234
   },
   {
     "id": "RAVEN_04",
@@ -97,11 +97,20 @@
   },
   {
     "id": "RAVEN_13",
-    "source": "ThoaiNV\\RAVEN 13  RADIO.mp3",
-    "sha256": "7ffe1f7b6f4d5174f27a19ffb0e6009243bacc8727168ec642a0e02a5eb6af3b",
-    "duration": 5.8604,
-    "trimStart": 0.0646,
-    "peak": 0.88
+    "source": "Edited distress loop",
+    "duration": 7.1559,
+    "trimStart": 0,
+    "peak": 0.8049,
+    "sources": [
+      {
+        "source": "Emma_Ending/1.mp3",
+        "sha256": "dfbfe9922810697401b2e3bb86c65893ffa790a268c7620c9fb445d4c2943d20"
+      },
+      {
+        "source": "Emma_Ending/2.mp3",
+        "sha256": "a709547c45846fbae6c3ee5f15001498e927678b064df305bcfbe385d06da0c6"
+      }
+    ]
   },
   {
     "id": "RAVEN_14",

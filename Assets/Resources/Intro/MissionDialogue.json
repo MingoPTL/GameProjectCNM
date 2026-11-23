@@ -128,8 +128,8 @@
       "rate": 0,
       "start": 120,
       "end": 128,
-      "text": "Doctor Emma Bale. People are alive in the lower laboratory. Please... send someone for us.",
-      "textVi": "Tiến sĩ Emma Bale. Vẫn còn người sống trong phòng thí nghiệm tầng dưới. Làm ơn... hãy cử người đến cứu chúng tôi."
+      "text": "This is Doctor Emma Bale. There are people alive in the lower laboratory. Please... send someone for us.",
+      "textVi": "Tôi là tiến sĩ Emma Bale. Vẫn còn người sống trong phòng thí nghiệm tầng dưới. Làm ơn... hãy cử người đến cứu chúng tôi."
     },
     {
       "id": "RAVEN_14",
@@ -142,5 +142,5 @@
       "textVi": "Anh vẫn còn đây, Emma. Anh sẽ tìm được em. Anh hứa."
     }
   ],
-  "voiceSource": "ThoaiNV user supplied English recordings"
+  "voiceSource": "User supplied English recordings"
 }

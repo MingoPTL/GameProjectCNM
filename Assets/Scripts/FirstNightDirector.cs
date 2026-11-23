@@ -69,6 +69,9 @@ namespace ForestSurvival
             : CurrentPhase == Phase.Waves ? "Wave " + WaveNumber + "/" + WaveCount + "  |  Remaining: " +
                 (enemies.Count + Mathf.Max(0, Config.waveSizes[WaveNumber - 1] - spawned)) + " wolves and infected"
             : CurrentPhase == Phase.Boss ? (IsSpiderBoss ? "Defeat the spider. Dodge acid projectiles, rain and pools!" : "Defeat the antlered boss. Dodge fireballs and ground slams!")
+            : round.Expedition!=null && round.Expedition.GateOpen ? (round.Expedition.Inside
+                ? GameLanguage.Choose("Reach Emma in isolation.", "Tìm Emma trong khu cách ly.")
+                : GameLanguage.Choose("Guardian down. Enter B-17.", "Đã hạ quái giữ cửa. Vào B-17."))
             : CurrentPhase == Phase.Dawn || CurrentPhase == Phase.Complete ? "Defeated " + BossBanner + ". Night 1 complete."
             : "You have fallen.";
 
@@ -144,6 +147,14 @@ namespace ForestSurvival
             if (CurrentPhase != Phase.Day || !Navigation.Ready) return;
             ChangePhase(Phase.Waves);
             StartWave(1);
+        }
+
+        internal bool TrySkipToAfterGuardian()
+        {
+            if (CurrentPhase != Phase.Day || IsBossPractice) return false;
+            bossDeathRegistered = true;
+            ChangePhase(Phase.Complete);
+            return true;
         }
 
         public void HandleNightShortcut(float pressedAt)
