@@ -17,6 +17,7 @@ namespace ForestSurvival
         public int RadioCue { get; private set; }=-1;
         ForestRound round;
         Transform exterior;
+        public Transform SurfaceDoor => exterior;
         AudioSource radio;
         Material concrete,metal,lightMaterial;
         float messageTime, elapsed, useCooldown;
@@ -26,20 +27,6 @@ namespace ForestSurvival
         B17CameraLook look;
         readonly List<Mesh> clearedMeshes=new List<Mesh>();
         GUIStyle text,heading;
-        readonly string[] en={
-            "Bale... I have your signal. Follow the cyan service markers away from the wreck. They lead to B-17's surface airlock.",
-            "Stay on the service route. The red lamp marks the bunker. The research wing is below ground, behind the decontamination lock.",
-            "You're close. Use the surface airlock. The lift still has emergency power. Don't touch any exposed roots.",
-            "You're inside B-17. Follow the central aisle to the emergency terminal. I'm sealed deeper in containment. Do not open the specimen tanks.",
-            "You found my terminal. Save the containment log. Those organisms were part of a military regeneration study... the infection spread through the root network.",
-            "The surface route is still open. Follow the cyan markers back to the wreck if you need supplies."};
-        readonly string[] vi={
-            "Bale... em nhận được tín hiệu rồi. Đi theo các cọc đèn xanh rời khỏi xác máy bay. Chúng dẫn tới cửa trên mặt đất của B-17.",
-            "Bám theo đường kỹ thuật. Đèn đỏ đánh dấu bunker. Khu nghiên cứu nằm dưới đất, sau buồng khử nhiễm.",
-            "Anh tới gần rồi. Dùng cửa bunker. Thang máy vẫn còn điện dự phòng. Đừng chạm vào những rễ cây lộ ra.",
-            "Anh đã vào B-17. Theo lối giữa đến máy tính khẩn cấp. Em bị kẹt sâu trong khu cách ly. Đừng mở các bồn mẫu vật.",
-            "Anh tìm thấy máy của em rồi. Hãy lưu nhật ký cách ly. Những sinh vật đó thuộc nghiên cứu tái tạo mô của quân đội... mầm bệnh đã lan qua mạng rễ cây.",
-            "Đường lên mặt đất vẫn mở. Theo các cọc đèn xanh về xác máy bay nếu anh cần tiếp tế."};
         void Start()
         {
             round=GetComponent<ForestRound>();
@@ -86,20 +73,6 @@ namespace ForestSurvival
             BiologicalLaboratory.Sign(exterior,new Vector3(0,2.65f,-.95f),180,"BLACKTHORN\nB-17 / BIOLOGICAL RESEARCH",.09f,Color.white);
             BiologicalLaboratory.Sign(exterior,new Vector3(0,1.4f,-.94f),180,"RESTRICTED\nDECONTAMINATION LIFT",.065f,new Color(1,.7f,.2f));
             var light=new GameObject("Airlock red beacon").AddComponent<Light>();light.transform.SetParent(exterior,false);light.transform.localPosition=new Vector3(0,3,0);light.color=new Color(1,.1f,.04f);light.range=7;light.intensity=2;
-            // Resample NavMesh corners into recognizable, terrain-grounded route posts.
-            float carry=0;int index=0;
-            for(int i=1;i<Route.Length;i++)
-            {
-                Vector3 a=Route[i-1],b=Route[i];float length=Vector3.Distance(a,b);
-                for(float d=carry;d<length;d+=9)
-                {
-                    var p=Vector3.Lerp(a,b,d/Mathf.Max(.01f,length));
-                    var root=new GameObject("B-17 service marker "+index++).transform;root.SetParent(transform,false);root.position=p;
-                    Block(root,"Beacon post",new Vector3(.75f,.55f,0),new Vector3(.08f,1.1f,.08f),metal,false);
-                    Block(root,"Cyan band",new Vector3(.75f,1.07f,0),new Vector3(.13f,.12f,.13f),lightMaterial,false);
-                }
-                carry=(carry-length)%9;if(carry<0)carry+=9;
-            }
             var go=new GameObject("B-17 underground research wing");go.transform.SetParent(transform,false);go.transform.position=new Vector3(0,-65,0);
             Lab=go.AddComponent<BiologicalLaboratory>();Lab.Build();
             radio=gameObject.AddComponent<AudioSource>();radio.spatialBlend=0;radio.volume=.8f;radio.playOnAwake=false;
@@ -134,6 +107,7 @@ namespace ForestSurvival
         void Update()
         {
             if(!Ready)return;
+            if(Writing){radio.UnPause();return;}
             if(!round.SimulationRunning){if(radio.isPlaying)radio.Pause();return;}
             if(messageTime>0)radio.UnPause();
             float dt=Time.deltaTime;elapsed+=dt;messageTime=Mathf.Max(0,messageTime-dt);useCooldown=Mathf.Max(0,useCooldown-dt);
@@ -150,19 +124,30 @@ namespace ForestSurvival
                 else if(Inside)TryRescueInteraction();
             }
         }
-        public void Say(int cue)
-        {
-            generatedSubtitle=false;customLine=null;RadioCue=cue;radio.Stop();var clip=Resources.Load<AudioClip>("BiologicalLab/Voice/EMMA_LAB_"+(cue+1).ToString("00"));
-            messageTime=clip!=null?Mathf.Max(9,clip.length+.5f):12;
-            if(clip!=null){radio.clip=clip;radio.Play();}
-        }
         public void Enter()
         {
             if(!Ready||Inside||!GateOpen)return;
+            EnterAt(Lab.Entry);
+        }
+
+        internal bool TryEnterEndingCheckpoint()
+        {
+            if (!Ready || Inside || !round.player.CanAct || !round.NightDirector.TrySkipToAfterGuardian())
+                return false;
+            RestoredRelays = relays.Length;
+            GateOpen = true;
+            EnterAt(Lab.Console - Lab.transform.forward * 1.6f + Vector3.up * .1f);
+            round.player.FaceDirection(Lab.transform.forward);
+            useCooldown = 0;
+            return true;
+        }
+
+        void EnterAt(Vector3 position)
+        {
             savedFog=RenderSettings.fog;savedFogDensity=RenderSettings.fogDensity;savedAmbient=RenderSettings.ambientLight;
             savedRendering=round.player.view.renderingPath;round.player.view.renderingPath=RenderingPath.DeferredShading;
             if(look==null)look=round.player.view.gameObject.AddComponent<B17CameraLook>();look.enabled=true;
-            Inside=true;Teleport(Lab.Entry);Guide();useCooldown=1;
+            Inside=true;Teleport(position);Guide();useCooldown=1;
         }
         public void Leave()
         {
@@ -188,20 +173,19 @@ namespace ForestSurvival
             float width=Mathf.Min(1100,Screen.width-40),x=(Screen.width-width)/2;
             text.fontSize=Mathf.Clamp(Screen.height/32,22,32);
             heading.fontSize=Mathf.Clamp(Screen.height/48,17,22);
-            string objective=Inside?GameLanguage.Choose("B-17 / Find Emma's emergency terminal","B-17 / Tìm máy tính khẩn cấp của Emma"):GameLanguage.Choose("B-17 / Follow the cyan service markers","B-17 / Theo các cọc đèn xanh");
-            if(!Inside)objective=TrailObjective();
+            string objective=Inside?GameLanguage.Choose("B-17 / Find Emma's emergency terminal","B-17 / Tìm máy tính khẩn cấp của Emma"):TrailObjective();
             if(TerminalRecovered)objective=GameLanguage.Choose("Isolation open / Reach Emma","Đã mở cửa cách ly / Tới chỗ Emma");
             GUI.Label(new Rect(Screen.width-475,110,460,80),objective+"\n"+GameLanguage.Choose("[T] Radio Emma","[T] Bộ đàm Emma"),heading);
             string prompt="";Vector3 p=round.player.transform.position;
             if(!Inside&&Vector3.Distance(p,Entrance)<3)prompt=GameLanguage.Choose("[E] Enter decontamination lift","[E] Vào thang máy khử nhiễm");
             if(Inside&&Vector3.Distance(p,Lab.Exit)<2.5f)prompt=GameLanguage.Choose("[E] Return to the forest","[E] Trở lại khu rừng");
-            if(Inside&&Vector3.Distance(p,Lab.Console)<2.8f)prompt=GameLanguage.Choose("[E] Recover containment log","[E] Lấy nhật ký cách ly");
+            if(Inside&&Vector3.Distance(p,Lab.Console)<2.8f)prompt=GameLanguage.Choose("[E] Open isolation chamber","[E] Mở buồng cách ly");
             if(!Inside&&distanceToRelay<3)prompt=GameLanguage.Choose("[E] Restore relay","[E] Khởi động trạm");
             if(!Inside&&!GateOpen&&Vector3.Distance(p,Entrance)<3)prompt=TrailObjective();
             if(Inside&&TerminalRecovered)prompt=Vector3.Distance(p,Lab.EmmaPosition)<2 ? L("[E] Help Emma evacuate","[E] Giúp Emma sơ tán") : "";
             GUI.Label(new Rect(x,Screen.height*.60f,width,45),prompt,text);
             if(messageTime<=0||RadioCue<0)return;
-            string subtitle=generatedSubtitle?L(LastGeneratedEnglish,LastGeneratedVietnamese):customLine??GameLanguage.Choose(en[RadioCue],vi[RadioCue]);
+            string subtitle=generatedSubtitle?L(LastGeneratedEnglish,LastGeneratedVietnamese):customLine;
             float subtitleHeight=text.CalcHeight(new GUIContent(subtitle),width-32)+64;
             float subtitleY=Screen.height-subtitleHeight-24;
             Color old=GUI.color;GUI.color=new Color(0,0,0,.9f);GUI.DrawTexture(new Rect(x-12,subtitleY,width+24,subtitleHeight),Texture2D.whiteTexture);GUI.color=old;

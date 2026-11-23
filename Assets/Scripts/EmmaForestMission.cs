@@ -63,7 +63,7 @@ namespace ForestSurvival
         void ClearGate(){if(RestoredRelays==2){GateOpen=true;Guide();}}
         string TrailObjective()
         {
-            if(RestoredRelays<2)return L("Restore forest relay ","Khởi động trạm tiếp sóng ")+(RestoredRelays+1)+"/2 · "+Mathf.RoundToInt(distanceToRelay)+" m";
+            if(RestoredRelays<2)return L("Restore forest relay ","Khởi động trạm tiếp sóng ")+(RestoredRelays+1)+"/2";
             if(GateOpen)return L("B-17 unlocked. Enter the airlock.","B-17 đã mở. Vào cửa khử nhiễm.");
             if(round.NightDirector.CurrentPhase==FirstNightDirector.Phase.Waves)return L("Clear the forest waves before approaching B-17.","Diệt các đợt quái trong rừng trước khi tới B-17.");
             return L("Approach B-17 and defeat the gate guardian.","Tới B-17 và hạ con quái giữ cửa.");
@@ -79,7 +79,39 @@ namespace ForestSurvival
             if(GateOpen)return "clear";
             return round.NightDirector.CurrentPhase==FirstNightDirector.Phase.Waves?"waves":"gate";
         }
+        string Bearing()
+        {
+            Vector3 target = RestoredRelays < 2 ? relays[RestoredRelays] : Entrance;
+            Vector3 position = round.player.transform.position;
+            var path = new NavMeshPath();
+            if (NavMesh.SamplePosition(position, out var start, 4f, ForestNavigation.HumanoidFilter)
+                && NavMesh.CalculatePath(start.position, target, ForestNavigation.HumanoidFilter, path)
+                && path.status == NavMeshPathStatus.PathComplete)
+            {
+                foreach (var corner in path.corners)
+                    if (Vector3.Distance(position, corner) > 4f) { target = corner; break; }
+            }
+            var heading = Vector3.ProjectOnPlane(round.player.view.transform.forward, Vector3.up);
+            var course = Vector3.ProjectOnPlane(target - position, Vector3.up);
+            float angle = Vector3.SignedAngle(heading, course, Vector3.up);
+            if (Mathf.Abs(angle) < 45) return "ahead";
+            if (Mathf.Abs(angle) > 135) return "behind";
+            return angle > 0 ? "right" : "left";
+        }
         void Guide()=>PlayCue(GuidanceKey());
+        Coroutine followupBearing;
+        void RequestDirections()
+        {
+            Guide();
+            if(!Inside)followupBearing=StartCoroutine(FinishBearing());
+        }
+        IEnumerator FinishBearing()
+        {
+            yield return null;
+            while(!Rescued && (radio.isPlaying || !round.IsPlaying))yield return null;
+            followupBearing=null;
+            if(!Rescued && round.IsPlaying && !Inside)PlayCue("bearing_"+Bearing());
+        }
         void PlayCue(string key,bool cached=false)
         {
             if(catalogue==null)catalogue=JsonUtility.FromJson<Catalogue>(Resources.Load<TextAsset>("BiologicalLab/Radio/Cues").text);
@@ -92,16 +124,20 @@ namespace ForestSurvival
         }
         public bool TryRescueInteraction()
         {
-            if(!Inside)return false;
+            if(!Inside || !GateOpen || Rescued || !round.player.CanAct)return false;
             Vector3 p=round.player.transform.position;
             if(!TerminalRecovered && Vector3.Distance(p,Lab.Console)<2.8f)
             {
                 TerminalRecovered=true;Lab.ReleaseIsolation();Guide();useCooldown=1;return true;
             }
             if(TerminalRecovered && Vector3.Distance(p,Lab.EmmaPosition)<2)
-            {Rescued=true;round.finished=true;return true;}
+            {radio.Stop();Rescued=true;round.finished=true;return true;}
             return false;
         }
-        void Reply(string line){generatedSubtitle=false;radio.Stop();RadioCue=0;customLine=line;messageTime=12;}
+        void Reply(string line)
+        {
+            if(followupBearing!=null){StopCoroutine(followupBearing);followupBearing=null;}
+            generatedSubtitle=false;radio.Stop();RadioCue=0;customLine=line;messageTime=12;
+        }
     }
 }

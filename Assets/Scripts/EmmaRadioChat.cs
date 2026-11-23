@@ -17,7 +17,7 @@ namespace ForestSurvival
         {
             public int relays, health_percent;
             public bool gate_open, inside, terminal_recovered, rescued;
-            public string phase, boss;
+            public string phase, boss, bearing;
         }
         [Serializable] sealed class ChatRequest { public string question; public ChatTurn[] history; public WorldSnapshot world; }
         [Serializable] sealed class ChatReply { public string en, vi, model, mode; }
@@ -47,7 +47,7 @@ namespace ForestSurvival
         }
         public void OpenRadio()
         {
-            if(Writing)return;
+            if(Writing || Rescued)return;
             Writing=true;focusInput=true;scrollToEnd=true;
             previousTimeScale=Time.timeScale;Time.timeScale=0;
             Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
@@ -75,7 +75,7 @@ namespace ForestSurvival
             return new WorldSnapshot { relays=RestoredRelays, gate_open=GateOpen, inside=Inside,
                 terminal_recovered=TerminalRecovered, rescued=Rescued,
                 health_percent=Mathf.Clamp(Mathf.RoundToInt(round.player.health),0,100),
-                phase=director.CurrentPhase.ToString(),
+                phase=director.CurrentPhase.ToString(), bearing=Inside ? null : Bearing(),
                 boss=director.CurrentPhase==FirstNightDirector.Phase.Boss?(director.IsSpiderBoss?"spider":"antlered"):"unknown" };
         }
         IEnumerator Transmit(string input)
@@ -202,9 +202,13 @@ namespace ForestSurvival
                 }
                 GUI.EndScrollView();
                 float controls=h-181;
-                string[] suggestions={L("Where next?","Đi đâu tiếp?"),L("Are you okay?","Em ổn chứ?"),L("Help me survive","Giúp anh sống sót")};
+                string[] suggestions={L("Ask for directions","Hỏi hướng đi"),L("Are you okay?","Em ổn chứ?"),L("Help me survive","Giúp anh sống sót")};
                 GUI.enabled=!transmitting;
-                for(int i=0;i<3;i++)if(RadioButton(new Rect(32+i*(w-64)/3,controls,(w-82)/3,38),suggestions[i]))question=suggestions[i];
+                for(int i=0;i<3;i++)if(RadioButton(new Rect(32+i*(w-64)/3,controls,(w-82)/3,38),suggestions[i]))
+                {
+                    if(i==0)RequestDirections();
+                    else question=suggestions[i];
+                }
                 GUI.enabled=true;
                 var ev=Event.current;
                 if(ev.type==EventType.KeyDown&&(ev.keyCode==KeyCode.Return||ev.keyCode==KeyCode.KeypadEnter)&&!ev.shift)

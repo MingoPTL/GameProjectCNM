@@ -7,7 +7,7 @@ namespace ForestSurvival
     [DefaultExecutionOrder(-100)]
     public class GameMenu : MonoBehaviour
     {
-        enum Page { Title, Playing, Pause, Settings, Skins, Credits, ConfirmReturn, Result, Intro }
+        enum Page { Title, Playing, Pause, Settings, Skins, Credits, ConfirmReturn, Result, Intro, Ending }
         BloodwoodIntro intro;
         Page page = Page.Title, settingsParent;
         Page skinsParent;
@@ -17,6 +17,7 @@ namespace ForestSurvival
         ForestRound round;
         static bool startAfterReload;
         public bool IsPlaying => page == Page.Playing;
+        public bool ShowingResult => page == Page.Result;
         GUIStyle heading, title, text, small, button;
         GUIStyle wordmark, menuLink, subtitle;
         Texture2D titleBackground;
@@ -50,7 +51,15 @@ namespace ForestSurvival
 
         void Update()
         {
-            if (page == Page.Intro) return; // Intro owns Escape hold, camera and input.
+            if (page == Page.Intro || page == Page.Ending) return; // Intro owns Escape hold, camera and input.
+            if (IsPlaying && round.Expedition != null && round.Expedition.Rescued)
+            {
+                Show(Page.Ending);
+                var ending = new GameObject("Blackthorn extraction").AddComponent<BloodwoodEnding>();
+                ending.transform.SetParent(transform, false);
+                ending.Play(round, () => Show(Page.Result));
+                return;
+            }
             if (IsPlaying && !round.player.CanAct) { Show(Page.Result); return; }
             if(IsPlaying&&round.Expedition!=null&&round.Expedition.Writing){if(Input.GetKeyDown(KeyCode.Escape))round.Expedition.CloseRadio();return;}
             if (Input.GetKeyDown(KeyCode.Escape))
@@ -88,6 +97,14 @@ namespace ForestSurvival
         }
 
         public void Resume() { Show(Page.Playing); }
+
+        public bool TryBeginEndingPreview()
+        {
+            if (page != Page.Title || round.Expedition == null || !round.Expedition.TryEnterEndingCheckpoint())
+                return false;
+            Resume();
+            return true;
+        }
 
         public void BeginIntro()
         {
@@ -199,7 +216,7 @@ namespace ForestSurvival
 
         void OnGUI()
         {
-            if (IsPlaying || page == Page.Intro || round == null) return;
+            if (IsPlaying || page == Page.Intro || page == Page.Ending || round == null) return;
             Styles();
             float scale = Mathf.Max(.1f, Mathf.Min(Screen.width / 1280f, Screen.height / 720f));
             width = Screen.width / scale; height = Screen.height / scale;
@@ -241,7 +258,13 @@ namespace ForestSurvival
             if (TitleLink(new Rect(x + 102, top + 505, 310, 44), "ABOUT")) { Show(Page.Credits); return; }
             if (TitleLink(new Rect(x + 102, top + 553, 310, 44), "QUIT")) Quit();
             Fill(new Rect(x + 103, top + 618, 260, 1), new Color(.45f, .40f, .32f, .45f));
-            Label(new Rect(x + 103, top + 630, 320, 28), "NIGHT 1  /  OPERATION BLACKTHORN", small, muted);
+            if (round.Expedition != null && round.Expedition.Ready &&
+                TitleLink(new Rect(x + 102, top + 624, 340, 44), GameLanguage.Choose("PREVIEW ENDING", "XEM THỬ ĐOẠN KẾT")))
+            {
+                TryBeginEndingPreview();
+                return;
+            }
+            Label(new Rect(x + 103, top + 676, 320, 28), "NIGHT 1  /  OPERATION BLACKTHORN", small, muted);
         }
 
         bool TitleLink(Rect rect, string value, bool primary = false)
@@ -331,7 +354,7 @@ namespace ForestSurvival
             }
             bool result = page == Page.Result;
             Label(new Rect(x + 36, y + 32, 448, 56), result && round.Expedition!=null && round.Expedition.Rescued ? GameLanguage.Choose("EMMA RESCUED","ĐÃ CỨU EMMA") : result ? round.finished ? (round.WonWithFragment ? "FRAGMENT RECOVERED!" : "NIGHT 1 SURVIVED!") : "YOU HAVE FALLEN" : "PAUSED", title);
-            Label(new Rect(x + 36, y + 105, 448, 60), result && round.Expedition!=null && round.Expedition.Rescued ? GameLanguage.Choose("Isolation released. Emma is back with Bale.","Cửa cách ly đã mở. Emma đã đoàn tụ với Bale.") : result ? (round.finished ? (round.WonWithFragment ? "Secured locker opened. Fragment recovered.\nNight 1 demo complete." : round.NightDirector.BossName + " defeated. Dawn has arrived.\nNight 1 demo complete.") : "Try again. Prepare for the next night.") : "The forest can wait.\nResume when you are ready.", text, muted);
+            Label(new Rect(x + 36, y + 105, 448, 60), result && round.Expedition!=null && round.Expedition.Rescued ? GameLanguage.Choose("Extraction confirmed. Bale and Emma made it out together.","Đã sơ tán. Bale và Emma đã cùng thoát khỏi khu rừng.") : result ? (round.finished ? (round.WonWithFragment ? "Secured locker opened. Fragment recovered.\nNight 1 demo complete." : round.NightDirector.BossName + " defeated. Dawn has arrived.\nNight 1 demo complete.") : "Try again. Prepare for the next night.") : "The forest can wait.\nResume when you are ready.", text, muted);
             if (Button(new Rect(x + 36, y + 194, 448, 54), result ? "RETRY   [Enter]" : "RESUME   [Esc]", true))
             { if (result) Reload(true); else Resume(); return; }
             if (!result && Button(new Rect(x + 36, y + 256, 448, 48), "APPEARANCE")) { OpenSkins(); return; }

@@ -16,22 +16,24 @@ Lần đầu cần Internet và dung lượng trống cho Docker image cùng mod
 
 Trên máy 16 GB chạy cả Unity Editor và Docker, có thể lưu dòng `EMMA_MODEL=qwen2.5:3b` vào `Tools/EmmaRadio/.env`. Khi đó dùng `ollama pull qwen2.5:3b` ở lệnh tải bên trên rồi kiểm tra tên model thực tế trong `/chat/health`. Cấu hình này chỉ áp dụng trên máy đó. Bản 7B nhớ đúng Mercer, điều kiện mở cổng và vị trí cứu Emma trong bốn lượt thử dịch vụ. Lượt đầu trên CPU mất 51 giây, ba lượt sau mất 15–23 giây.
 
-Lấy súng tại xác máy bay. Theo cọc đèn xanh và nhấn **E** bật hai trạm tiếp sóng theo thứ tự. Nhấn **T**, nhập “Em ơi, anh đi đâu tiếp?” rồi nhấn **Enter**. Vượt qua các đợt quái, hạ boss giữ cửa, vào B-17, mở buồng cách ly tại máy tính và đến chỗ Emma nhấn **E** để cứu cô.
+Lấy súng tại xác máy bay. Mở bộ đàm bằng **T** và chọn **Hỏi hướng đi**, sau đó tìm ăng-ten trong rừng và nhấn **E** bật hai trạm tiếp sóng theo thứ tự. Nhấn **T**, nhập “Em ơi, anh đi đâu tiếp?” rồi nhấn **Enter**. Vượt qua các đợt quái, hạ boss giữ cửa, vào B-17, mở buồng cách ly tại máy tính và đến chỗ Emma nhấn **E** để cứu cô.
 
 Kết thúc buổi thử, dùng `docker compose -f Tools/EmmaRadio/compose.yaml down` để dừng dịch vụ. Lần sau chạy lại lệnh `up` phía trên. Nếu bộ đàm báo mất sóng, kiểm tra bằng `docker compose -f Tools/EmmaRadio/compose.yaml logs --tail 30`.
 
 ## Play
 
+Để xem thử đoạn kết, mở menu chính và chọn **Preview Ending / Xem thử đoạn kết**. Bạn sẽ đứng trước máy tính B-17 sau khi boss đã bị hạ. Nhấn **E** mở buồng cách ly, đi đến cạnh Emma rồi nhấn **E** lần nữa để xem phim.
+
 - Main game: open `Assets/Scenes/ForestPrototype.unity`, Play, New Game.
-- After the intro, Emma's text radio directs Bale along cyan service posts.
-- Follow the posts away from the wreck to the surface airlock. Placement uses
+- After the intro, use Emma’s radio to find the first relay in the forest.
+- Use **Ask for directions** for a spoken bearing relative to your current view. Placement uses
   a complete NavMesh path and a clear area at the distant edge of the forest.
 - T opens Emma's radio. Type in English or Vietnamese and press Enter. Escape closes the radio.
 - Restore both relay masts in order with E. The first starts the forest combat waves.
 - Clear the waves and approach within 32 m of B-17. The selected Night 1 boss spawns on reachable ground near the gate.
 - Defeating the guardian unlocks the airlock. E enters the lift.
-- Use E at the terminal, then approach Emma at the open isolation door and press E to rescue her.
-- The normal ending now follows the rescue. The room preview is independent of quest progression.
+- Use E at the terminal, walk through the pressure door into Isolation 04, and press E beside Emma to rescue her.
+- Rescuing Emma starts the extraction cinematic. Click advances one shot; the final shot leads to the results screen. The room preview is independent of quest progression.
 
 ## Inspect the room
 
@@ -42,7 +44,11 @@ This preview is for inspecting art, not combat.
 
 ## Contents and implementation
 
-14 x 24 m underground cell: six research benches, three containment tanks,
+The 28 × 48 m research hall leads to a separate 9 × 8 m patient isolation suite.
+Six wall benches and twelve island benches provide space for microscopy, centrifuges,
+flow cabinets and computer workstations. Four upright freezers serve the sample stations.
+The hall houses six containment tanks, including a cervid skull and antlers,
+a spider forelimb and a wolf head taken from the game's creature meshes. Equipment includes
 microscopes, reagent vials, keyboards, monitors, documents, archive racks,
 pressure bottles, cargo, overhead conduits, structural panels, floor cables,
 cyan utility lighting, red emergency lighting, culture bubbles, vent steam,
@@ -51,7 +57,7 @@ walls, floor, benches and containment chambers. Entry/exit uses an airlock
 transition, not a physically excavated terrain tunnel.
 
 - `BiologicalLaboratory.cs`: modular geometry, materials, effects and ambient sound.
-- `EmmaLabExpedition.cs`: reachable bunker placement, route posts, radio cues,
+- `EmmaLabExpedition.cs`: reachable bunker placement, forest navigation, radio cues,
   bilingual UI, airlock and terminal interaction.
 - `BiologicalLabPreview.cs`: standalone inspection controls.
 - `BiologicalLabValidation.cs`: disposable-project integration checks and captures.
