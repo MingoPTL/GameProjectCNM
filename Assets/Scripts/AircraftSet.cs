@@ -7,6 +7,7 @@ namespace ForestSurvival
     /// <summary>Original procedural transport set. The flight cabin and salvage shelter share its visual language.</summary>
     public sealed partial class AircraftSet : MonoBehaviour
     {
+        internal const float CargoDeckTop = .10f;
         readonly List<Object> owned = new List<Object>();
         readonly List<Transform> troops = new List<Transform>();
         readonly List<Quaternion> troopRest = new List<Quaternion>();
@@ -98,7 +99,7 @@ namespace ForestSurvival
                     if(i%3==0 && !window)Beam(parent,"Longeron",p,Ring(a,z1,width,height,center),.035f,ribs);
                 }
             }
-            Box("Cargo deck",parent,new Vector3(0,.04f,0),new Vector3(width*1.94f,.12f,length),dark,wreck);
+            Box("Cargo deck",parent,new Vector3(0,CargoDeckTop-.06f,0),new Vector3(width*1.94f,.12f,length),dark,wreck);
             for(float z=-length*.5f;z<length*.5f;z+=.75f)
             {
                 Box("Deck seam",parent,new Vector3(0,.108f,z),new Vector3(width*1.94f,.008f,.025f),ribs);

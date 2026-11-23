@@ -132,7 +132,7 @@ Minimap luôn đánh dấu căn nhà và hiện khoảng cách tới nhà; đi x
 | Tab / Esc | Túi đồ / tạm dừng |
 | Enter | Chơi lại khi thắng/thua |
 
-Khi tay không, chuột trái và R không tự rút súng. Nhấn phím 1/2 để rút hoặc đổi súng. Khi hết băng và còn đạn dự trữ sẽ tự nạp. Beretta: 12 viên, nạp 3,8 hoặc 3,47 giây; AKM: 30 viên, nạp 5,67 hoặc 6,4 giây theo động tác gốc. Hai băng được giữ riêng khi đổi súng và dùng chung đạn dự trữ. Khi cất súng ở TPS, giữ chuột phải để xoay camera quanh nhân vật. Đèn có sẵn, pin dự phòng hồi 50% năng lượng.
+Khi tay không, bấm **chuột trái** để đấm luân phiên tay phải và trái. Mỗi đòn gây 15 sát thương và dùng 6 thể lực. Nhấn phím 1/2 để rút hoặc đổi súng. Khi hết băng và còn đạn dự trữ sẽ tự nạp. Beretta: 12 viên, nạp 3,8 hoặc 3,47 giây; AKM: 30 viên, nạp 5,67 hoặc 6,4 giây theo động tác gốc. Hai băng được giữ riêng khi đổi súng và dùng chung đạn dự trữ. Khi tay không ở TPS, giữ **chuột phải** để xoay camera quanh nhân vật. Đèn có sẵn, pin dự phòng hồi 50% năng lượng.
 
 Túi có 12 ô: đạn 48 viên/ô, thức ăn và pin 5 món/ô. Có gộp/tách/đổi chỗ, dùng và bỏ vật phẩm. Túi đầy không xóa vật phẩm ngoài map; HP/pin đầy không tiêu hao đồ hồi phục. Minimap hiện hướng, tiếp tế, quái và boss. Phím M không mở bản đồ lớn.
 

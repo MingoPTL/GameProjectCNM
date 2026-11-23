@@ -9,7 +9,7 @@ reports=json.loads((root/'inspection.json').read_text())
 reference=Matrix(next(o['matrix'] for o in reports['AKM']['objects'] if o['type']=='CAMERA')).normalized()
 specs={
  'AKM':dict(idle=[190,190],aimPosition=[-.06313,.026,.06],shoot=[384,412],reload1=[212,382],reload2=[450,642],draw=[2,30]),
- 'Beretta':dict(idle=[335,335],aimPosition=[-.03944,.024,.04],shoot=[341,355],shootDuration=.2,reload1=[216,330],reload2=[382,486],draw=[2,30]),
+ 'Beretta':dict(idle=[335,335],aimPosition=[-.03944,.024,.04],shoot=[341,355],shootDuration=.2,reload1=[216,330],reload2=[382,486],draw=[2,40]),
  'ButterflyKnife':dict(idle=[700,700],attack=[758,792],attack2=[798,824],attackHitFrame=772,attack2HitFrame=805,draw=[2,362],inspect=[392,632],holster=[392,662],bladeTipLocal=[0,.124548,-.00504],deflectFrame=768),
  'Syringe':dict(idle=[40,41],heal=[2,173])}
 

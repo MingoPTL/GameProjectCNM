@@ -147,7 +147,7 @@ namespace ForestSurvival
             camera.transform.SetParent(transform); camera.tag = "MainCamera"; camera.nearClipPlane = .03f;
             camera.clearFlags = CameraClearFlags.SolidColor; camera.fieldOfView = 70;
             camera.gameObject.AddComponent<AudioListener>(); player.view = camera;
-            Light lamp = new GameObject("Flashlight").AddComponent<Light>();
+            Light lamp = new GameObject("Flashlight beam").AddComponent<Light>();
             lamp.transform.SetParent(camera.transform, false); lamp.type = LightType.Spot;
             lamp.range = 28; lamp.spotAngle = 55; lamp.intensity = 5; lamp.shadows = LightShadows.Soft;
             lamp.enabled = false; player.flashlight = lamp;
@@ -155,6 +155,7 @@ namespace ForestSurvival
             player.Equipment.Initialize(player, mesh);
             hero.AddComponent<PlayerAppearance>().Initialize(player, mesh);
             lootColors = new[] { Mat(Color.yellow), Mat(new Color(1, .5f, 0)), Mat(Color.green), Mat(Color.cyan), Mat(Color.magenta) };
+            Physics.SyncTransforms();
             LootItem.Kind[] starterItems = { LootItem.Kind.Gun, LootItem.Kind.Ammo, LootItem.Kind.Food, LootItem.Kind.Battery };
             for (int i = 0; i < starterItems.Length; i++)
                 PlaceLoot(starterItems[i], new Vector3((i - 1.5f) * 1.5f, Landscape.Height((i - 1.5f) * 1.5f, 1) + .45f, 1), lootColors[(int)starterItems[i]]);
@@ -174,13 +175,26 @@ namespace ForestSurvival
             }
         }
 
-        LootItem PlaceLoot(LootItem.Kind kind, Vector3 p, Material material)
+        LootItem PlaceLoot(LootItem.Kind kind, Vector3 p, Material material, int amount = 0, RaycastHit? support = null)
         {
             GameObject item = new GameObject(kind.ToString());
             item.transform.SetParent(transform); item.transform.position = p;
             LootItem loot = item.AddComponent<LootItem>(); loot.kind = kind;
+            loot.amount = amount;
             loot.BuildVisual(material);
+            if (loot.UsesSalvageModel)
+            {
+                if (!support.HasValue && FindLootSurface(p + Vector3.up * .12f, out RaycastHit ground)) support = ground;
+                if (support.HasValue) loot.RestOnSurface(support.Value.point, support.Value.normal);
+                else loot.RestOnSurface(new Vector3(p.x, Landscape.Height(p.x, p.z), p.z), Vector3.up);
+            }
             return loot;
+        }
+
+        static bool FindLootSurface(Vector3 probe, out RaycastHit support)
+        {
+            return Physics.Raycast(probe, Vector3.down, out support, 1.65f, ~(1 << 2), QueryTriggerInteraction.Ignore)
+                && support.normal.y > .82f;
         }
 
         public bool DropSupply(SupplyKind kind, int count)
@@ -190,11 +204,13 @@ namespace ForestSurvival
             {
                 Vector3 direction = Quaternion.Euler(0, (attempt / 2 + 1) * (attempt % 2 == 0 ? 20 : -20), 0) * player.transform.forward;
                 Vector3 p = player.transform.position + direction * 1.5f;
-                if (Mathf.Abs(p.x) > Landscape.PlayLimit || Mathf.Abs(p.z) > Landscape.PlayLimit || Landscape.Slope(p.x, p.z) > 30) continue;
-                p.y = Landscape.Height(p.x, p.z) + .48f;
+                if (Mathf.Abs(p.x) > Landscape.PlayLimit || Mathf.Abs(p.z) > Landscape.PlayLimit) continue;
+                p.y = player.transform.position.y + .65f;
+                if (!FindLootSurface(p, out RaycastHit support)) continue;
+                p = support.point + Vector3.up * .48f;
                 if (Physics.CheckSphere(p, .38f, ~(1 << 2)) || Physics.Linecast(player.transform.position + Vector3.up, p, ~(1 << 2))) continue;
                 LootItem.Kind lootKind = kind == SupplyKind.Ammo ? LootItem.Kind.Ammo : kind == SupplyKind.Food ? LootItem.Kind.Food : LootItem.Kind.Battery;
-                PlaceLoot(lootKind, p, lootColors[(int)lootKind]).amount = count;
+                PlaceLoot(lootKind, p, lootColors[(int)lootKind], count, support);
                 return true;
             }
             return false;
@@ -275,8 +291,7 @@ namespace ForestSurvival
                     if (Mathf.Abs(p.x) > Landscape.PlayLimit || Mathf.Abs(p.z) > Landscape.PlayLimit || Landscape.Slope(p.x, p.z) > 30) continue;
                     p.y = Landscape.Height(p.x, p.z) + .5f;
                     if (Physics.CheckSphere(p, .35f, ~(1 << 2), QueryTriggerInteraction.Ignore)) continue;
-                    LootItem item = PlaceLoot(kinds[i], p, lootColors[(int)kinds[i]]);
-                    if (kinds[i] == LootItem.Kind.Ammo) item.amount = ammunition;
+                    PlaceLoot(kinds[i], p, lootColors[(int)kinds[i]], kinds[i] == LootItem.Kind.Ammo ? ammunition : 0);
                     break;
                 }
             }

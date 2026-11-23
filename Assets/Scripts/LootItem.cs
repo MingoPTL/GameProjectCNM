@@ -13,12 +13,37 @@ namespace ForestSurvival
         public int Amount => amount > 0 ? amount : kind == Kind.Ammo ? 24 : 1;
         public static readonly List<LootItem> Items = new List<LootItem>();
         bool collected;
+        public bool UsesSalvageModel { get; private set; }
+        public Vector3 InteractionPoint => UsesSalvageModel
+            ? transform.position + transform.up * (kind == Kind.Ammo ? .15f : .08f)
+            : transform.position;
         public string ItemName => new[] { "BERETTA", "AMMO BOX", "MED INJECTOR", "FLASHLIGHT", "BATTERY", "AKM", "BUTTERFLY KNIFE" }[(int)kind];
         void OnEnable() { Items.Add(this); }
         void OnDisable() { Items.Remove(this); }
 
+        internal static string SalvageKey(Kind kind)
+        {
+            if (kind == Kind.Ammo) return "Ammo";
+            if (kind == Kind.Food) return "Injector";
+            if (kind == Kind.Flashlight) return "Flashlight";
+            if (kind == Kind.Battery) return "Battery";
+            return null;
+        }
+
         public void BuildVisual(Material material)
         {
+            string key = SalvageKey(kind);
+            if (key != null)
+            {
+                if (kind == Kind.Battery && Amount == 1) key = "BatterySingle";
+                GameObject pickup = Resources.Load<GameObject>("Salvage/" + key + "Pickup");
+                if (pickup != null)
+                {
+                    Instantiate(pickup, transform, false);
+                    UsesSalvageModel = true;
+                    return;
+                }
+            }
             if (kind == Kind.Gun || kind == Kind.Rifle || kind == Kind.Food || kind == Kind.Knife)
             {
                 BurnerModel.Create(kind == Kind.Gun ? "Beretta" : kind == Kind.Rifle ? "AKM" : kind == Kind.Knife ? "ButterflyKnife" : "Syringe", transform, true);
@@ -67,6 +92,14 @@ namespace ForestSurvival
             }
         }
 
+        internal void RestOnSurface(Vector3 point, Vector3 normal)
+        {
+            if (!UsesSalvageModel) return;
+            float yaw = 14f * Mathf.Sin(point.x * 3.7f + point.z * 2.1f);
+            Quaternion rotation = Quaternion.FromToRotation(Vector3.up, normal) * Quaternion.Euler(0, yaw, 0);
+            transform.SetPositionAndRotation(point + normal * .004f, rotation);
+        }
+
         void Part(PrimitiveType type, Vector3 position, Vector3 size, Color color, Material material)
         {
             GameObject part = GameObject.CreatePrimitive(type);
@@ -79,10 +112,11 @@ namespace ForestSurvival
 
         public bool VisibleTo(Survivor player)
         {
-            Vector3 point = player.view.WorldToViewportPoint(transform.position);
+            Vector3 target = InteractionPoint;
+            Vector3 point = player.view.WorldToViewportPoint(target);
             if (point.z <= 0 || point.x < 0 || point.x > 1 || point.y < 0 || point.y > 1) return false;
-            return !Physics.Linecast(player.view.transform.position, transform.position, ~(1 << 2), QueryTriggerInteraction.Ignore)
-                && !Physics.Linecast(player.transform.position + Vector3.up, transform.position, ~(1 << 2), QueryTriggerInteraction.Ignore);
+            return !Physics.Linecast(player.view.transform.position, target, ~(1 << 2), QueryTriggerInteraction.Ignore)
+                && !Physics.Linecast(player.transform.position + Vector3.up, target, ~(1 << 2), QueryTriggerInteraction.Ignore);
         }
         public string Label => "Pick up " + ItemName + (kind == Kind.Gun || kind == Kind.Rifle || kind == Kind.Knife || kind == Kind.Flashlight ? "" : " ×" + Amount);
         public void Collect(Survivor player)
@@ -100,7 +134,7 @@ namespace ForestSurvival
                     bool rifle = kind == Kind.Rifle;
                     if (rifle ? player.hasRifle : player.hasGun) { player.Notify("You already have this weapon."); return; }
                     if (rifle) player.hasRifle = true; else player.hasGun = true;
-                    player.SelectWeapon(rifle);
+                    player.SelectWeapon(rifle, animateDraw: true);
                     player.EquipGun(true);
                     if (grantsStarterAmmo)
                     {

@@ -39,6 +39,8 @@ namespace ForestSurvival
         int frameCount;
         Vector3[] blendPositions, blendScales;
         Quaternion[] blendRotations;
+        Vector3[] bareHandPositions;
+        Quaternion[] bareFingerRotations;
         int motionId = int.MinValue;
         float blendTime;
         FirstPersonArmStyle armStyle;
@@ -210,30 +212,115 @@ namespace ForestSurvival
             foreach (var surface in originalArmSurfaces) surface.enabled = !enabled;
             if (characterArms != null) characterArms.enabled = enabled;
         }
-        public void ShowHandsOnly()
+        public void HideWeapon()
         {
-            foreach (var surface in GetComponentsInChildren<Renderer>(true)) surface.enabled = surface == characterArms;
+            foreach (var surface in GetComponentsInChildren<Renderer>(true))
+                if (surface.name == Data.weaponMesh) surface.enabled = false;
         }
-        public void PoseBareHands(Vector3 rightTarget, Vector3 leftTarget)
+        public void PoseBareHands(Vector3 rightTarget, Vector3 leftTarget, Transform view, float fingerFlex,
+            float lightGrip, Quaternion lightRotation, float rightFist = 0, float leftFist = 0)
         {
             Sample(Data.idle[0]);
-            foreach (string side in new[] { "Right", "Left" })
-            {
-                Transform hand = side == "Right" ? RightHand : LeftHand;
-                Vector3 target = side == "Right" ? rightTarget : leftTarget;
-                Vector3 delta = target - hand.position;
-                // The source rigs have separate FK forearms and animated wrist controls.
-                // Move both branches together instead of solving an FK chain that does not own the hand.
-                var positions = new Vector3[bones.Length];
-                for (int i = 0; i < bones.Length; i++) positions[i] = bones[i].position;
-                for (int i = 0; i < bones.Length; i++)
-                    if (bones[i].name.Contains(side)) bones[i].position = positions[i] + delta;
-            }
+            MoveBareArm(RightHand, rightTarget, "Right");
+            MoveBareArm(LeftHand, leftTarget, "Left");
             for (int i = 0; i < bones.Length; i++)
             {
-                if (!bones[i].name.Contains("Hand") || bones[i] == RightHand || bones[i] == LeftHand) continue;
+                string name = bones[i].name;
+                if (!name.Contains("Hand") || bones[i] == RightHand || bones[i] == LeftHand) continue;
                 int parent = System.Array.IndexOf(bones, bones[i].parent);
                 if (parent >= 0) bones[i].localRotation = (armBindposes[parent] * armBindposes[i].inverse).rotation;
+            }
+            RelaxFingers(RightHand, view, 1, fingerFlex, 0, Quaternion.identity, rightFist);
+            RelaxFingers(LeftHand, view, -1, fingerFlex, lightGrip, lightRotation, leftFist);
+        }
+
+        internal void GuideLeftHand(Vector3 wrist, Transform view, Quaternion rotation, float weight)
+        {
+            if (weight <= 0) return;
+            MoveBareArm(LeftHand, Vector3.Lerp(LeftHand.position, wrist, weight), "Left");
+            Quaternion wristPose = LeftHand.rotation;
+            // Blend back into the sampled knife or firearm pose as the hand releases.
+            if (bareFingerRotations == null) bareFingerRotations = new Quaternion[bones.Length];
+            for (int i = 0; i < bones.Length; i++)
+            {
+                if (bones[i] == LeftHand || !bones[i].name.Contains("LeftHand")) continue;
+                int parent = System.Array.IndexOf(bones, bones[i].parent);
+                if (parent < 0) continue;
+                bareFingerRotations[i] = bones[i].localRotation;
+                bones[i].localRotation = (armBindposes[parent] * armBindposes[i].inverse).rotation;
+            }
+            RelaxFingers(LeftHand, view, -1, .86f, 1, rotation);
+            LeftHand.rotation = Quaternion.Slerp(wristPose, LeftHand.rotation, weight);
+            for (int i = 0; i < bones.Length; i++)
+                if (bones[i] != LeftHand && bones[i].name.Contains("LeftHand"))
+                    bones[i].localRotation = Quaternion.Slerp(bareFingerRotations[i], bones[i].localRotation, weight);
+        }
+
+        internal Vector3 LeftFlashlightGrip
+        {
+            get
+            {
+                Transform index = LeftHand.Find(LeftHand.name + "Index1");
+                Transform middle = LeftHand.Find(LeftHand.name + "Middle1");
+                Transform pinky = LeftHand.Find(LeftHand.name + "Pinky1");
+                if (index == null || middle == null || pinky == null) return LeftHand.position;
+                Vector3 palm = Vector3.Cross(middle.position - LeftHand.position, pinky.position - index.position).normalized;
+                return Vector3.Lerp(LeftHand.position, middle.position, .79f) + palm * .029f;
+            }
+        }
+
+        void MoveBareArm(Transform hand, Vector3 target, string side)
+        {
+            Vector3 delta = target - hand.position;
+            // The FK forearm and the wrist control live on different branches of the rig.
+            if (bareHandPositions == null) bareHandPositions = new Vector3[bones.Length];
+            for (int i = 0; i < bones.Length; i++) bareHandPositions[i] = bones[i].position;
+            for (int i = 0; i < bones.Length; i++)
+                if (bones[i].name.Contains(side)) bones[i].position = bareHandPositions[i] + delta;
+        }
+
+        static void RelaxFingers(Transform hand, Transform view, float side, float flex, float lightGrip, Quaternion lightRotation, float fist = 0)
+        {
+            Transform index = hand.Find(hand.name + "Index1");
+            Transform middle = hand.Find(hand.name + "Middle1");
+            Transform pinky = hand.Find(hand.name + "Pinky1");
+            if (index == null || middle == null || pinky == null) return;
+
+            Vector3 fingers = (middle.position - hand.position).normalized;
+            Vector3 forward = view.TransformDirection(new Vector3(-side * .12f, -.1f, 1));
+            Quaternion straighten = Quaternion.FromToRotation(fingers, forward);
+            hand.rotation = Quaternion.RotateTowards(Quaternion.identity, straighten, Mathf.Lerp(28f, 65f, fist)) * hand.rotation;
+            fingers = (middle.position - hand.position).normalized;
+            Vector3 palm = Vector3.Cross(fingers, pinky.position - index.position).normalized * -side;
+            Vector3 inward = view.TransformDirection(new Vector3(-side, -.42f, 0));
+            float twist = Vector3.SignedAngle(palm, Vector3.ProjectOnPlane(inward, fingers), fingers);
+            Quaternion roll = Quaternion.AngleAxis(Mathf.Clamp(twist, -38f, 38f), fingers);
+            hand.rotation = roll * hand.rotation;
+            palm = roll * palm;
+            if (lightGrip > 0)
+            {
+                // The left hand approaches the barrel from below and closes across its diameter.
+                Quaternion palmFrame = Quaternion.LookRotation(fingers, palm);
+                Quaternion gripFrame = lightRotation * Quaternion.LookRotation(new Vector3(0, .92f, .39f), new Vector3(.93f, -.28f, 0));
+                Quaternion gripTurn = Quaternion.Slerp(Quaternion.identity, gripFrame * Quaternion.Inverse(palmFrame), lightGrip);
+                hand.rotation = gripTurn * hand.rotation;
+                palm = gripTurn * palm;
+                flex = Mathf.Lerp(flex, .86f, lightGrip);
+            }
+            flex = Mathf.Lerp(flex, 1, fist);
+            for (int i = 0; i < hand.childCount; i++)
+            {
+                Transform joint = hand.GetChild(i);
+                bool thumb = joint.name.Contains("Thumb");
+                for (int segment = 0; segment < 3 && joint.childCount > 0; segment++)
+                {
+                    Transform next = joint.GetChild(0);
+                    Vector3 axis = Vector3.Cross(next.position - joint.position, palm).normalized;
+                    float angle = thumb ? Mathf.Lerp(15f, 34f, lightGrip) : segment == 0 ? 38f : segment == 1 ? 56f : 30f;
+                    angle = Mathf.Lerp(angle, thumb ? 27f : segment == 0 ? 70f : segment == 1 ? 84f : 48f, fist);
+                    if (axis.sqrMagnitude > .01f) joint.rotation = Quaternion.AngleAxis(angle * flex, axis) * joint.rotation;
+                    joint = next;
+                }
             }
         }
         public void Sample(float frame)

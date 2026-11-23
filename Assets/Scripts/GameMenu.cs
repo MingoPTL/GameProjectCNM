@@ -21,12 +21,18 @@ namespace ForestSurvival
         GUIStyle heading, title, text, small, button;
         GUIStyle wordmark, menuLink, subtitle;
         Texture2D titleBackground;
+        Material titleBackgroundMaterial;
+        RenderTexture animatedTitleBackground;
         Font displayFont, menuFont;
         readonly Color ink = new Color(.035f, .035f, .04f, .96f);
         readonly Color muted = new Color(.66f, .64f, .59f);
         readonly Color accent = new Color(.68f, .12f, .10f);
         readonly Color ivory = new Color(.91f, .87f, .78f);
         float width, height;
+        static readonly int AnimationTime = Shader.PropertyToID("_AnimationTime");
+        bool ShowsTitleBackground => page == Page.Title || page == Page.Credits
+            || (page == Page.Settings && settingsParent == Page.Title)
+            || (page == Page.Skins && skinsParent == Page.Title);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetSession() { startAfterReload = false; }
@@ -35,6 +41,9 @@ namespace ForestSurvival
         {
             round = GetComponent<ForestRound>();
             titleBackground = Resources.Load<Texture2D>("Menu/BloodwoodBackground");
+            Shader backgroundShader = Resources.Load<Shader>("Menu/AnimatedTitleBackground");
+            if (titleBackground != null && backgroundShader != null && backgroundShader.isSupported)
+                titleBackgroundMaterial = new Material(backgroundShader);
             displayFont = Resources.Load<Font>("Menu/BebasNeue-Regular");
             menuFont = Resources.Load<Font>("Menu/NotoSerif-Regular");
             GamePreferences.Load();
@@ -88,10 +97,34 @@ namespace ForestSurvival
             if (!focused && round != null && IsPlaying) Show(Page.Pause);
         }
 
+        void LateUpdate()
+        {
+            if (!ShowsTitleBackground || titleBackgroundMaterial == null) return;
+            if (animatedTitleBackground == null)
+            {
+                animatedTitleBackground = new RenderTexture(titleBackground.width, titleBackground.height, 0)
+                {
+                    name = "Animated title background",
+                    filterMode = FilterMode.Bilinear,
+                    wrapMode = TextureWrapMode.Clamp
+                };
+            }
+
+            titleBackgroundMaterial.SetFloat(AnimationTime, Time.unscaledTime);
+            RenderTexture previous = RenderTexture.active;
+            Graphics.Blit(titleBackground, animatedTitleBackground, titleBackgroundMaterial);
+            RenderTexture.active = previous;
+        }
+
         void Show(Page next)
         {
             if (page == Page.Skins && next != Page.Skins) { skinPreview?.Dispose(); skinPreview = null; }
             page = next;
+            if (!ShowsTitleBackground && animatedTitleBackground != null)
+            {
+                Destroy(animatedTitleBackground);
+                animatedTitleBackground = null;
+            }
             Time.timeScale = IsPlaying ? 1 : 0;
             round.player.SetMenuPaused(!IsPlaying);
         }
@@ -170,7 +203,13 @@ namespace ForestSurvival
         }
 
         void OnApplicationQuit() { GamePreferences.Save(); }
-        void OnDestroy() { skinPreview?.Dispose(); Time.timeScale = 1; }
+        void OnDestroy()
+        {
+            skinPreview?.Dispose();
+            Destroy(animatedTitleBackground);
+            Destroy(titleBackgroundMaterial);
+            Time.timeScale = 1;
+        }
 
         void Styles()
         {
@@ -224,12 +263,13 @@ namespace ForestSurvival
             GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
             try
             {
-                if (page == Page.Title || page == Page.Credits || (page == Page.Settings && settingsParent == Page.Title)
-                    || (page == Page.Skins && skinsParent == Page.Title))
+                if (ShowsTitleBackground)
                 {
                     Fill(new Rect(0, 0, width, height), Color.black);
+                    Texture background = animatedTitleBackground;
+                    if (background == null || !animatedTitleBackground.IsCreated()) background = titleBackground;
                     GUI.DrawTexture(new Rect((width - 1280) / 2, (height - 720) / 2, 1280, 720),
-                        titleBackground != null ? titleBackground : Texture2D.blackTexture, ScaleMode.StretchToFill);
+                        background != null ? background : Texture2D.blackTexture, ScaleMode.StretchToFill);
                 }
                 if (page == Page.Title) { DrawTitle(); return; }
                 Fill(new Rect(0, 0, width, height), new Color(.015f, .017f, .02f, .65f));

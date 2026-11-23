@@ -12,6 +12,7 @@ namespace ForestSurvival
         public float rifleShotCost = 4;
         public float pistolShotCost = 7;
         public float knifeSlashCost = 8;
+        public float punchCost = 6;
         public float regenerationPerSecond = 26;
         public float regenerationDelay = 1.1f;
         public float exhaustedRecovery = 25;

@@ -148,7 +148,8 @@ namespace ForestSurvival
             BloodwoodUI.Bar(new Rect(96, 100, 284, 8), player.stamina.Fraction, player.stamina.Exhausted ? Amber : BloodwoodUI.Stamina);
             BloodwoodUI.Bar(new Rect(96, 123, 220, 5), player.hasLight ? player.battery / 100 : 0, player.battery < 20 ? Red : Amber);
             string lamp = !player.hasLight ? "NO FLASHLIGHT" : "LIGHT " + (player.flashlight.enabled ? "ON" : "OFF") + "   " + Mathf.CeilToInt(player.battery) + "%";
-            Label(new Rect(96, 136, 284, 20), "[F]  " + lamp, tiny, Muted);
+            bool lampIcon = player.hasLight && BloodwoodUI.SalvageIcon(new Rect(96, 132, 25, 25), LootItem.Kind.Flashlight);
+            Label(new Rect(lampIcon ? 125 : 96, 136, 250, 20), "[F]  " + lamp, tiny, Muted);
         }
         void DrawEquipment()
         {
@@ -160,11 +161,20 @@ namespace ForestSurvival
             else Label(new Rect(x + 12, y + 26, 140, 44), "No weapon found", centerSmall, Muted);
             BloodwoodUI.Diamond(new Vector2(x + 82, y + 95), 5, Brass);
             float ammoX = x + 184;
-            Label(new Rect(ammoX, y + 3, 180, 20), player.KnifeEquipped ? "DAMAGE / STAMINA" : "MAGAZINE / RESERVE", tiny, Muted);
+            bool showAmmoIcon = !player.KnifeEquipped && BloodwoodUI.SalvageIcon(new Rect(ammoX, y, 21, 21), LootItem.Kind.Ammo);
+            float ammoHeadingOffset = showAmmoIcon ? 25 : 0;
+            Label(new Rect(ammoX + ammoHeadingOffset, y + 3, 180 - ammoHeadingOffset, 20),
+                player.KnifeEquipped ? "DAMAGE / STAMINA" : "MAGAZINE / RESERVE", tiny, Muted);
             Label(new Rect(ammoX, y + 23, 72, 49), player.KnifeEquipped ? "35" : player.HasSelectedWeapon ? player.Magazine.ToString("00") : "--", number, !player.KnifeEquipped && player.HasSelectedWeapon && player.Magazine == 0 ? Red : Ivory);
             Label(new Rect(ammoX + 68, y + 39, 105, 24), player.KnifeEquipped ? "/ 15" : "/ " + player.ammo.ToString("00"), text, Muted);
-            Label(new Rect(ammoX, y + 76, 180, 20), player.Healing ? "HEALING..." : player.Reloading ? "RELOADING..." : player.stamina.Exhausted ? "EXHAUSTED · RECOVER" : player.KnifeEquipped ? "LMB: SLASH · RMB: PARRY" : player.HasSelectedWeapon && player.Magazine == 0 ? player.ammo > 0 ? "[R] RELOAD" : "NO RESERVE AMMO" : "[R] Reload", tiny, player.Reloading || player.stamina.Exhausted ? Amber : Muted);
-            if (player.Reloading) BloodwoodUI.Bar(new Rect(ammoX, y + 103, 142, 4), player.ReloadProgress, Amber);
+            string weaponStatus = player.Healing ? "HEALING..." : player.Reloading ? "RELOADING..."
+                : player.GunDrawing ? GameLanguage.Choose("DRAWING...", "ĐANG RÚT SÚNG...")
+                : player.stamina.Exhausted ? "EXHAUSTED · RECOVER" : player.KnifeEquipped ? "LMB: SLASH · RMB: PARRY"
+                : !player.GunEquipped ? GameLanguage.Choose("LMB: PUNCH", "CHUỘT TRÁI: ĐẤM")
+                : player.HasSelectedWeapon && player.Magazine == 0 ? player.ammo > 0 ? "[R] RELOAD" : "NO RESERVE AMMO" : "[R] Reload";
+            Label(new Rect(ammoX, y + 76, 180, 20), weaponStatus, tiny, player.GunDrawing || player.Reloading || player.stamina.Exhausted ? Amber : Muted);
+            if (player.GunDrawing) BloodwoodUI.Bar(new Rect(ammoX, y + 103, 142, 4), player.GunDrawProgress, Amber);
+            else if (player.Reloading) BloodwoodUI.Bar(new Rect(ammoX, y + 103, 142, 4), player.ReloadProgress, Amber);
             else if (player.Healing) BloodwoodUI.Bar(new Rect(ammoX, y + 103, 142, 4), player.HealingProgress, Ivory);
             QuickItem(new Rect(x, y + 102, 76, 70), SupplyKind.Food, "Q", player.food);
             QuickItem(new Rect(x + 88, y + 102, 76, 70), SupplyKind.Battery, "B", player.Inventory.Count(SupplyKind.Battery));
@@ -176,7 +186,7 @@ namespace ForestSurvival
         void QuickItem(Rect rect, SupplyKind kind, string key, int count)
         {
             BloodwoodUI.Frame(rect);
-            BloodwoodUI.SupplyIcon(new Rect(rect.x + 22, rect.y + 9, 32, 36), kind);
+            BloodwoodUI.SupplyIcon(new Rect(rect.x + 16, rect.y + 3, 44, 44), kind);
             Label(new Rect(rect.x + 7, rect.y + 46, 22, 20), key, small, Muted);
             Label(new Rect(rect.x + 31, rect.y + 46, 37, 20), "×" + count, right, count > 0 ? Ivory : Brass);
         }
@@ -217,16 +227,18 @@ namespace ForestSurvival
                 if(loot==null||(pass==0)!=(player.selectedLoot==loot)||worldLabelRects.Count>=3)continue;
                 float distance = Vector3.Distance(player.transform.position, loot.transform.position);
                 if (distance > 10 || !loot.VisibleTo(player)) continue;
-                Vector3 p = player.view.WorldToScreenPoint(loot.transform.position + Vector3.up * .65f);
-                float labelWidth=Mathf.Clamp(small.CalcSize(new GUIContent(GameLanguage.Text(loot.ItemName))).x+24,192,244);
+                Vector3 p = player.view.WorldToScreenPoint(loot.InteractionPoint + Vector3.up * (loot.UsesSalvageModel ? .39f : .65f));
+                float iconSpace = loot.UsesSalvageModel ? 38 : 0;
+                float labelWidth = Mathf.Clamp(small.CalcSize(new GUIContent(GameLanguage.Text(loot.ItemName))).x + 24 + iconSpace, 192, 264);
                 Rect rect = new Rect(p.x / scale - labelWidth*.5f, (Screen.height - p.y) / scale - 44, labelWidth, 44);
                 if(rect.x<20||rect.xMax>width-300||rect.y<170||rect.yMax>height-235)continue;
                 bool overlap=false;foreach(var used in worldLabelRects)if(new Rect(used.x-6,used.y-6,used.width+12,used.height+12).Overlaps(rect)){overlap=true;break;}
                 if(overlap)continue;worldLabelRects.Add(rect);
                 Fill(rect, BloodwoodUI.Ink);
                 Fill(new Rect(rect.x, rect.y, 2, rect.height), player.selectedLoot == loot ? Amber : Brass);
-                Label(new Rect(rect.x + 10, rect.y + 3, rect.width-20, 19), loot.ItemName, small, player.selectedLoot == loot ? Ivory : Muted);
-                Label(new Rect(rect.x + 10, rect.y + 23, rect.width-20, 19), player.selectedLoot == loot ? "[E] PICK UP   x" + loot.Amount : Mathf.CeilToInt(distance) + " m", tiny, Muted);
+                if (iconSpace > 0) BloodwoodUI.SalvageIcon(new Rect(rect.x + 6, rect.y + 4, 34, 34), loot.kind);
+                Label(new Rect(rect.x + 10 + iconSpace, rect.y + 3, rect.width - 20 - iconSpace, 19), loot.ItemName, small, player.selectedLoot == loot ? Ivory : Muted);
+                Label(new Rect(rect.x + 10 + iconSpace, rect.y + 23, rect.width - 20 - iconSpace, 19), player.selectedLoot == loot ? "[E] PICK UP   x" + loot.Amount : Mathf.CeilToInt(distance) + " m", tiny, Muted);
             }
             float gap = player.IsAiming ? 3 : 7;
             Color crosshair = Time.time < player.HitMarkerUntil ? Red : Ivory;
@@ -262,7 +274,7 @@ namespace ForestSurvival
                 Label(new Rect(rect.x + 7, rect.y + 5, 30, 18), (i + 1).ToString("00"), tiny, Brass);
                 if (!slot.Empty)
                 {
-                    BloodwoodUI.SupplyIcon(new Rect(rect.x + 47, rect.y + 12, 30, 32), slot.Kind);
+                    BloodwoodUI.SupplyIcon(new Rect(rect.x + 40, rect.y + 5, 44, 44), slot.Kind);
                     Label(new Rect(rect.x + 8, rect.y + 51, 110, 20), SupplyName(slot.Kind), tiny);
                     Label(new Rect(rect.x + 8, rect.y + 73, 110, 20), "×" + slot.Count + " / " + PlayerInventory.StackLimit(slot.Kind), small, Muted);
                 }

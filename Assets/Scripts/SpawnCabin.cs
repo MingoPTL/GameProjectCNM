@@ -24,6 +24,8 @@ namespace ForestSurvival
 
         // Loot items spawned inside the cabinet when opened.
         readonly List<GameObject> cabinetLoot = new List<GameObject>();
+        const float BottomShelfTop = .20f;
+        const float MiddleShelfTop = 1.15f;
         bool lootSpawned;
 
         // Which spot hides the key this round (0 = bed, 1 = drawer, 2 = bookshelf).
@@ -248,8 +250,8 @@ namespace ForestSurvival
             Box(cabinet.transform, "Back", new Vector3(0, 1.1f, .35f), new Vector3(1.4f, 2.0f, .1f), metal);
             foreach (float sx in new[] { -.7f, .7f })
                 Box(cabinet.transform, "Side", new Vector3(sx, 1.1f, 0), new Vector3(.08f, 2.0f, .7f), metal);
-            foreach (float y in new[] { .15f, 1.1f, 2.05f })
-                Box(cabinet.transform, "Shelf", new Vector3(0, y, 0), new Vector3(1.4f, .1f, .75f), metal);
+            foreach (float top in new[] { BottomShelfTop, MiddleShelfTop, 2.10f })
+                Box(cabinet.transform, "Shelf", new Vector3(0, top - .05f, 0), new Vector3(1.4f, .1f, .75f), metal);
 
             // Cabinet door (opens when unlocked).
             cabinetDoor = new GameObject("Cabinet door hinge").transform;
@@ -326,9 +328,12 @@ namespace ForestSurvival
         void SpawnCrashSupplies()
         {
             SpawnLootInCabinet(LootItem.Kind.Gun,transform.TransformPoint(new Vector3(-2.4f,.22f,-4)));
-            SpawnLootInCabinet(LootItem.Kind.Flashlight,transform.TransformPoint(new Vector3(2.4f,.22f,-4)));
-            SpawnLootInCabinet(LootItem.Kind.Ammo,transform.TransformPoint(new Vector3(-2.4f,.22f,-2)),48);
-            SpawnLootInCabinet(LootItem.Kind.Battery,transform.TransformPoint(new Vector3(2.4f,.22f,-2)),2);
+            SpawnLootInCabinet(LootItem.Kind.Flashlight, transform.TransformPoint(new Vector3(2.4f, .22f, -4)),
+                restingSurface: transform.TransformPoint(new Vector3(2.4f, AircraftSet.CargoDeckTop, -4)));
+            SpawnLootInCabinet(LootItem.Kind.Ammo, transform.TransformPoint(new Vector3(-2.54f, .22f, -2)), 48,
+                transform.TransformPoint(new Vector3(-2.54f, AircraftSet.CargoDeckTop, -2)));
+            SpawnLootInCabinet(LootItem.Kind.Battery, transform.TransformPoint(new Vector3(2.4f, .22f, -2)), 2,
+                transform.TransformPoint(new Vector3(2.4f, AircraftSet.CargoDeckTop, -2)));
             foreach(var item in cabinetLoot)item.name=item.name.Replace("(cabinet)","(crash supplies)");
         }
         void BuildProceduralShell()
@@ -476,16 +481,19 @@ namespace ForestSurvival
             SpawnLootInCabinet(LootItem.Kind.Gun, cabinetWorld + new Vector3(-.28f, 1.25f, -.1f));
 
             // Flashlight on the middle shelf.
-            SpawnLootInCabinet(LootItem.Kind.Flashlight, cabinetWorld + new Vector3(.28f, 1.25f, -.1f));
+            SpawnLootInCabinet(LootItem.Kind.Flashlight, cabinetWorld + new Vector3(.28f, 1.25f, -.1f),
+                restingSurface: cabinetWorld + new Vector3(.28f, MiddleShelfTop, -.1f));
 
             // Ammo on the bottom shelf (x48).
-            SpawnLootInCabinet(LootItem.Kind.Ammo, cabinetWorld + new Vector3(-.25f, .30f, -.05f), 48);
+            SpawnLootInCabinet(LootItem.Kind.Ammo, cabinetWorld + new Vector3(-.25f, .30f, -.05f), 48,
+                cabinetWorld + new Vector3(-.25f, BottomShelfTop, -.05f));
 
             // Battery on the bottom shelf (x2).
-            SpawnLootInCabinet(LootItem.Kind.Battery, cabinetWorld + new Vector3(.25f, .30f, -.05f), 2);
+            SpawnLootInCabinet(LootItem.Kind.Battery, cabinetWorld + new Vector3(.25f, .30f, -.05f), 2,
+                cabinetWorld + new Vector3(.25f, BottomShelfTop, -.05f));
         }
 
-        void SpawnLootInCabinet(LootItem.Kind kind, Vector3 position, int amount = 0)
+        void SpawnLootInCabinet(LootItem.Kind kind, Vector3 position, int amount = 0, Vector3? restingSurface = null)
         {
             GameObject item = new GameObject(kind.ToString() + " (cabinet)");
             item.transform.SetParent(ForestRound.Active.transform);
@@ -504,6 +512,7 @@ namespace ForestSurvival
                 : Color.green;
             materials.Add(mat);
             loot.BuildVisual(mat);
+            if (restingSurface.HasValue) loot.RestOnSurface(restingSurface.Value, transform.up);
 
             cabinetLoot.Add(item);
         }

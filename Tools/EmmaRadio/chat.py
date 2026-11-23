@@ -147,4 +147,4 @@ async def chat(call: ChatCall):
         except httpx.TimeoutException as exc:
             raise HTTPException(504, "Emma response timed out") from exc
         except (httpx.HTTPError, ValueError, KeyError) as exc:
-            raise HTTPException(503, "Emma model unavailable or invalid response; check Docker and model download") from exc
+            raise HTTPException(503, "Emma model unavailable or invalid response; check Ollama and model download") from exc

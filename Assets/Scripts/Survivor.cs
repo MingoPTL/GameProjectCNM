@@ -25,7 +25,7 @@ namespace ForestSurvival
         public bool InventoryOpen { get; private set; }
         public bool CanAct => health > 0 && ForestRound.Active != null && !ForestRound.Active.finished;
         public bool IsAiming => CanAct && ForestRound.Active != null && ForestRound.Active.IsPlaying && !InventoryOpen && Cursor.lockState == CursorLockMode.Locked
-            && GunEquipped && !Healing && !Reloading && Input.GetMouseButton(1);
+            && GunEquipped && !GunDrawing && !Healing && !Reloading && Input.GetMouseButton(1);
         public bool hasGun;
         public bool hasRifle;
         public bool hasKnife;
@@ -55,6 +55,13 @@ namespace ForestSurvival
         public float HealingProgress => 1 - healingRemaining / HealDuration;
         public bool KnifeAttacking => knifeRemaining > 0;
         public float KnifeAttackProgress => 1 - knifeRemaining / KnifeDuration;
+        const float PunchDuration = .44f;
+        const float PunchContactProgress = .39f;
+        float punchRemaining;
+        bool pendingPunchHit, queuedPunch, nextPunchLeft;
+        public bool Punching => punchRemaining > 0;
+        public bool PunchLeft { get; private set; }
+        public float PunchProgress => 1 - punchRemaining / PunchDuration;
         public bool RifleSelected { get; private set; }
         public bool HasAnyWeapon => hasGun || hasRifle;
         public bool HasSelectedWeapon => RifleSelected ? hasRifle : hasGun;
@@ -68,23 +75,33 @@ namespace ForestSurvival
             }
         }
         public string WeaponName => KnifeEquipped ? "BUTTERFLY KNIFE" : RifleSelected ? "AKM" : "BERETTA";
-        public void SelectWeapon(bool rifle, bool toggleIfSelected = false)
+        const float GunDrawSpeed = 1.35f;
+        float drawRemaining, drawDuration;
+        public bool GunDrawing => GunEquipped && drawRemaining > 0;
+        public float GunDrawProgress => GunDrawing ? 1 - drawRemaining / drawDuration : 1;
+
+        public void SelectWeapon(bool rifle, bool toggleIfSelected = false, bool animateDraw = false)
         {
             if (Healing) return;
             if (rifle ? !hasRifle : !hasGun) { Notify(rifle ? "No AKM equipped." : "No Beretta equipped."); return; }
             if (toggleIfSelected && RifleSelected == rifle && GunEquipped)
             {
                 EquipGun(false);
-                Notify("Holstered " + WeaponName + " - unarmed.");
                 return;
             }
+            CancelPunch();
             reloadRemaining = 0;
             if (sounds != null) sounds.CancelReload();
             KnifeEquipped = false; KnifeStowing = false; knifeRemaining = 0; pendingKnifeHit = false; flourishRemaining = 0;
             deflect.Cancel();
             RifleSelected = rifle; gunHolstered = false; blockFireUntilRelease = true;
+            drawRemaining = 0;
+            if (animateDraw)
+            {
+                var data = BurnerModel.GetDefinition(rifle ? "AKM" : "Beretta");
+                drawRemaining = drawDuration = BurnerModel.Duration(data, data.draw) / GunDrawSpeed;
+            }
             nextShot = Time.time + .15f;
-            Notify("Selected " + WeaponName);
             if (sounds != null) sounds.DrawGun(rifle);
         }
         public bool gunHolstered;
@@ -92,9 +109,10 @@ namespace ForestSurvival
         public void SelectKnife()
         {
             if (Healing || !hasKnife || KnifeStowing) return;
+            CancelPunch();
             KnifeStowing = KnifeEquipped;
             deflect.Cancel();
-            KnifeEquipped = true; gunHolstered = true; reloadRemaining = 0;
+            KnifeEquipped = true; gunHolstered = true; reloadRemaining = 0; drawRemaining = 0;
             knifeRemaining = 0; pendingKnifeHit = false; blockFireUntilRelease = true;
             flourishRemaining = 0;
             BeginKnifeFlourish(!KnifeStowing);
@@ -128,14 +146,41 @@ namespace ForestSurvival
             flourishRemaining = 0; knifeRemaining = KnifeDuration; knifeCooldown = KnifeDuration + .08f / KnifeAttackSpeed;
             if (sounds != null) sounds.KnifeSwing();
         }
+
+        public bool BeginPunch()
+        {
+            if (!CanAct || IsStunned || InventoryOpen || Healing || GunEquipped || KnifeEquipped) return false;
+            if (Punching || pendingPunchHit)
+            {
+                if (PunchProgress >= PunchContactProgress) queuedPunch = true;
+                return false;
+            }
+            if (!stamina.TrySpend(stamina.punchCost)) return false;
+            PunchLeft = nextPunchLeft;
+            nextPunchLeft = !nextPunchLeft;
+            punchRemaining = PunchDuration;
+            orbitYaw = orbitPitch = 0;
+            return true;
+        }
+
+        void CancelPunch()
+        {
+            punchRemaining = 0;
+            pendingPunchHit = false;
+            queuedPunch = false;
+            nextPunchLeft = false;
+        }
+
         public void EquipGun(bool equip = true)
         {
             if (!HasSelectedWeapon) return;
+            if (equip) CancelPunch();
             gunHolstered = !equip;
             deflect.Cancel();
             blockFireUntilRelease = true;
             if (gunHolstered)
             {
+                drawRemaining = 0;
                 reloadRemaining = 0;
                 if (sounds != null) sounds.CancelReload();
                 aimBlend = 0;
@@ -205,8 +250,8 @@ namespace ForestSurvival
             if (Input.GetKeyDown(KeyCode.C)) SetCrouching(!IsCrouching);
             CrouchAmount = Mathf.MoveTowards(CrouchAmount, IsCrouching ? 1 : 0, Time.deltaTime * 7);
             if (!Input.GetMouseButton(0)) blockFireUntilRelease = false;
-            if (Input.GetKeyDown(KeyCode.Alpha1)) SelectWeapon(true, true);
-            if (Input.GetKeyDown(KeyCode.Alpha2)) SelectWeapon(false, true);
+            if (Input.GetKeyDown(KeyCode.Alpha1)) SelectWeapon(true, true, animateDraw: true);
+            if (Input.GetKeyDown(KeyCode.Alpha2)) SelectWeapon(false, true, animateDraw: true);
             if (Input.GetKeyDown(KeyCode.Alpha3)) SelectKnife();
             if (Input.GetKeyDown(KeyCode.V))
             {
@@ -214,7 +259,7 @@ namespace ForestSurvival
                 orbitYaw = orbitPitch = 0;
             }
             float sensitivity = (IsAiming ? 1.05f : 2f) * GamePreferences.Sensitivity;
-            bool freeLook = !firstPerson && !GunEquipped && !KnifeEquipped && Input.GetMouseButton(1);
+            bool freeLook = !firstPerson && !GunEquipped && !KnifeEquipped && !Punching && Input.GetMouseButton(1);
             if (freeLook)
             {
                 orbitYaw = Mathf.DeltaAngle(0, orbitYaw + Input.GetAxis("Mouse X") * sensitivity);
@@ -280,7 +325,11 @@ namespace ForestSurvival
                 if (battery <= 0) flashlight.enabled = false;
             }
             if (IsStunned) return;
-            if (Input.GetMouseButtonDown(0)) SkipKnifeDraw();
+            if (Input.GetMouseButtonDown(0))
+            {
+                if (KnifeEquipped) SkipKnifeDraw();
+                else if (!GunEquipped) BeginPunch();
+            }
             if (KnifeEquipped && Input.GetMouseButtonDown(1)) BeginKnifeDeflect();
             if (Input.GetKeyDown(KeyCode.Q)) UseFood();
             if (Input.GetKeyDown(KeyCode.B)) UseBattery();
@@ -311,6 +360,7 @@ namespace ForestSurvival
         {
             if (!CanAct || dt <= 0) return;
             deflect.Tick(dt);
+            drawRemaining = Mathf.Max(0, drawRemaining - dt);
             flourishRemaining = Mathf.Max(0, flourishRemaining - dt);
             if (KnifeStowing && flourishRemaining <= 0)
             {
@@ -333,6 +383,12 @@ namespace ForestSurvival
                 float before = KnifeAttackProgress;
                 knifeRemaining = Mathf.Max(0, knifeRemaining - dt);
                 if (before < KnifeHitProgress && KnifeAttackProgress >= KnifeHitProgress) pendingKnifeHit = true;
+            }
+            if (Punching)
+            {
+                float before = PunchProgress;
+                punchRemaining = Mathf.Max(0, punchRemaining - dt);
+                if (before < PunchContactProgress && PunchProgress >= PunchContactProgress) pendingPunchHit = true;
             }
         }
 
@@ -370,17 +426,9 @@ namespace ForestSurvival
             if (pendingKnifeHit)
             {
                 pendingKnifeHit = false;
-                if (KnifeEquipped && Physics.SphereCast(eye, .18f, view.transform.forward, out RaycastHit melee, 1.65f, WorldMask, QueryTriggerInteraction.Ignore))
-                {
-                    IDamageable target = melee.collider.GetComponentInParent<IDamageable>();
-                    if (target != null)
-                    {
-                        target.TakeDamage(35, melee.point);
-                        HitMarkerUntil = Time.time + .15f;
-                        if (sounds != null) sounds.MeleeHit();
-                    }
-                }
+                if (KnifeEquipped) ResolveMeleeHit(eye, .18f, 1.65f, 35);
             }
+            ResolvePunchHit(eye);
             prompt = "";
             if (IsStunned) { selectedLoot = null; return; }
             Ray ray = view.ViewportPointToRay(new Vector3(.5f, .5f));
@@ -421,7 +469,7 @@ namespace ForestSurvival
                     BeginKnifeAttack();
                     return;
                 }
-                if (GunEquipped)
+                if (GunEquipped && !GunDrawing)
                 {
                     if (magazine > 0)
                     {
@@ -447,9 +495,33 @@ namespace ForestSurvival
             }
         }
 
+        void ResolvePunchHit(Vector3 origin)
+        {
+            if (pendingPunchHit)
+            {
+                pendingPunchHit = false;
+                if (!GunEquipped && !KnifeEquipped && !Healing && !IsStunned) ResolveMeleeHit(origin, .22f, 1.2f, 15);
+            }
+            if (queuedPunch && !Punching)
+            {
+                queuedPunch = false;
+                BeginPunch();
+            }
+        }
+
+        void ResolveMeleeHit(Vector3 origin, float radius, float range, float damage)
+        {
+            if (!Physics.SphereCast(origin, radius, view.transform.forward, out RaycastHit hit, range, WorldMask, QueryTriggerInteraction.Ignore)) return;
+            IDamageable target = hit.collider.GetComponentInParent<IDamageable>();
+            if (target == null || ReferenceEquals(target, this)) return;
+            target.TakeDamage(damage, hit.point);
+            HitMarkerUntil = Time.time + .15f;
+            if (sounds != null) sounds.MeleeHit();
+        }
+
         void FireRound(Ray ray, Vector3 eye)
         {
-            if (!CanAct || IsStunned || !ForestRound.Active.IsPlaying || InventoryOpen || Healing || !GunEquipped || Reloading || magazine <= 0 || Time.time < nextShot) return;
+            if (!CanAct || IsStunned || !ForestRound.Active.IsPlaying || InventoryOpen || Healing || !GunEquipped || GunDrawing || Reloading || magazine <= 0 || Time.time < nextShot) return;
             // Check before ammo, sound, tracer and damage: a denied shot has no side effects.
             if (!stamina.TrySpend(RifleSelected ? stamina.rifleShotCost : stamina.pistolShotCost)) return;
             magazine--; nextShot = Time.time + (RifleSelected ? .10f : .22f);
@@ -568,6 +640,7 @@ namespace ForestSurvival
             impactVelocity = direction.normalized * Mathf.Clamp(force, 0, 12);
             stunRemaining = Mathf.Max(stunRemaining, stun);
             knifeRemaining = 0; pendingKnifeHit = false;
+            CancelPunch();
             impactShake = 1;
             blockFireUntilRelease = true;
             ShakeGroundSmash(1);
@@ -635,7 +708,7 @@ namespace ForestSurvival
         }
         public void BeginReload()
         {
-            if (!CanAct || Healing || KnifeEquipped || Reloading) return;
+            if (!CanAct || Healing || KnifeEquipped || GunDrawing || Reloading) return;
             if (!HasSelectedWeapon) { Notify("No gun equipped."); return; }
             if (gunHolstered)
             {
@@ -659,7 +732,8 @@ namespace ForestSurvival
             if (health >= 100) { Notify("Health full. Save the injector."); return; }
             bool used = slot < 0 ? Inventory.Consume(SupplyKind.Food, 1) : Inventory[slot].Kind == SupplyKind.Food && Inventory.RemoveAt(slot, 1);
             if (!used) { Notify("No healing items remaining."); return; }
-            reloadRemaining = 0; if (sounds != null) sounds.CancelReload();
+            CancelPunch();
+            reloadRemaining = 0; drawRemaining = 0; if (sounds != null) sounds.CancelReload();
             healingRemaining = HealDuration; healingApplied = false; blockFireUntilRelease = true;
             deflect.Cancel();
             if (KnifeStowing) { KnifeEquipped = false; KnifeStowing = false; }

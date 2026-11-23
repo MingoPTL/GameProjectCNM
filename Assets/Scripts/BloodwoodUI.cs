@@ -12,6 +12,7 @@ namespace ForestSurvival
         public static readonly Color Red = new Color(.63f, .13f, .11f);
         public static readonly Color Amber = new Color(.8f, .61f, .33f);
         public static readonly Color Stamina = new Color(.36f, .5f, .24f);
+        static readonly Texture2D[] salvageIcons = new Texture2D[(int)LootItem.Kind.Knife + 1];
 
         public static void Fill(Rect rect, Color color)
         {
@@ -83,6 +84,8 @@ namespace ForestSurvival
 
         public static void SupplyIcon(Rect rect, SupplyKind kind)
         {
+            LootItem.Kind loot = kind == SupplyKind.Ammo ? LootItem.Kind.Ammo : kind == SupplyKind.Food ? LootItem.Kind.Food : LootItem.Kind.Battery;
+            if (SalvageIcon(rect, loot)) return;
             Color color = kind == SupplyKind.Food ? Ivory : kind == SupplyKind.Ammo ? Amber : Muted;
             if (kind == SupplyKind.Food)
             {
@@ -113,6 +116,24 @@ namespace ForestSurvival
                 Fill(new Rect(rect.center.x - 1, rect.center.y - 6, 2, 12), color);
                 Fill(new Rect(rect.center.x - 6, rect.center.y - 1, 12, 2), color);
             }
+        }
+
+        internal static bool SalvageIcon(Rect rect, LootItem.Kind kind)
+        {
+            string key = LootItem.SalvageKey(kind);
+            if (key == null) return false;
+
+            ref Texture2D texture = ref salvageIcons[(int)kind];
+            if (texture == null) texture = Resources.Load<Texture2D>("Salvage/" + key + "Icon");
+            if (texture == null) return false;
+            if (Event.current.type == EventType.Repaint)
+            {
+                Color previous = GUI.color;
+                GUI.color = Color.white;
+                GUI.DrawTexture(rect, texture, ScaleMode.ScaleToFit);
+                GUI.color = previous;
+            }
+            return true;
         }
 
         public static void KnifeIcon(Rect rect, Color color)

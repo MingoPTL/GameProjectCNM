@@ -17,6 +17,7 @@ namespace ForestSurvival
         public Vector3 BladeTip => (firstPersonView ? views[active] : worlds[active]).BladeTip;
         public Vector3 RightHand => worlds[active].RightHand.position;
         public Vector3 LeftHand => worlds[active].LeftHand.position;
+        internal BurnerModel ActiveView => views[active];
         public Quaternion HandRotation => worlds[active].transform.rotation;
         public bool RifleGrip => active == 0;
 
@@ -74,7 +75,9 @@ namespace ForestSurvival
             firstPersonView = firstPerson;
             active = player.Healing ? 3 : player.KnifeEquipped ? 2 : player.RifleSelected ? 0 : 1;
             bool equipped = player.Healing || player.KnifeEquipped || player.GunEquipped;
-            if (active != 0 || !equipped || reloading)
+            bool drawing = player.GunDrawing;
+            if (drawing) aiming = 0;
+            if (active != 0 || !equipped || reloading || drawing)
                 rifleKick = rifleKickVelocity = rifleSide = rifleSideVelocity = 0;
             for (int i = 0; i < 4; i++)
             { views[i].gameObject.SetActive(equipped && firstPerson && i == active); worlds[i].gameObject.SetActive(equipped && !firstPerson && i == active); }
@@ -85,8 +88,16 @@ namespace ForestSurvival
             Vector3 hip = new Vector3(0, -.015f, .04f);
             view.transform.localPosition = active < 2 ? Vector3.Lerp(hip, BurnerModel.Vector(view.Data.aimPosition), aiming) : new Vector3(0, -.015f, .04f);
             view.transform.localRotation = Quaternion.identity;
+            Vector3 drawOffset = Vector3.zero;
             Vector3 recoilOffset = Vector3.zero;
-            if (active == 0 && equipped && !reloading)
+            if (drawing)
+            {
+                float lowered = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0, .68f, player.GunDrawProgress));
+                drawOffset = new Vector3(active == 0 ? .10f : .16f, -.26f, -.075f) * lowered;
+                view.transform.localPosition += drawOffset;
+                view.transform.localRotation = Quaternion.Euler(27f * lowered, -11f * lowered, 9f * lowered);
+            }
+            else if (active == 0 && equipped && !reloading)
             {
                 float strength = Mathf.Lerp(1, .45f, aiming);
                 recoilOffset = new Vector3(rifleSide * .002f, rifleKick * .0015f, -rifleKick * .014f) * strength;
@@ -100,6 +111,7 @@ namespace ForestSurvival
             Quaternion rotation = player.BodyLookRotation;
             Vector3 shoulder = player.transform.position + Vector3.up * (1.43f - (fit != null ? fit.crouchDrop : .55f) * player.CrouchAmount);
             Vector3 position = active == 0 ? new Vector3(.20f, -.20f, .10f) : active == 1 ? new Vector3(.22f, -.07f, .36f) : new Vector3(.22f, -.17f, .32f);
+            position += drawOffset * .75f;
             if (fit != null) position += fit.Offset(active);
             Quaternion worldRotation = rotation * view.transform.localRotation;
             worlds[active].transform.localScale = Vector3.one * (fit != null ? fit.worldWeaponScale : 1);
@@ -117,12 +129,13 @@ namespace ForestSurvival
             { motion = 2 + player.KnifeAttackVariant * 5; range = player.KnifeAttackVariant == 0 ? model.Data.attack : model.Data.attack2; t = player.KnifeAttackProgress; }
             else if (player.KnifeEquipped && player.KnifeFlourishing)
             { motion = player.KnifeOpening ? 3 : 4; range = player.KnifeOpening ? model.Data.draw : model.Data.holster; t = player.KnifeFlourishProgress; }
+            else if (active < 2 && player.GunDrawing) { motion = 9; range = model.Data.draw; t = player.GunDrawProgress; }
             else if (active < 2 && reloading) { motion = 5 + player.ReloadVariant; range = player.ReloadVariant == 0 ? model.Data.reload1 : model.Data.reload2; t = progress; }
             // AKM recoil is a continuous whole-rig spring; do not restart its long
             // demonstration take every 0.1 seconds. Beretta retains its authored shot.
             else if (active == 1 && shotWeapon == active && shotTime < BurnerModel.ShotDuration(model.Data))
             { motion = 10 + shotId; range = model.Data.shoot; t = shotTime / BurnerModel.ShotDuration(model.Data); }
-            float blendSeconds = motion >= 10 ? .035f : .18f;
+            float blendSeconds = motion == 9 ? 0 : motion >= 10 ? .035f : .18f;
             if (player.KnifeDeflecting) blendSeconds = .04f;
             if (player.KnifeEquipped && player.KnifeAttacking) blendSeconds /= Survivor.KnifeAttackSpeed;
             else if (player.KnifeEquipped && player.KnifeFlourishing) blendSeconds /= Survivor.KnifeFlourishSpeed;

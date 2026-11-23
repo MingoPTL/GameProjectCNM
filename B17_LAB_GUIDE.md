@@ -1,5 +1,44 @@
 # B-17 / Military Biological Laboratory
 
+## Chạy trên Windows không dùng Docker
+
+Máy này dùng Ollama cho Windows và môi trường Python 3.11 riêng tại
+`.local/emma-python` (được tạo bằng Miniconda, không sửa môi trường base).
+Model là `qwen2.5:7b`, khoảng 4,7 GB, lưu tại `E:\Ollama\Models`.
+Ứng dụng Ollama được cài tại `E:\Ollama\App`. Đường dẫn riêng của máy
+được lưu trong `.local/emma-config.json` (không đưa lên Git).
+Biến người dùng `OLLAMA_MODELS` cũng trỏ tới `E:\Ollama\Models`, để ứng dụng
+Ollama dùng cùng model khi mở ngoài script. Ổ E cần có sẵn khi chạy Emma.
+
+Mỗi lần chơi, nhấp đúp `start-emma.bat` ở thư mục gốc project.
+Script tự khởi động Ollama nếu cần, kiểm tra model rồi chạy Emma tại
+`http://127.0.0.1:8017`. Giữ cửa sổ service mở, sau đó mở Unity,
+chạy `ForestPrototype`, New Game và nhấn T. Không cần mở IDE.
+
+Nhấn Ctrl+C trong cửa sổ service để dừng Emma. Ollama là tiến trình riêng;
+nếu đang dùng ứng dụng Ollama, chọn Quit tại biểu tượng khay hệ thống
+khi không cần AI nữa. Nếu script tự chạy `ollama serve`, tiến trình đó
+cũng sẽ được dừng khi script kết thúc bình thường.
+
+Để dựng lại môi trường nếu chuyển máy (cần Miniconda/Conda và Ollama):
+
+```powershell
+# Tại thư mục gốc project; dùng terminal đã có lệnh conda.
+conda create --prefix .local/emma-python python=3.11 pip --yes
+.\.local\emma-python\python.exe -m pip install -r Tools/EmmaRadio/requirements.txt
+ollama pull qwen2.5:7b
+cd Tools/EmmaRadio
+..\..\.local\emma-python\python.exe radio.py download
+cd ../..
+.\start-emma.bat
+```
+
+Kiểm tra từ PowerShell khác:
+`Invoke-RestMethod http://127.0.0.1:8017/chat/health`.
+Kết quả cần có `ready: True`, `model: qwen2.5:7b`.
+Các biến kết nối được đặt trong script cho phiên chạy hiện tại;
+không cần đổi endpoint trong Unity hay cấu hình Docker.
+
 ## Chạy thử cùng team
 
 Mở Docker Desktop, chờ Engine chạy rồi mở PowerShell trong thư mục gốc của repo.

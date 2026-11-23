@@ -16,6 +16,12 @@
 .env
 .env.*
 !.env.example
+/.local/
+/Tools/EmmaRadio/.venv/
+/Tools/EmmaRadio/__pycache__/
+/Tools/EmmaRadio/encoder.onnx
+/Tools/EmmaRadio/tokenizer.json
+/Tools/EmmaRadio/revision.txt
 
 # External high-poly FBX used only to rebuild the isolated new-model trial.
 # Native meshes, extracted textures and prefabs remain versioned and playable.
