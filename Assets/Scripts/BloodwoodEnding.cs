@@ -26,6 +26,7 @@ namespace ForestSurvival
         Transform lamp, surface;
         Light readingLight;
         GameObject actors;
+        GameObject wardBale;
         int shot;
         float age, duration;
         GUIStyle caption;
@@ -44,7 +45,17 @@ namespace ForestSurvival
             actors.transform.SetParent(transform.parent,false);
             PlaceActor(round.Expedition.Lab.EmmaModel.gameObject, -.18f);
             var appearance=round.player.GetComponent<PlayerAppearance>();
-            if(appearance!=null && appearance.Model!=null) PlaceActor(appearance.Model,.78f);
+            if(appearance!=null && appearance.Model!=null)
+            {
+                var exteriorBale=PlaceActor(appearance.Model,.78f);
+                wardBale=Instantiate(exteriorBale,actors.transform.parent);
+                wardBale.name="Bale in isolation ward";
+                var lab=round.Expedition.Lab;
+                wardBale.transform.SetPositionAndRotation(
+                    lab.EmmaPosition+lab.transform.TransformDirection(new Vector3(-.28f,0,-1.8f)),
+                    Quaternion.LookRotation(lab.transform.TransformDirection(new Vector3(.28f,0,1.8f))));
+                wardBale.SetActive(false);
+            }
             actors.SetActive(false);
             lamp=new GameObject("Extraction searchlight").transform;
             lamp.SetParent(actors.transform,false);
@@ -61,7 +72,7 @@ namespace ForestSurvival
             rotor.clip=Resources.Load<AudioClip>("BiologicalLab/Ending/Rotors");
             StartShot(0);
         }
-        void PlaceActor(GameObject original,float offset)
+        GameObject PlaceActor(GameObject original,float offset)
         {
             var actor=Instantiate(original,actors.transform);
             Vector3 p=surface.TransformPoint(new Vector3(offset,0,1.5f));
@@ -70,15 +81,17 @@ namespace ForestSurvival
             actor.SetActive(true);
             foreach(var part in actor.GetComponentsInChildren<Transform>(true))part.gameObject.layer=0;
             foreach(var mesh in actor.GetComponentsInChildren<Renderer>())mesh.enabled=true;
+            return actor;
         }
         void StartShot(int index)
         {
             shot=index;age=0;
+            if(wardBale!=null)wardBale.SetActive(shot==1);
             speech.Stop();
             speech.clip=Resources.Load<AudioClip>("BiologicalLab/Ending/Line"+(shot+1));
             duration=Mathf.Max(6,speech.clip!=null?speech.clip.length+1.6f:8);
             if(speech.clip!=null)speech.PlayDelayed(.4f);
-            if(shot==2){actors.SetActive(true);readingLight.enabled=false;rotor.volume=.04f;if(rotor.clip!=null)rotor.Play();}
+            if(shot==2){actors.SetActive(true);readingLight.enabled=false;rotor.volume=.286f;if(rotor.clip!=null)rotor.Play();}
             if(shot==3){actors.SetActive(false);duration+=2.4f;}
             Frame();
         }
@@ -101,15 +114,15 @@ namespace ForestSurvival
                 focus=lab.EmmaPosition+Vector3.up*1.44f;
                 eye=focus+new Vector3(.32f-.14f*t,.09f,-1.50f+.22f*t);
             }else if(shot==1){
-                eye=lab.EmmaPosition+new Vector3(1.05f,1.65f,1.55f-t*.64f);
-                focus=lab.transform.TransformPoint(new Vector3(-.45f,1.45f,23.4f));
+                eye=lab.EmmaPosition+lab.transform.TransformDirection(new Vector3(.64f,1.60f,.85f-.16f*t));
+                focus=(wardBale!=null?wardBale.transform.position:lab.EmmaPosition-lab.transform.forward*1.8f)+Vector3.up*1.48f;
             }else{
                 focus=surface.TransformPoint(new Vector3(0,1.2f,1.5f));
                 eye=surface.TransformPoint(shot==2?new Vector3(1.5f-t*.65f,1.9f+.45f*t,5.4f):
                     Vector3.Lerp(new Vector3(1.2f,4,6),new Vector3(2,23,10),t));
                 lamp.position=surface.TransformPoint(new Vector3(3-5*t,9,5));
                 lamp.LookAt(focus);
-                rotor.volume=shot==2?Mathf.Lerp(.04f,.34f,t):.34f*(1-t);
+                rotor.volume=shot==2?Mathf.Lerp(.286f,.546f,t):.546f*(1-t);
             }
             lens.fieldOfView=shot<2?46:55;
             lens.transform.SetPositionAndRotation(eye,Quaternion.LookRotation(focus-eye));
@@ -130,6 +143,6 @@ namespace ForestSurvival
             if(credits) GUI.Label(new Rect(0,h*.37f,w,h*.26f),"BLOODWOOD SURVIVAL\n"+GameLanguage.Choose("End","Hết"),caption);
             else GUI.Label(new Rect(w*.07f,h-bar,w*.86f,bar),GameLanguage.Choose(English[shot],Vietnamese[shot]),caption);
         }
-        void OnDestroy(){if(actors!=null)Destroy(actors);}
+        void OnDestroy(){if(actors!=null)Destroy(actors);if(wardBale!=null)Destroy(wardBale);}
     }
 }
