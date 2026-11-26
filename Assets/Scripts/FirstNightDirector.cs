@@ -131,7 +131,7 @@ namespace ForestSurvival
                         Boss=round.SpawnNightEnemy(true,guarding?(Vector3?)gateSpawn:null);
                         if(Boss!=null){enemies.Add(Boss);bossSpawned=true;}
                     }
-                    if(bossSpawned)Announce(BossBanner);else spawnWait=1;
+                    if(bossSpawned){Announce(BossBanner);round.GetComponent<MissionControl>()?.Encounter();}else spawnWait=1;
                 }
             }
             else if (CurrentPhase == Phase.Dawn && PhaseTime >= 5)

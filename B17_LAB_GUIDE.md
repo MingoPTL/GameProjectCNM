@@ -170,3 +170,17 @@ it opens scenes, enters Play Mode, captures PNGs and exits the Editor.
 Checks cover a complete route to the entrance, module counts, unobstructed
 entry and side aisles, and the airlock roundtrip. This is not a full playthrough
 or a performance benchmark on a built player.
+
+## B-17 Mission Control — dashboard Adafruit IO
+
+Chạy trên cùng máy Windows với Unity Editor hoặc bản game Windows. Dùng một phiên game và một bridge cho mỗi buổi demo. Game lưu các mốc dưới dạng JSON trong `%LOCALAPPDATA%\Bloodwood\MissionControl`. Bridge gửi lần lượt lên Adafruit IO và chuyển yêu cầu từ dashboard về game. Máy chơi có thể mất mạng và gửi bù sau. Khóa AIO chỉ được dùng trong tiến trình Python.
+
+1. Đăng nhập https://io.adafruit.com và mở **My Key** để xem username cùng Active Key. Cần đủ chỗ cho 7 feed mới trong tài khoản.
+2. Từ thư mục project, chạy **start-mission-control.bat** trên máy có Python 3. Lần đầu trình chạy tạo môi trường Python trong Library và tải SDK. Nhập username rồi nhập key tại lời nhắc ẩn. Có thể dùng hai biến môi trường ADAFRUIT_IO_USERNAME và ADAFRUIT_IO_KEY. Giữ cửa sổ này mở.
+3. Mở URL dashboard mà cửa sổ in ra. Script tạo dashboard riêng **B-17 Mission Control**, các feed và các block còn thiếu. Để xem dashboard riêng trên điện thoại, đăng nhập cùng tài khoản.
+4. Chơi New Game. Sau khi intro kết thúc, kiểm tra ô trạng thái và nhật ký khi Bale khôi phục từng trạm. Khi boss xuất hiện rồi bị hạ, nhật ký ghi tên boss và thời gian trận đánh. Khi nhân vật chết, nhật ký ghi Bale fell.
+5. Nhấn **Request Sitrep** trên dashboard trong lúc chơi. Bridge kiểm tra nút mỗi 8 giây. Unity lấy HP, số trạm và trạng thái ngay khi nhận lệnh. Ô **Bale's field report** hiện phản hồi sau khi bridge gửi xong các sự kiện đang xếp hàng.
+6. Đồng hồ tính thời gian chơi từ lúc nhận điều khiển, dừng trong menu tạm dừng và chốt ở lúc mở cửa cách ly. Khi tương tác cứu được Emma, dashboard nhận thời gian hoàn thành dạng giây, biểu đồ các lần thắng và kỷ lục của máy chơi. Checkpoint xem phim mang nhãn **[DEMO]** và chỉ cập nhật trạng thái cùng nhật ký.
+7. Khi báo cáo, chụp màn hình game cạnh dashboard, rồi mở hai feed b17-request và b17-sitrep để đối chiếu thời điểm yêu cầu và phản hồi. Dùng một lượt New Game hoàn chỉnh để có điểm thật trên biểu đồ.
+
+Nếu chưa thấy dữ liệu, kiểm tra bridge đang chạy dưới cùng tài khoản Windows với game, tên tài khoản Adafruit, quyền của key và số feed còn trống. Bridge giãn các lần ghi và giữ sự kiện đang chờ khi mất mạng. Có thể cấu hình B17_SPOOL_DIR riêng ở cả hai tiến trình để tách dữ liệu kiểm thử.

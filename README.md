@@ -236,3 +236,12 @@ Mở `Assets/Scenes/BossNaiModelTrialArena.unity` rồi Play. Model FBX mới c�
 Đã kiểm tra trong Unity Play Mode: hai đạn thả sau khoảng 2 s, hai impact, nhận 18 HP từ lượt cầu lửa, knockback 3,9 đẩy khoảng 0,59 m, nháy đỏ 0,75; một smash, nhảy cao 3,32 m, ngực tăng sáng đúng pha. Cả hai tay gây 24 HP trong tầm mới 1,79 m, contact phase 0,49; đứng cách 3,6 m không bị trúng. Kiểm tra 30 tư thế phát hiện kéo nhọn mesh, giữ chiều dài tay/chân và giới hạn cúi thân. Console không có lỗi trong lượt kiểm tra. Chưa xuất standalone build cho arena này.
 
 Ngày 26/10: đã kiểm tra cào 1,7x cho cả hai tay, trúng 24 HP trong tầm và không trúng ngoài tầm; chạy luồng đêm đầu tới chiến thắng với cả boss nai mới và boss nhện. Baseline dựng asset được lưu riêng trong Editor để không nhân lặp kích thước/tốc độ khi dựng lại.
+
+## Adafruit IO · B-17 Mission Control
+
+1. Trên máy Windows chạy game, cài Python 3 có lệnh `python` trong PATH. Chuẩn bị tài khoản Adafruit IO và dung lượng cho 7 feed. Mỗi buổi demo dùng một máy chạy bridge.
+2. Mở [start-mission-control.bat](start-mission-control.bat). Lần đầu script tạo môi trường Python và cài SDK. Nhập username và Active Key tại lời nhắc ẩn trên máy. Giữ cửa sổ mở và truy cập đường dẫn dashboard được in ra. Không đưa key vào Git.
+3. Chọn **New Game**. Khi Bale tỉnh lại, kiểm tra **Mission status**. Khôi phục trạm để thấy **Mission log** thay đổi. Nhấn **Request Sitrep** rồi xem HP và số trạm trong **Bale's field report**. Bridge kiểm tra lệnh mỗi 8 giây.
+4. Hạ boss để xem **Guardian encounters**. Mở buồng cách ly và cứu Emma để cập nhật **Last rescue and personal best** cùng biểu đồ **Rescue times (seconds)**. Lượt xem nhanh đoạn kết được đánh dấu DEMO và loại khỏi thành tích.
+
+Unity và bridge cần chạy dưới cùng tài khoản Windows. Nếu dashboard trống, xem lỗi ở cửa sổ bridge và kiểm tra hàng đợi tại `%LOCALAPPDATA%\Bloodwood\MissionControl`. [Hướng dẫn demo và xử lý sự cố](B17_LAB_GUIDE.md).

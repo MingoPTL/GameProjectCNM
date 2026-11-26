@@ -54,7 +54,7 @@ namespace ForestSurvival
             if (crashSiteOpening) lightingBlend=.9f;
             UpdateLighting();
             Menu = gameObject.AddComponent<GameMenu>();
-            if(crashSiteOpening) Expedition = gameObject.AddComponent<EmmaLabExpedition>();
+            if(crashSiteOpening) { Expedition = gameObject.AddComponent<EmmaLabExpedition>(); gameObject.AddComponent<MissionControl>(); }
         }
 
         Material Mat(Color color)

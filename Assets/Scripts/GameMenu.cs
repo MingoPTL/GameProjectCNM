@@ -129,7 +129,7 @@ namespace ForestSurvival
             round.player.SetMenuPaused(!IsPlaying);
         }
 
-        public void Resume() { Show(Page.Playing); }
+        public void Resume() { Show(Page.Playing); round.GetComponent<MissionControl>()?.Begin(); }
 
         public bool TryBeginEndingPreview()
         {

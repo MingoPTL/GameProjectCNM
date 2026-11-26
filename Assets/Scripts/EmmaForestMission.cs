@@ -40,7 +40,7 @@ namespace ForestSurvival
         public bool TryRelay()
         {
             if(Inside||distanceToRelay>=3)return false;
-            RestoredRelays++;useCooldown=1;
+            RestoredRelays++;useCooldown=1;round.GetComponent<MissionControl>()?.Relay(RestoredRelays);
             if(RestoredRelays==1)round.NightDirector.BeginNight();
             Guide();return true;
         }

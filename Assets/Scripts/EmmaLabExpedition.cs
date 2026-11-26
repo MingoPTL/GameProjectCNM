@@ -130,10 +130,12 @@ namespace ForestSurvival
             EnterAt(Lab.Entry);
         }
 
+        public bool EndingPreview { get; private set; }
         internal bool TryEnterEndingCheckpoint()
         {
             if (!Ready || Inside || !round.player.CanAct || !round.NightDirector.TrySkipToAfterGuardian())
                 return false;
+            EndingPreview = true;
             RestoredRelays = relays.Length;
             GateOpen = true;
             EnterAt(Lab.Console - Lab.transform.forward * 1.6f + Vector3.up * .1f);
