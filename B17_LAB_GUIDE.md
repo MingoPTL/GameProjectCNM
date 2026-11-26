@@ -81,6 +81,17 @@ WASD/mouse fly camera, Q/E height, Shift fast, Escape releases cursor.
 The environment is generated on Play; an empty-looking edit scene is expected.
 This preview is for inspecting art, not combat.
 
+## Android AR demo
+
+- In Unity, switch the active Build Profile to Android and choose **Forest Survival → B-17 → Build AR Demo APK**. The APK is saved to `Builds/Android/Bloodwood-B17-AR.apk`.
+- Print `Assets/AR/B17Marker.png` with the image **13 cm wide** and place it flat on a well-lit table. Install the APK on an ARCore-supported Android device with Google Play Services for AR.
+- Open the APK, allow camera access and frame the printed image. The open-roof lab appears on the card. Move around it to look inside or tap **Mở buồng cách ly** to open Emma's door.
+
+### Camera-only AR demo (AprilTag)
+
+- For Android phones without ARCore, switch to Android and choose **Forest Survival → B-17 → Build Camera Marker APK**. This creates `Builds/Android/Bloodwood-B17-Camera-AR.apk`, a separate app called **Bloodwood B-17 Camera**.
+- Open or print `Assets/AR/B17CameraMarker.png` at **14 cm wide**. Allow the rear camera and point it at the full black-and-white square. This build uses [AprilTag](https://github.com/keijiro/jp.keijiro.apriltag), with tag 0 from the [Standard 41h12 tag set](https://github.com/AprilRobotics/apriltag-imgs/tree/master/tagStandard41h12).
+
 ## Contents and implementation
 
 The 28 × 48 m research hall leads to a separate 9 × 8 m patient isolation suite.

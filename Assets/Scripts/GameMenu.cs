@@ -297,7 +297,17 @@ namespace ForestSurvival
             if (TitleLink(new Rect(x + 102, top + 457, 310, 44), "SETTINGS")) { OpenSettings(); return; }
             if (TitleLink(new Rect(x + 102, top + 505, 310, 44), "ABOUT")) { Show(Page.Credits); return; }
             if (TitleLink(new Rect(x + 102, top + 553, 310, 44), "QUIT")) Quit();
+#if UNITY_ANDROID
+            if (Application.CanStreamedLevelBeLoaded(B17ARViewer.SceneName) &&
+                TitleLink(new Rect(x + 102, top + 595, 340, 29), GameLanguage.Choose("VIEW B-17 IN AR", "XEM PHÒNG B-17 AR")))
+            {
+                Time.timeScale = 1;
+                SceneManager.LoadScene(B17ARViewer.SceneName);
+                return;
+            }
+#else
             Fill(new Rect(x + 103, top + 618, 260, 1), new Color(.45f, .40f, .32f, .45f));
+#endif
             if (round.Expedition != null && round.Expedition.Ready &&
                 TitleLink(new Rect(x + 102, top + 624, 340, 44), GameLanguage.Choose("PREVIEW ENDING", "XEM THỬ ĐOẠN KẾT")))
             {

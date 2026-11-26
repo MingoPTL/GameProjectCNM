@@ -12,6 +12,7 @@ namespace ForestSurvival
             var olive=Mat("Field case olive",new Color(.27f,.29f,.16f),.36f,.32f);
             foreach(var painted in new[]{steel,dark,enamel,primer,olive})
             {
+                if(!painted.HasProperty("_Patina"))continue;
                 painted.SetTexture("_Patina",patina);
                 painted.SetFloat("_Wear",painted==enamel?.45f:.83f);
             }

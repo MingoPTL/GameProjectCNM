@@ -298,12 +298,24 @@ namespace ForestSurvival
         }
         public void Tracer(Vector3 from, Vector3 to)
         {
-            GameObject obj = new GameObject("Shot trail"); obj.transform.SetParent(transform);
-            LineRenderer line = obj.AddComponent<LineRenderer>(); line.sharedMaterial = tracerMaterial;
-            line.startColor = new Color(1f, 0.9f, 0.3f, 1f);
-            line.endColor = new Color(1f, 0.5f, 0.1f, 0.7f);
-            line.startWidth = .045f; line.endWidth = .015f;
-            line.positionCount = 2; line.SetPosition(0, from); line.SetPosition(1, to); Destroy(obj, .1f);
+            const float muzzleClearance = .35f;
+            const float maxStreakDistance = 3.2f;
+            Vector3 streak = Vector3.ClampMagnitude(to - from, maxStreakDistance);
+            float streakDistance = streak.magnitude;
+            if (streakDistance <= muzzleClearance) return;
+
+            var trail = new GameObject("Shot trail");
+            trail.transform.SetParent(transform, false);
+            var line = trail.AddComponent<LineRenderer>();
+            line.sharedMaterial = tracerMaterial;
+            line.startColor = new Color(.84f, .82f, .78f, 0f);
+            line.endColor = new Color(1f, .94f, .84f, .48f);
+            line.startWidth = .003f;
+            line.endWidth = .011f;
+            line.positionCount = 2;
+            line.SetPosition(0, from + streak * (muzzleClearance / streakDistance));
+            line.SetPosition(1, from + streak);
+            Destroy(trail, .045f);
         }
 
         void OnDestroy()

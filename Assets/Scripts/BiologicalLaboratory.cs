@@ -17,6 +17,7 @@ namespace ForestSurvival
         public int Chambers { get; private set; }
         Transform isolationDoor;
         bool isolationReleased;
+        bool tabletop;
         Transform emma;
         public Transform EmmaModel => emma;
         public Vector3 EmmaPosition => emma.position;
@@ -27,8 +28,9 @@ namespace ForestSurvival
             isolationDoor.localPosition+=Vector3.right*3.25f;
             Physics.SyncTransforms();
         }
-        public void Build()
+        public void Build(bool tabletop = false)
         {
+            this.tabletop = tabletop;
             steel=Mat("Worn steel",new Color(.48f,.53f,.51f),.65f,.34f);
             steel.mainTexture=Resources.Load<Texture2D>("BiologicalLab/MetalColor");
             var normal=Resources.Load<Texture2D>("BiologicalLab/MetalNormal");
@@ -64,13 +66,13 @@ namespace ForestSurvival
             for(int i=0;i<4;i++)Cable(new Vector3(-1.3f+i*.12f,.065f,1),new Vector3(-3+i*.1f,.065f,5),new Vector3(-5,.065f,7+i*.13f),.035f);
             Mist(new Vector3(5,4.3f,6),new Color(.65f,.75f,.68f,.12f),false);
             Mist(new Vector3(-5,4.3f,-3),new Color(.65f,.75f,.68f,.09f),false);
-            BuildHum();
+            if (!tabletop) BuildHum();
             BatchOpaque();
         }
         Material Mat(string n,Color c,float metal,float smooth,float emission=0)
         {
-            var m=new Material(Shader.Find(c.a<.99f?"Standard":"Bloodwood/B17 Surface")){name=n,color=c,enableInstancing=true};
-            m.SetFloat("_Metallic",metal);m.SetFloat("_Glossiness",smooth);
+            var m=new Material(Shader.Find(tabletop||c.a<.99f?"Standard":"Bloodwood/B17 Surface")){name=n,color=c,enableInstancing=true};
+            m.SetFloat("_Metallic",tabletop?metal*.4f:metal);m.SetFloat("_Glossiness",smooth);
             if(m.HasProperty("_LabOrigin"))m.SetVector("_LabOrigin",transform.position);
             if(emission>0){m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",c*emission);}
             owned.Add(m);return m;
@@ -84,7 +86,7 @@ namespace ForestSurvival
         {
             var g=GameObject.CreatePrimitive(type);g.name=n;g.transform.SetParent(p,false);g.transform.localPosition=at;g.transform.localScale=size;
             g.GetComponent<Renderer>().sharedMaterial=m;
-            if(!solid){var c=g.GetComponent<Collider>();c.enabled=false;Destroy(c);}
+            if(!solid||tabletop){var c=g.GetComponent<Collider>();c.enabled=false;Destroy(c);}
             return g;
         }
         GameObject Box(string n,Vector3 at,Vector3 size,Material m,bool solid=false)=>Shape(n,PrimitiveType.Cube,transform,at,size,m,solid);
@@ -127,9 +129,12 @@ namespace ForestSurvival
                 }
             }
             Box("Surface bulkhead",new Vector3(0,2.9f,-24),new Vector3(28,5.8f,.4f),steel,true);
-            Box("Ceiling",new Vector3(0,5.8f,0),new Vector3(28,.25f,48),dark,true);
-            for(int z=-22;z<=22;z+=4)Box("Overhead structural beam",new Vector3(0,5.55f,z),new Vector3(28,.35f,.22f),steel);
-            for(int x=-1;x<=1;x++)Pipe(transform,new Vector3(x*.45f,5.35f,-23),new Vector3(x*.45f,5.35f,23),.065f,rubber);
+            if(!tabletop)
+            {
+                Box("Ceiling",new Vector3(0,5.8f,0),new Vector3(28,.25f,48),dark,true);
+                for(int z=-22;z<=22;z+=4)Box("Overhead structural beam",new Vector3(0,5.55f,z),new Vector3(28,.35f,.22f),steel);
+                for(int x=-1;x<=1;x++)Pipe(transform,new Vector3(x*.45f,5.35f,-23),new Vector3(x*.45f,5.35f,23),.065f,rubber);
+            }
             for(int z=-22;z<=22;z+=2)
                 foreach(int side in new[]{-1,1})Box("Aisle safety stripe",new Vector3(side*3.5f,.03f,z),new Vector3(.06f,.015f,1.7f),amber);
             Lamp(new Vector3(0,3.8f,22.8f),new Color(1,.11f,.035f),2.6f,9,true);
@@ -166,7 +171,7 @@ namespace ForestSurvival
 
             Box("Ward foundation",new Vector3(0,-.21f,28),new Vector3(9,.42f,8),dark,true);
             Box("Washable floor",new Vector3(0,.009f,28),new Vector3(8.8f,.018f,8),enamel);
-            Box("Ward ceiling",new Vector3(0,4,28),new Vector3(9,.22f,8),dark,true);
+            if(!tabletop)Box("Ward ceiling",new Vector3(0,4,28),new Vector3(9,.22f,8),dark,true);
             Box("Ward rear wall",new Vector3(0,2,32),new Vector3(9,4,.32f),enamel,true);
             for(int tile=0;tile<4;tile++)
                 Box("Welded floor seam",new Vector3(0,.022f,25+tile*2),new Vector3(8.72f,.008f,.018f),steel);
@@ -413,6 +418,7 @@ namespace ForestSurvival
         }
         void Lamp(Vector3 p,Color c,float intensity,float range,bool shadow)
         {
+            if(tabletop)return;
             var l=new GameObject("Utility light").AddComponent<Light>();l.transform.SetParent(transform,false);l.transform.localPosition=p;l.color=c;l.intensity=intensity;l.range=range;l.type=LightType.Point;l.renderMode=LightRenderMode.ForcePixel;l.shadows=shadow?LightShadows.Soft:LightShadows.None;
         }
         void Cable(Vector3 a,Vector3 b,Vector3 c,float width)
@@ -422,6 +428,7 @@ namespace ForestSurvival
         }
         void Mist(Vector3 p,Color color,bool bubbles,float radius=.3f,float height=2)
         {
+            if(tabletop)return;
             var go=new GameObject(bubbles?"Suspended culture bubbles":"Vent condensation");go.transform.SetParent(transform,false);go.transform.localPosition=p;
             var ps=go.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
             var main=ps.main;main.startLifetime=bubbles?height/.45f:3;main.startSpeed=0;main.startSize=bubbles?.025f:.5f;main.startColor=color;main.maxParticles=180;main.simulationSpace=ParticleSystemSimulationSpace.Local;

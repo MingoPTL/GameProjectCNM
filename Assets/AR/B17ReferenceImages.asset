@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 848409ee8ba454f42a5ddff137688a27, type: 3}
+  m_Name: B17ReferenceImages
+  m_EditorClassIdentifier: 
+  m_GuidLow: 4999585215850792729
+  m_GuidHigh: 5360031200513003702
+  m_DataStore:
+    m_Storage: []
+  m_Images:
+  - m_SerializedGuid:
+      m_GuidLow: 5028472614665467099
+      m_GuidHigh: 17052975964568698280
+    m_SerializedTextureGuid:
+      m_GuidLow: 9197630568624929442
+      m_GuidHigh: 7661543921947369497
+    m_Size: {x: 0.13, y: 0.13}
+    m_SpecifySize: 1
+    m_Name: B17 Field Dossier
+    m_Texture: {fileID: 0}
