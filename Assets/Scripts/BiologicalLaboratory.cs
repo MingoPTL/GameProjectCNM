@@ -21,11 +21,14 @@ namespace ForestSurvival
         Transform emma;
         public Transform EmmaModel => emma;
         public Vector3 EmmaPosition => emma.position;
-        public void ReleaseIsolation()
+        internal bool IsolationOpen => isolationReleased;
+        public void ReleaseIsolation() => SetIsolationOpen(true);
+
+        internal void SetIsolationOpen(bool open)
         {
-            if(isolationReleased)return;
-            isolationReleased=true;
-            isolationDoor.localPosition+=Vector3.right*3.25f;
+            if (isolationReleased == open) return;
+            isolationReleased = open;
+            isolationDoor.localPosition += Vector3.right * (open ? 3.25f : -3.25f);
             Physics.SyncTransforms();
         }
         public void Build(bool tabletop = false)

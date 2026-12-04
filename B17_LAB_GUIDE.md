@@ -91,6 +91,10 @@ This preview is for inspecting art, not combat.
 
 - For Android phones without ARCore, switch to Android and choose **Forest Survival → B-17 → Build Camera Marker APK**. This creates `Builds/Android/Bloodwood-B17-Camera-AR.apk`, a separate app called **Bloodwood B-17 Camera**.
 - Open or print `Assets/AR/B17CameraMarker.png` at **14 cm wide**. Allow the rear camera and point it at the full black-and-white square. This build uses [AprilTag](https://github.com/keijiro/jp.keijiro.apriltag), with tag 0 from the [Standard 41h12 tag set](https://github.com/AprilRobotics/apriltag-imgs/tree/master/tagStandard41h12).
+- Khi lab xuất hiện trên thẻ, chụm hai ngón để thu nhỏ hoặc tách hai ngón để phóng to trong khoảng **50–250%**. Nút **Về 100%** trả lab về kích thước ban đầu. Kích thước được giữ nếu camera mất thẻ trong chốc lát rồi nhận diện lại.
+- Kéo ngang bằng một ngón để xoay lab quanh thẻ, kéo dọc để nghiêng tối đa 60° mỗi chiều. Nút **Về góc gốc** đặt lại góc xoay và góc nghiêng. Chạm dấu **+** trên bể mẫu hoặc buồng Emma để xem hồ sơ.
+- Boss Nai đi dọc lối chính và Boss Nhện đi vòng qua khu bể mẫu. Dùng **Ẩn quái** hoặc **Hiện quái** để tạm ẩn hay hiện lại cả hai.
+- Nút **Mở buồng cách ly** trượt cửa sang bên. Nhấn **Đóng buồng cách ly** để đưa cửa về vị trí đóng.
 
 ## Contents and implementation
 

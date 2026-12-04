@@ -11,7 +11,20 @@ namespace ForestSurvival
         public const float PrintedTagWidth = .12f;
         public const float PoseTagWidth = PrintedTagWidth * 5f / 9f;
         const float ModelScale = .0045f;
+        const float MinZoom = .5f;
+        const float MaxZoom = 2.5f;
+        const float MaxTilt = 60f;
         const int TagId = 0;
+        static readonly Quaternion FlatOnMarker = Quaternion.Euler(-90f, 0f, 0f);
+
+        // Lab-local positions of the three specimen tanks and the Isolation 04 suite.
+        static readonly (Vector3 Position, string Name, string Description)[] Points =
+        {
+            (new Vector3(-5.8f, 2.2f, -11.5f), "01 / Boss Nai", "Mẫu sọ và gạc của sinh vật được giữ trong bể nuôi cấy."),
+            (new Vector3(-5.8f, 2.1f, -7.5f), "02 / Boss Nhện", "Mẫu chân trước của Boss Nhện được lưu trong bể cách ly."),
+            (new Vector3(-5.8f, 2.1f, 8f), "03 / Sói", "Mẫu đầu sói được giữ để nghiên cứu tại B-17."),
+            (new Vector3(0f, 2.2f, 28f), "04 / Buồng Emma", "Emma ở trong buồng cách ly. Dùng nút bên dưới để mở hoặc đóng cửa.")
+        };
 
         Camera view;
         WebCamTexture feed;
@@ -19,13 +32,17 @@ namespace ForestSurvival
         Material backdrop;
         Transform screen, exhibit;
         BiologicalLaboratory lab;
+        B17TabletopPatrols patrols;
         TagDetector detector;
         Color32[] pixels, rotated;
         Font font;
-        GUIStyle title, hint, action;
+        GUIStyle title, hint, action, marker;
         string cameraMessage = "Đang mở camera sau…";
         float openedAt, lastSeen = float.NegativeInfinity;
-        bool ready, canRetry, released;
+        float modelZoom = 1f, modelYaw, modelPitch;
+        int gestureFinger = -1, selectedPoint = -1;
+        Vector2 gestureStart;
+        bool ready, canRetry, rotating;
 
         void Awake()
         {
@@ -102,6 +119,7 @@ namespace ForestSurvival
         void Update()
         {
             if (feed == null) return;
+            UpdateGestures();
             if (!feed.didUpdateThisFrame || feed.width < 64 || feed.height < 64)
             {
                 if (!ready && !canRetry && Time.realtimeSinceStartup - openedAt > 8f)
@@ -197,9 +215,11 @@ namespace ForestSurvival
                 lab = new GameObject("B-17 open-roof laboratory").AddComponent<BiologicalLaboratory>();
                 lab.transform.SetParent(exhibit, false);
                 lab.Build(tabletop: true);
-                Quaternion flatOnMarker = Quaternion.Euler(-90f, 0f, 0f);
-                lab.transform.SetLocalPositionAndRotation(flatOnMarker * (new Vector3(0f, .5f, -4f) * ModelScale), flatOnMarker);
+                ApplyModelRotation();
                 lab.transform.localScale = Vector3.one * ModelScale;
+                var patrolRoot = new GameObject("B-17 tabletop patrols");
+                patrolRoot.transform.SetParent(lab.transform, false);
+                patrols = patrolRoot.AddComponent<B17TabletopPatrols>();
                 Debug.Log("B17_MARKER_MODEL_READY tag=0");
             }
 
@@ -216,6 +236,99 @@ namespace ForestSurvival
                 exhibit.gameObject.SetActive(false);
         }
 
+        void UpdateGestures()
+        {
+            int touchCount = Input.touchCount;
+            if (!ready || exhibit == null || !exhibit.gameObject.activeSelf || touchCount != 1)
+            {
+                gestureFinger = -1;
+                if (ready && exhibit != null && exhibit.gameObject.activeSelf && touchCount == 2)
+                    UpdatePinchZoom();
+                return;
+            }
+
+            Touch touch = Input.GetTouch(0);
+            Vector2 screenPoint = new Vector2(touch.position.x, Screen.height - touch.position.y);
+            GetLayout(out float scale, out Rect panel, out Rect toolbar);
+            bool overUi = panel.Contains(screenPoint) || toolbar.Contains(screenPoint);
+            if (touch.phase == TouchPhase.Began)
+            {
+                gestureFinger = !overUi && view.pixelRect.Contains(touch.position) ? touch.fingerId : -1;
+                gestureStart = touch.position;
+                rotating = false;
+                return;
+            }
+            if (gestureFinger != touch.fingerId) return;
+
+            float dragThreshold = 12f * scale;
+            bool moved = (touch.position - gestureStart).sqrMagnitude >= dragThreshold * dragThreshold;
+            if (touch.phase == TouchPhase.Moved && (rotating || moved))
+            {
+                rotating = true;
+                modelYaw = Mathf.Repeat(modelYaw + touch.deltaPosition.x * 270f / view.pixelWidth, 360f);
+                modelPitch = Mathf.Clamp(modelPitch + touch.deltaPosition.y * 165f / view.pixelHeight, -MaxTilt, MaxTilt);
+                ApplyModelRotation();
+            }
+            if (touch.phase == TouchPhase.Ended && !rotating && !moved && !overUi)
+                SelectPoint(screenPoint, scale, panel, toolbar);
+            if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled) gestureFinger = -1;
+        }
+
+        void ApplyModelRotation()
+        {
+            Quaternion rotation = FlatOnMarker * Quaternion.AngleAxis(modelPitch, Vector3.right) *
+                Quaternion.AngleAxis(modelYaw, Vector3.up);
+            lab.transform.SetLocalPositionAndRotation(rotation * (new Vector3(0f, .5f, -4f) * ModelScale), rotation);
+        }
+
+        bool TryGetPointRect(int index, float scale, Rect panel, Rect toolbar, out Rect rect)
+        {
+            Vector3 projected = view.WorldToScreenPoint(lab.transform.TransformPoint(Points[index].Position));
+            float size = 32f * scale;
+            rect = new Rect(projected.x - size * .5f, Screen.height - projected.y - size * .5f, size, size);
+            return projected.z > view.nearClipPlane && view.pixelRect.Contains(new Vector2(projected.x, projected.y)) &&
+                !rect.Overlaps(panel) && !rect.Overlaps(toolbar);
+        }
+
+        void SelectPoint(Vector2 touch, float scale, Rect panel, Rect toolbar)
+        {
+            int nearest = -1;
+            float best = 28f * scale;
+            for (int i = 0; i < Points.Length; i++)
+            {
+                if (!TryGetPointRect(i, scale, panel, toolbar, out var rect)) continue;
+                float distance = Vector2.Distance(touch, rect.center);
+                if (distance >= best) continue;
+                nearest = i;
+                best = distance;
+            }
+            selectedPoint = nearest == selectedPoint ? -1 : nearest;
+        }
+
+        void UpdatePinchZoom()
+        {
+            Touch first = Input.GetTouch(0);
+            Touch second = Input.GetTouch(1);
+            if (!IsPinchTouch(first.phase) || !IsPinchTouch(second.phase)) return;
+
+            Vector2 separation = first.position - second.position;
+            float previousDistance = (separation - first.deltaPosition + second.deltaPosition).magnitude;
+            float distance = separation.magnitude;
+            if (previousDistance >= 8f && distance >= 8f)
+                SetZoom(modelZoom * (distance / previousDistance));
+        }
+
+        static bool IsPinchTouch(TouchPhase phase)
+        {
+            return phase == TouchPhase.Moved || phase == TouchPhase.Stationary;
+        }
+
+        void SetZoom(float value)
+        {
+            modelZoom = Mathf.Clamp(value, MinZoom, MaxZoom);
+            exhibit.localScale = Vector3.one * modelZoom;
+        }
+
         void Fail(string message)
         {
             cameraMessage = message;
@@ -225,6 +338,7 @@ namespace ForestSurvival
 
         void OnApplicationPause(bool paused)
         {
+            gestureFinger = -1;
             if (feed == null) return;
             if (paused) feed.Stop();
             else
@@ -250,37 +364,83 @@ namespace ForestSurvival
                 title = new GUIStyle(GUI.skin.label) { font = font, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
                 hint = new GUIStyle(GUI.skin.label) { font = font, wordWrap = true, alignment = TextAnchor.MiddleLeft };
                 action = new GUIStyle(GUI.skin.button) { font = font, fontStyle = FontStyle.Bold };
+                marker = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
                 title.normal.textColor = new Color(.96f, .87f, .69f);
                 hint.normal.textColor = Color.white;
             }
 
-            Rect safe = Screen.safeArea;
-            float scale = Mathf.Clamp(safe.height / 680f, .7f, 1.65f);
-            float x = safe.xMin + 20 * scale, y = Screen.height - safe.yMax + 12 * scale;
-            float width = Mathf.Min(safe.width - 40 * scale, 535 * scale);
+            GetLayout(out float scale, out Rect panel, out Rect toolbar);
             title.fontSize = Mathf.RoundToInt(23 * scale);
             hint.fontSize = Mathf.RoundToInt(16 * scale);
             action.fontSize = Mathf.RoundToInt(16 * scale);
             bool found = exhibit != null && exhibit.gameObject.activeSelf;
+            bool inspecting = ready && found && selectedPoint >= 0;
             string status = !ready ? cameraMessage : found
-                ? (released ? "Buồng cách ly đã mở." : "Di chuyển điện thoại quanh thẻ để nhìn vào sa bàn.")
+                ? (inspecting ? Points[selectedPoint].Description : "Kéo ngang để xoay, kéo dọc để nghiêng. Chụm hai ngón để zoom, chạm + để khám phá.")
                 : "Đưa ô vuông đen trắng trên thẻ B-17 vào khung hình.";
+            string heading = inspecting ? Points[selectedPoint].Name : "B-17  /  PHÒNG THÍ NGHIỆM";
 
             Color previous = GUI.color;
             GUI.color = new Color(.05f, .065f, .063f, .89f);
-            GUI.DrawTexture(new Rect(x, y, width, 88 * scale), Texture2D.whiteTexture);
+            GUI.DrawTexture(panel, Texture2D.whiteTexture);
             GUI.color = previous;
-            GUI.Label(new Rect(x + 12 * scale, y, width - 24 * scale, 37 * scale), "B-17  /  PHÒNG THÍ NGHIỆM", title);
-            GUI.Label(new Rect(x + 12 * scale, y + 35 * scale, width - 24 * scale, 46 * scale), status, hint);
+            GUI.Label(new Rect(panel.x + 12 * scale, panel.y, panel.width - 24 * scale, 37 * scale), heading, title);
+            GUI.Label(new Rect(panel.x + 12 * scale, panel.y + 35 * scale, panel.width - 24 * scale, 46 * scale), status, hint);
 
-            var rect = new Rect(x, Screen.height - safe.yMin - 64 * scale, 194 * scale, 48 * scale);
-            if (canRetry && GUI.Button(rect, "Thử lại camera", action))
+            Rect door = ControlRect(toolbar, 0, scale);
+            if (canRetry && GUI.Button(door, "Thử lại camera", action))
                 StartCoroutine(OpenCamera());
-            if (found && !released && GUI.Button(rect, "Mở buồng cách ly", action))
+            if (!ready || !found) return;
+            DrawPoints(scale, panel, toolbar);
+            bool buttonsEnabled = GUI.enabled;
+            bool canTap = buttonsEnabled && Input.touchCount < 2;
+            GUI.enabled = canTap;
+            if (GUI.Button(door, lab.IsolationOpen ? "Đóng buồng cách ly" : "Mở buồng cách ly", action))
+                lab.SetIsolationOpen(!lab.IsolationOpen);
+            GUI.enabled = canTap && !Mathf.Approximately(modelZoom, 1f);
+            string zoomLabel = Mathf.Approximately(modelZoom, 1f) ? "100%" : $"Về 100% ({Mathf.RoundToInt(modelZoom * 100f)}%)";
+            if (GUI.Button(ControlRect(toolbar, 1, scale), zoomLabel, action)) SetZoom(1f);
+            GUI.enabled = canTap && (!Mathf.Approximately(Mathf.DeltaAngle(0f, modelYaw), 0f) || !Mathf.Approximately(modelPitch, 0f));
+            if (GUI.Button(ControlRect(toolbar, 2, scale), "Về góc gốc", action))
             {
-                lab.ReleaseIsolation();
-                released = true;
+                modelYaw = modelPitch = 0f;
+                ApplyModelRotation();
             }
+            GUI.enabled = canTap;
+            bool patrolsVisible = patrols.gameObject.activeSelf;
+            if (GUI.Button(ControlRect(toolbar, 3, scale), patrolsVisible ? "Ẩn quái" : "Hiện quái", action))
+                patrols.gameObject.SetActive(!patrolsVisible);
+            GUI.enabled = buttonsEnabled;
+        }
+
+        void DrawPoints(float scale, Rect panel, Rect toolbar)
+        {
+            marker.fontSize = Mathf.RoundToInt(22 * scale);
+            for (int i = 0; i < Points.Length; i++)
+            {
+                if (!TryGetPointRect(i, scale, panel, toolbar, out var rect)) continue;
+                marker.normal.textColor = i == selectedPoint ? new Color(1f, .82f, .43f) : new Color(.55f, 1f, .88f);
+                GUI.Box(rect, GUIContent.none);
+                GUI.Label(rect, "+", marker);
+            }
+        }
+
+        static void GetLayout(out float scale, out Rect panel, out Rect toolbar)
+        {
+            Rect safe = Screen.safeArea;
+            scale = Mathf.Clamp(safe.height / 680f, .7f, 1.65f);
+            float x = safe.xMin + 20 * scale, y = Screen.height - safe.yMax + 12 * scale;
+            float width = Mathf.Min(safe.width - 40 * scale, 535 * scale);
+            panel = new Rect(x, y, width, 88 * scale);
+            toolbar = new Rect(x, Screen.height - safe.yMin - 64 * scale,
+                Mathf.Min(safe.width - 40 * scale, 760 * scale), 48 * scale);
+        }
+
+        static Rect ControlRect(Rect toolbar, int index, float scale)
+        {
+            float gap = 8f * scale;
+            float width = (toolbar.width - gap * 3f) / 4f;
+            return new Rect(toolbar.x + index * (width + gap), toolbar.y, width, toolbar.height);
         }
     }
 }

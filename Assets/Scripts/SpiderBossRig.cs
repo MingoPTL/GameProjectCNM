@@ -111,7 +111,9 @@ namespace ForestSurvival
             Transform upper=bones[first],lower=bones[first+2],tip=bones[first+3];
             Vector3 a=upper.position,b=lower.position,c=tip.position;
             float ab=Vector3.Distance(a,b),bc=Vector3.Distance(b,c);
-            Vector3 ray=target-a;float d=Mathf.Clamp(ray.magnitude,Mathf.Abs(ab-bc)+.001f,ab+bc-.001f);Vector3 forward=ray.normalized;
+            // Keep the IK margin relative to the rig when it is shown as a tabletop model.
+            float reachMargin=.001f*transform.lossyScale.y;
+            Vector3 ray=target-a;float d=Mathf.Clamp(ray.magnitude,Mathf.Abs(ab-bc)+reachMargin,ab+bc-reachMargin);Vector3 forward=ray.normalized;
             Vector3 pole=Vector3.ProjectOnPlane(b-a,forward).normalized;
             if(pole.sqrMagnitude<.1f)pole=transform.up;
             float along=(ab*ab+d*d-bc*bc)/(2*d),side=Mathf.Sqrt(Mathf.Max(0,ab*ab-along*along));
