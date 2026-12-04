@@ -1,9 +1,11 @@
 # Bloodwood Survival — Đêm đầu tiên
 
+**[Tải hai APK và xem cách chơi qua Wi-Fi, USB, PC hoặc thử AR](Distribution/Android/README.md)**
+
 **[Hướng dẫn chơi nhiệm vụ cứu Emma và chạy Docker](B17_LAB_GUIDE.md)**
 
 
-Unity **6000.0.63f1**, chơi đơn FPS/TPS. Mở `Assets/Scenes/ForestPrototype.unity`, nhấn Play → **CHƠI MỚI**. Rừng, nhân vật, vật phẩm và NavMesh được tạo lúc chạy; scene trong Editor chỉ có đối tượng điều khiển là bình thường.
+Unity **6000.0.63f1**, chơi đơn FPS/TPS và co-op LAN hai người. Mở `Assets/Scenes/ForestPrototype.unity`, nhấn Play → **CHƠI MỚI**. Rừng, nhân vật, vật phẩm và NavMesh được tạo lúc chạy; scene trong Editor chỉ có đối tượng điều khiển là bình thường.
 
 Khi đã có súng, nhấn **N** một lần để vào đêm sớm; nhấn **N hai lần trong 0,4 giây** để vào thẳng boss ngẫu nhiên, bỏ qua các đợt quái. Dùng được khi đang chuẩn bị hoặc đang đánh quái. Quái bị bỏ qua được dọn ngay, không cộng lượt hạ hay rơi vật phẩm; hạ boss vẫn thắng theo luồng bình thường.
 
@@ -245,3 +247,15 @@ Ngày 26/10: đã kiểm tra cào 1,7x cho cả hai tay, trúng 24 HP trong tầ
 4. Hạ boss để xem **Guardian encounters**. Mở buồng cách ly và cứu Emma để cập nhật **Last rescue and personal best** cùng biểu đồ **Rescue times (seconds)**. Lượt xem nhanh đoạn kết được đánh dấu DEMO và loại khỏi thành tích.
 
 Unity và bridge cần chạy dưới cùng tài khoản Windows. Nếu dashboard trống, xem lỗi ở cửa sổ bridge và kiểm tra hàng đợi tại `%LOCALAPPDATA%\Bloodwood\MissionControl`. [Hướng dẫn demo và xử lý sự cố](B17_LAB_GUIDE.md).
+
+## LAN co-op trên Windows
+
+Hai người dùng cùng phiên bản game trên cùng Wi-Fi hoặc Ethernet. Ở màn hình chính, cả hai chọn **LAN CO-OP**. Máy chủ nhấn **Host game**. Trên máy khách nhập địa chỉ IPv4 của card Wi-Fi/Ethernet của host (xem bằng `ipconfig`) rồi nhấn **Join game**. Khi Windows hỏi về firewall, cho phép game trên mạng Private. Phòng nhận một đồng đội qua TCP 27817. Giá trị 127.0.0.1 dành cho thử trên một máy.
+
+Khi kết nối thành công, host bắt đầu lượt chơi tại xác máy bay. Host điều khiển Bale và tương tác với các trạm, cửa và Emma. Khách điều khiển lính hỗ trợ bằng WASD, ngắm bằng chuột, giữ chuột trái để bắn và dùng Esc để rời. Host tính chuyển động, raycast và sát thương của lính hỗ trợ trên chính quái trong trận. Khi host tạm dừng, cả hai cùng dừng. Khi host chuyển xuống căn cứ ngầm, lính hỗ trợ theo sang. Kết thúc nhiệm vụ hoặc Bale gục ngã sẽ hiện trạng thái trên màn hình khách.
+
+Bản LAN đầu tiên truyền hình từ camera riêng của đồng đội (640 × 360, JPEG) và nhận thao tác qua cùng kết nối. Máy chủ chịu tải render thêm một camera. Đồng đội dùng súng hỗ trợ riêng; kho đồ, máu, tương tác nhiệm vụ và mục tiêu AI của quái thuộc về Bale. Nếu khách rời giữa trận, host chờ kết nối lại qua cùng địa chỉ IP và cổng. Phần AR Android vẫn có scene và quy trình build riêng.
+
+## Android và kết nối USB
+
+Tải [LAN Support](Distribution/Android/Bloodwood-LAN-Support.apk) hoặc [Camera AR](Distribution/Android/Bloodwood-B17-Camera-AR.apk). Xem [hướng dẫn cài đặt, Wi-Fi, USB, tường lửa và build lại](Distribution/Android/README.md).

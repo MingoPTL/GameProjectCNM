@@ -271,7 +271,7 @@ namespace ForestSurvival
                     GUI.DrawTexture(new Rect((width - 1280) / 2, (height - 720) / 2, 1280, 720),
                         background != null ? background : Texture2D.blackTexture, ScaleMode.StretchToFill);
                 }
-                if (page == Page.Title) { DrawTitle(); return; }
+                if (page == Page.Title) { if (lan != null && lan.Open) lan.DrawLobby(width,height); else DrawTitle(); return; }
                 Fill(new Rect(0, 0, width, height), new Color(.015f, .017f, .02f, .65f));
                 if (page == Page.Settings) DrawSettings();
                 else if (page == Page.Skins) DrawSkins();
@@ -281,6 +281,7 @@ namespace ForestSurvival
             finally { GUI.matrix = previous; }
         }
 
+        LanCoop lan;
         void DrawTitle()
         {
             float x = (width - 1280) / 2, top = (height - 720) / 2;
@@ -306,6 +307,10 @@ namespace ForestSurvival
                 return;
             }
 #else
+            if (TitleLink(new Rect(x + 102, top + 594, 340, 29), "LAN CO-OP")) {
+                if(lan==null)lan=gameObject.AddComponent<LanCoop>();
+                lan.Open=true; return;
+            }
             Fill(new Rect(x + 103, top + 618, 260, 1), new Color(.45f, .40f, .32f, .45f));
 #endif
             if (round.Expedition != null && round.Expedition.Ready &&

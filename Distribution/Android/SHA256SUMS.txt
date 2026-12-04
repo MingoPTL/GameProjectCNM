@@ -1,0 +1,2 @@
+5ccb6db8aaa87d444f69e98ec2e1343f4bbecafcf0cec8710f186c3e7c024dae  Bloodwood-B17-Camera-AR.apk
+ba15e97b22e5379f8cbe548680540f30c7f71a694af1ca4ada810f39c95341b9  Bloodwood-LAN-Support.apk
