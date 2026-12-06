@@ -115,8 +115,8 @@ namespace ForestSurvival
             if(RadioCue<0&&elapsed>4)Guide();
             
             
-            if(Input.GetKeyDown(KeyCode.T)){OpenRadio();return;}
-            if(Input.GetKeyDown(KeyCode.E)&&useCooldown<=0)
+            if(GameplayInput.Down(KeyCode.T)){OpenRadio();return;}
+            if(GameplayInput.Down(KeyCode.E)&&useCooldown<=0)
             {
                 if(!Inside&&TryRelay())return;
                 if(!Inside&&distance<3){if(GateOpen)Enter();else Guide();}
@@ -167,32 +167,52 @@ namespace ForestSurvival
         {
             if(!Inside)return;RenderSettings.fog=false;RenderSettings.ambientLight=new Color(.16f,.20f,.21f);
         }
+        public string MobileObjective => TerminalRecovered ? GameLanguage.Choose("Reach Emma in isolation", "Tới buồng cách ly của Emma")
+            : Inside ? GameLanguage.Choose("Find Emma’s terminal", "Tìm máy tính của Emma") : TrailObjective();
+
+        public string InteractionPrompt()
+        {
+            if (!Ready) return "";
+            Vector3 position = round.player.transform.position;
+            if (Inside && TerminalRecovered)
+                return Vector3.Distance(position, Lab.EmmaPosition) < 2 ? L("[E] Help Emma evacuate", "[E] Giúp Emma sơ tán") : "";
+            if (Inside && Vector3.Distance(position, Lab.Console) < 2.8f) return L("[E] Open isolation chamber", "[E] Mở buồng cách ly");
+            if (Inside && Vector3.Distance(position, Lab.Exit) < 2.5f) return L("[E] Return to the forest", "[E] Trở lại khu rừng");
+            if (!Inside)
+            {
+                bool atEntrance = Vector3.Distance(position, Entrance) < 3;
+                if (atEntrance && !GateOpen) return TrailObjective();
+                if (distanceToRelay < 3) return L("[E] Restore relay", "[E] Khởi động trạm");
+                if (atEntrance) return L("[E] Enter decontamination lift", "[E] Vào thang máy khử nhiễm");
+            }
+            return "";
+        }
+
         void OnGUI()
         {
             if(!Ready||round.Menu==null||!round.Menu.IsPlaying||round.player.InventoryOpen)return;
             if(DrawRadio())return;
+            bool mobile = GameplayInput.Mobile;
+            if (mobile && (messageTime <= 0 || RadioCue < 0 || Event.current.type != EventType.Repaint)) return;
             if(text==null){text=new GUIStyle(GUI.skin.label){fontSize=20,wordWrap=true,alignment=TextAnchor.MiddleCenter};text.normal.textColor=Color.white;heading=new GUIStyle(text){fontSize=14};heading.normal.textColor=new Color(.35f,.9f,.75f);}
-            float width=Mathf.Min(1100,Screen.width-40),x=(Screen.width-width)/2;
-            text.fontSize=Mathf.Clamp(Screen.height/32,22,32);
-            heading.fontSize=Mathf.Clamp(Screen.height/48,17,22);
-            string objective=Inside?GameLanguage.Choose("B-17 / Find Emma's emergency terminal","B-17 / Tìm máy tính khẩn cấp của Emma"):TrailObjective();
-            if(TerminalRecovered)objective=GameLanguage.Choose("Isolation open / Reach Emma","Đã mở cửa cách ly / Tới chỗ Emma");
-            GUI.Label(new Rect(Screen.width-475,110,460,80),objective+"\n"+GameLanguage.Choose("[T] Radio Emma","[T] Bộ đàm Emma"),heading);
-            string prompt="";Vector3 p=round.player.transform.position;
-            if(!Inside&&Vector3.Distance(p,Entrance)<3)prompt=GameLanguage.Choose("[E] Enter decontamination lift","[E] Vào thang máy khử nhiễm");
-            if(Inside&&Vector3.Distance(p,Lab.Exit)<2.5f)prompt=GameLanguage.Choose("[E] Return to the forest","[E] Trở lại khu rừng");
-            if(Inside&&Vector3.Distance(p,Lab.Console)<2.8f)prompt=GameLanguage.Choose("[E] Open isolation chamber","[E] Mở buồng cách ly");
-            if(!Inside&&distanceToRelay<3)prompt=GameLanguage.Choose("[E] Restore relay","[E] Khởi động trạm");
-            if(!Inside&&!GateOpen&&Vector3.Distance(p,Entrance)<3)prompt=TrailObjective();
-            if(Inside&&TerminalRecovered)prompt=Vector3.Distance(p,Lab.EmmaPosition)<2 ? L("[E] Help Emma evacuate","[E] Giúp Emma sơ tán") : "";
-            GUI.Label(new Rect(x,Screen.height*.60f,width,45),prompt,text);
+            float width=mobile?Screen.safeArea.width*.51f:Mathf.Min(1100,Screen.width-40),x=(Screen.width-width)/2;
+            text.fontSize=mobile?Mathf.Clamp(Screen.height/32,14,21):Mathf.Clamp(Screen.height/32,22,32);
+            heading.fontSize=mobile?Mathf.Clamp(Screen.height/47,11,16):Mathf.Clamp(Screen.height/48,17,22);
+            if (!mobile)
+            {
+                string objective=Inside?GameLanguage.Choose("B-17 / Find Emma's emergency terminal","B-17 / Tìm máy tính khẩn cấp của Emma"):TrailObjective();
+                if(TerminalRecovered)objective=GameLanguage.Choose("Isolation open / Reach Emma","Đã mở cửa cách ly / Tới chỗ Emma");
+                GUI.Label(new Rect(Screen.width-475,110,460,80),objective+"\n"+GameLanguage.Choose("[T] Radio Emma","[T] Bộ đàm Emma"),heading);
+                GUI.Label(new Rect(x,Screen.height*.60f,width,45),InteractionPrompt(),text);
+            }
             if(messageTime<=0||RadioCue<0)return;
             string subtitle=generatedSubtitle?L(LastGeneratedEnglish,LastGeneratedVietnamese):customLine;
-            float subtitleHeight=text.CalcHeight(new GUIContent(subtitle),width-32)+64;
-            float subtitleY=Screen.height-subtitleHeight-24;
+            float headingHeight=mobile?28f:42f;
+            float subtitleHeight=text.CalcHeight(new GUIContent(subtitle),width-32)+(mobile?40f:64f);
+            float subtitleY=Screen.height-subtitleHeight-(mobile?Screen.height*.16f:24f);
             Color old=GUI.color;GUI.color=new Color(0,0,0,.9f);GUI.DrawTexture(new Rect(x-12,subtitleY,width+24,subtitleHeight),Texture2D.whiteTexture);GUI.color=old;
-            GUI.Label(new Rect(x,subtitleY+8,width,30),"DR. EMMA BALE  /  RADIO CHANNEL 04",heading);
-            GUI.Label(new Rect(x+16,subtitleY+42,width-32,subtitleHeight-50),subtitle,text);
+            GUI.Label(new Rect(x,subtitleY+(mobile?5f:8f),width,mobile?25f:30f),"DR. EMMA BALE  /  RADIO CHANNEL 04",heading);
+            GUI.Label(new Rect(x+16,subtitleY+headingHeight,width-32,subtitleHeight-headingHeight-(mobile?6f:8f)),subtitle,text);
         }
         void OnDestroy(){DisposeRadioChat();if(round!=null&&round.NightDirector!=null)round.NightDirector.BossDefeated-=ClearGate;foreach(var mesh in clearedMeshes)if(mesh!=null)Destroy(mesh);if(concrete!=null)Destroy(concrete);if(metal!=null)Destroy(metal);if(lightMaterial!=null)Destroy(lightMaterial);}
     }

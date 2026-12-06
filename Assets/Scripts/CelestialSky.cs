@@ -10,7 +10,7 @@ namespace ForestSurvival
         public void Initialize(Camera camera, Light light)
         {
             previousSky = RenderSettings.skybox;
-            sky = new Material(Shader.Find("ForestSurvival/CelestialSky"));
+            sky = new Material(Resources.Load<Shader>("Nature/CelestialSky"));
             sky.name = "Moving sun and moon";
             RenderSettings.skybox = sky;
             camera.clearFlags = CameraClearFlags.Skybox;

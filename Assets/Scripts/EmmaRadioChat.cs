@@ -59,7 +59,7 @@ namespace ForestSurvival
             Writing=false;
             bool playing=round!=null&&round.Menu!=null&&round.Menu.IsPlaying;
             Time.timeScale=playing?previousTimeScale:0;
-            Cursor.lockState=playing?CursorLockMode.Locked:CursorLockMode.None;
+            Cursor.lockState=playing && !GameplayInput.Mobile ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible=!playing;
         }
         public void SendRadioQuestion(string input)

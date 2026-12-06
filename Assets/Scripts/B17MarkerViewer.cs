@@ -2,12 +2,15 @@ using System;
 using System.Collections;
 using AprilTag;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace ForestSurvival
 {
     [RequireComponent(typeof(Camera))]
     public sealed class B17MarkerViewer : MonoBehaviour
     {
+        public const string SceneName = "B17CameraAR";
+        const string GameScene = "ForestPrototype";
         public const float PrintedTagWidth = .12f;
         public const float PoseTagWidth = PrintedTagWidth * 5f / 9f;
         const float ModelScale = .0045f;
@@ -43,10 +46,12 @@ namespace ForestSurvival
         int gestureFinger = -1, selectedPoint = -1;
         Vector2 gestureStart;
         bool ready, canRetry, rotating;
+        int previousFrameRate;
 
         void Awake()
         {
             Screen.orientation = ScreenOrientation.LandscapeLeft;
+            previousFrameRate = Application.targetFrameRate;
             Application.targetFrameRate = 30;
             view = GetComponent<Camera>();
             view.clearFlags = CameraClearFlags.SolidColor;
@@ -98,7 +103,7 @@ namespace ForestSurvival
                 while (!answered && Time.realtimeSinceStartup < deadline) yield return null;
                 if (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Camera))
                 {
-                    Fail("Hãy bật quyền Camera cho Bloodwood B-17 Camera trong Cài đặt, rồi thử lại.");
+                    Fail("Hãy bật quyền Camera cho Bloodwood trong Cài đặt, rồi thử lại.");
                     yield break;
                 }
             }
@@ -118,6 +123,7 @@ namespace ForestSurvival
 
         void Update()
         {
+            if (Input.GetKeyDown(KeyCode.Escape) && ReturnToGame()) return;
             if (feed == null) return;
             UpdateGestures();
             if (!feed.didUpdateThisFrame || feed.width < 64 || feed.height < 64)
@@ -250,7 +256,7 @@ namespace ForestSurvival
             Touch touch = Input.GetTouch(0);
             Vector2 screenPoint = new Vector2(touch.position.x, Screen.height - touch.position.y);
             GetLayout(out float scale, out Rect panel, out Rect toolbar);
-            bool overUi = panel.Contains(screenPoint) || toolbar.Contains(screenPoint);
+            bool overUi = panel.Contains(screenPoint) || toolbar.Contains(screenPoint) || BackRect(scale, panel).Contains(screenPoint);
             if (touch.phase == TouchPhase.Began)
             {
                 gestureFinger = !overUi && view.pixelRect.Contains(touch.position) ? touch.fingerId : -1;
@@ -351,6 +357,7 @@ namespace ForestSurvival
 
         void OnDestroy()
         {
+            Application.targetFrameRate = previousFrameRate;
             detector?.Dispose();
             if (feed != null) { feed.Stop(); Destroy(feed); }
             if (upright != null) Destroy(upright);
@@ -386,6 +393,13 @@ namespace ForestSurvival
             GUI.color = previous;
             GUI.Label(new Rect(panel.x + 12 * scale, panel.y, panel.width - 24 * scale, 37 * scale), heading, title);
             GUI.Label(new Rect(panel.x + 12 * scale, panel.y + 35 * scale, panel.width - 24 * scale, 46 * scale), status, hint);
+
+            if (Application.CanStreamedLevelBeLoaded(GameScene) &&
+                GUI.Button(BackRect(scale, panel), GameLanguage.Choose("Back to menu", "Về menu"), action))
+            {
+                ReturnToGame();
+                return;
+            }
 
             Rect door = ControlRect(toolbar, 0, scale);
             if (canRetry && GUI.Button(door, "Thử lại camera", action))
@@ -441,6 +455,18 @@ namespace ForestSurvival
             float gap = 8f * scale;
             float width = (toolbar.width - gap * 3f) / 4f;
             return new Rect(toolbar.x + index * (width + gap), toolbar.y, width, toolbar.height);
+        }
+
+        static Rect BackRect(float scale, Rect panel)
+        {
+            return new Rect(Screen.safeArea.xMax - 151 * scale, panel.y, 131 * scale, 42 * scale);
+        }
+
+        static bool ReturnToGame()
+        {
+            if (!Application.CanStreamedLevelBeLoaded(GameScene)) return false;
+            SceneManager.LoadScene(GameScene);
+            return true;
         }
     }
 }

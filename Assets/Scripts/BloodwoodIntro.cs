@@ -139,7 +139,21 @@ namespace ForestSurvival
         void Update()
         {
             if(!Playing||!focused)return;
-            if(Time.frameCount>inputArmedFrame&&Input.GetMouseButtonDown(0)){AdvanceScene();return;}
+            if (Time.frameCount > inputArmedFrame && Input.GetMouseButtonDown(0))
+            {
+                if (GameplayInput.Mobile)
+                {
+                    float scale = IntroScale();
+                    Vector3 mouse = Input.mousePosition;
+                    if (SkipButton(Screen.width / scale).Contains(new Vector2(mouse.x, Screen.height - mouse.y) / scale))
+                    {
+                        Finish();
+                        return;
+                    }
+                }
+                AdvanceScene();
+                return;
+            }
             skipHeld=Input.GetKey(KeyCode.Escape)?skipHeld+Time.unscaledDeltaTime:0;
             if(skipHeld>=1){Finish();return;}Tick(Time.unscaledDeltaTime);
         }
@@ -268,6 +282,8 @@ namespace ForestSurvival
         void OnDisable(){if(Playing)Finish();}
         void OnDestroy(){Restore();foreach(var source in new[]{voice,engine,radio,effects,lab})if(source!=null)Destroy(source);}
         void Fill(Rect rect,Color color){GUI.color=color;GUI.DrawTexture(rect,Texture2D.whiteTexture);GUI.color=Color.white;}
+        static float IntroScale() => Mathf.Max(.1f, Mathf.Min(Screen.width / 1280f, Screen.height / 720f));
+        static Rect SkipButton(float width) => new Rect(width - 210, 44, 174, 50);
         void OnGUI()
         {
             if(!Playing)return;
@@ -278,7 +294,7 @@ namespace ForestSurvival
                 small=new GUIStyle(subtitle){fontSize=13,alignment=TextAnchor.MiddleRight};title=new GUIStyle(subtitle){font=Resources.Load<Font>("Menu/BebasNeue-Regular"),fontSize=64};
             }
             var matrix=GUI.matrix;var color=GUI.color;int depth=GUI.depth;GUI.depth=-1000;
-            float scale=Mathf.Max(.1f,Mathf.Min(Screen.width/1280f,Screen.height/720f));float w=Screen.width/scale,h=Screen.height/scale;GUI.matrix=Matrix4x4.Scale(Vector3.one*scale);
+            float scale=IntroScale();float w=Screen.width/scale,h=Screen.height/scale;GUI.matrix=Matrix4x4.Scale(Vector3.one*scale);
             try
             {
                 float bar=Mathf.Max(126,h*.17f);Fill(new Rect(0,0,w,bar),Color.black);Fill(new Rect(0,h-bar,w,bar),Color.black);
@@ -286,8 +302,12 @@ namespace ForestSurvival
                 if(Elapsed>=98&&Elapsed<106)fade=1-Ease(103,106,Elapsed);
                 if(Elapsed>=84&&Elapsed<84.35f)Fill(new Rect(0,bar,w,h-bar*2),new Color(1,.55f,.18f,(1-(Elapsed-84)/.35f)*.8f));
                 Fill(new Rect(0,0,w,h),new Color(0,0,0,fade));
-                GUI.Label(new Rect(w-640,20,610,28),GameLanguage.Text("CLICK: NEXT SCENE")+"   "+(SceneIndex+1)+" / "+SceneCount,small);
-                GUI.Label(new Rect(w-640,49,610,28),GameLanguage.Text("HOLD ESC TO SKIP")+(skipHeld>0?"  "+Mathf.RoundToInt(skipHeld*100)+"%":""),small);
+                string nextScene = GameplayInput.Mobile ? GameLanguage.Choose("TAP FOR NEXT SCENE", "CHẠM ĐỂ QUA CẢNH") : GameLanguage.Text("CLICK: NEXT SCENE");
+                GUI.Label(new Rect(w-640,20,610,28),nextScene+"   "+(SceneIndex+1)+" / "+SceneCount,small);
+                if (GameplayInput.Mobile)
+                    GUI.Box(SkipButton(w), GameLanguage.Choose("Skip intro", "Bỏ qua intro"));
+                else
+                    GUI.Label(new Rect(w-640,49,610,28),GameLanguage.Text("HOLD ESC TO SKIP")+(skipHeld>0?"  "+Mathf.RoundToInt(skipHeld*100)+"%":""),small);
                 if(Elapsed<12)GUI.Label(new Rect(50,h-bar-65,w-100,50),GameLanguage.Text("RAVEN 06  /  BLACKTHORN EXCLUSION ZONE  /  02:13 AM"),speaker);
                 if(Elapsed>=138){GUI.Label(new Rect(40,h*.35f,w-80,90),"BLOODWOOD SURVIVAL",title);GUI.Label(new Rect(40,h*.49f,w-80,70),GameLanguage.Text("SURVIVE THE NIGHT. REACH B-17. FIND EMMA."),speaker);}
                 int i=ActiveLine();if(i>=0)

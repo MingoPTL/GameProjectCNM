@@ -1,5 +1,17 @@
 # Bloodwood trên Android và chơi phối hợp hai người
 
+## Bloodwood Survival cho Android
+
+**Bloodwood Survival** dùng cho Android 7.0 trở lên trên máy ARM64.
+
+- **Chơi mới** mở game trên điện thoại. Chạm **Bỏ qua intro** để vào thẳng màn chơi. Dùng joystick trái để di chuyển, vuốt vùng trống để xoay camera và chạm **Chạy** hoặc **Ngắm** để bật hay tắt. Mục **Thêm** chứa súng, dao, túi đồ, đèn, hồi máu, pin, cúi, đổi góc nhìn và radio.
+- **Camera AR B-17** mở camera sau để quét [thẻ AprilTag B-17](../../Assets/AR/B17CameraMarker.png). Hiển thị thẻ trên màn hình khác hoặc in ra, cấp quyền Camera khi được hỏi. Chọn **Về menu** để quay lại game.
+- **LAN CO-OP** cho phép một máy tạo phòng và một máy vào phòng. Kết nối cả hai vào cùng mạng Wi-Fi. Trên máy thứ nhất chọn **Tạo phòng**. Trên máy thứ hai nhập IPv4 của máy tạo phòng rồi chọn **Vào phòng**. Máy tạo phòng chạy trận đấu, máy vào phòng điều khiển nhân vật hỗ trợ qua hình ảnh truyền trực tiếp. Có thể dùng hai máy Android hoặc phối hợp với bản PC.
+
+Cách build lại trong Unity 6000.0.63f1 là chuyển Build Profile sang Android, đặt **Active Input Handling** thành **Input Manager (Old)** trong Player Settings của bản build, rồi chọn **Forest Survival → Build Bloodwood Android APK**. Unity lưu APK tại `Builds/Android/Bloodwood-Survival.apk`.
+
+## Các APK chuyên dụng
+
 | Bạn muốn làm gì? | Tệp cần tải | Cần PC chạy game? |
 |---|---|---|
 | Chơi cùng Bale bằng điện thoại qua Wi-Fi hoặc USB | [Bloodwood LAN Support](Bloodwood-LAN-Support.apk) | Có |

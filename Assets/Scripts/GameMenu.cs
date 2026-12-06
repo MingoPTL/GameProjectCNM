@@ -60,6 +60,10 @@ namespace ForestSurvival
 
         void Update()
         {
+            bool guestsPlay = lan != null && lan.PlayingAsGuest;
+            GameplayInput.Sample(guestsPlay || (IsPlaying && !round.player.InventoryOpen &&
+                (round.Expedition == null || !round.Expedition.Writing)), guestsPlay ? null : round.player);
+            if (guestsPlay) return;
             if (page == Page.Intro || page == Page.Ending) return; // Intro owns Escape hold, camera and input.
             if (IsPlaying && round.Expedition != null && round.Expedition.Rescued)
             {
@@ -71,7 +75,7 @@ namespace ForestSurvival
             }
             if (IsPlaying && !round.player.CanAct) { Show(Page.Result); return; }
             if(IsPlaying&&round.Expedition!=null&&round.Expedition.Writing){if(Input.GetKeyDown(KeyCode.Escape))round.Expedition.CloseRadio();return;}
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (GameplayInput.Down(KeyCode.Escape))
             {
                 if (IsPlaying)
                 {
@@ -87,7 +91,7 @@ namespace ForestSurvival
             }
             if (page == Page.Result && Input.GetKeyDown(KeyCode.Return)) Reload(true);
             // Unity/OS can release the cursor on focus loss without an Escape key event.
-            if (IsPlaying && !round.player.InventoryOpen && Cursor.lockState != CursorLockMode.Locked)
+            if (IsPlaying && !round.player.InventoryOpen && !GameplayInput.Captured)
                 Show(Page.Pause);
         }
 
@@ -99,7 +103,7 @@ namespace ForestSurvival
 
         void LateUpdate()
         {
-            if (!ShowsTitleBackground || titleBackgroundMaterial == null) return;
+            if (!ShowsTitleBackground || titleBackgroundMaterial == null || GameplayInput.Mobile) return;
             if (animatedTitleBackground == null)
             {
                 animatedTitleBackground = new RenderTexture(titleBackground.width, titleBackground.height, 0)
@@ -255,6 +259,7 @@ namespace ForestSurvival
 
         void OnGUI()
         {
+            if (lan != null && lan.PlayingAsGuest) return;
             if (IsPlaying || page == Page.Intro || page == Page.Ending || round == null) return;
             Styles();
             float scale = Mathf.Max(.1f, Mathf.Min(Screen.width / 1280f, Screen.height / 720f));
@@ -297,22 +302,20 @@ namespace ForestSurvival
             if (TitleLink(new Rect(x + 102, top + 409, 310, 44), "APPEARANCE")) { OpenSkins(); return; }
             if (TitleLink(new Rect(x + 102, top + 457, 310, 44), "SETTINGS")) { OpenSettings(); return; }
             if (TitleLink(new Rect(x + 102, top + 505, 310, 44), "ABOUT")) { Show(Page.Credits); return; }
-            if (TitleLink(new Rect(x + 102, top + 553, 310, 44), "QUIT")) Quit();
-#if UNITY_ANDROID
-            if (Application.CanStreamedLevelBeLoaded(B17ARViewer.SceneName) &&
-                TitleLink(new Rect(x + 102, top + 595, 340, 29), GameLanguage.Choose("VIEW B-17 IN AR", "XEM PHÒNG B-17 AR")))
+            bool hasCamera = Application.CanStreamedLevelBeLoaded(B17MarkerViewer.SceneName);
+            if (hasCamera && TitleLink(new Rect(x + 102, top + 553, 400, 38),
+                GameLanguage.Choose("B-17 CAMERA AR", "CAMERA AR B-17")))
             {
                 Time.timeScale = 1;
-                SceneManager.LoadScene(B17ARViewer.SceneName);
+                SceneManager.LoadScene(B17MarkerViewer.SceneName);
                 return;
             }
-#else
+            if (!hasCamera && TitleLink(new Rect(x + 102, top + 553, 310, 44), "QUIT")) Quit();
             if (TitleLink(new Rect(x + 102, top + 594, 340, 29), "LAN CO-OP")) {
                 if(lan==null)lan=gameObject.AddComponent<LanCoop>();
                 lan.Open=true; return;
             }
             Fill(new Rect(x + 103, top + 618, 260, 1), new Color(.45f, .40f, .32f, .45f));
-#endif
             if (round.Expedition != null && round.Expedition.Ready &&
                 TitleLink(new Rect(x + 102, top + 624, 340, 44), GameLanguage.Choose("PREVIEW ENDING", "XEM THỬ ĐOẠN KẾT")))
             {

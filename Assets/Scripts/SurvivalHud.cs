@@ -56,6 +56,8 @@ namespace ForestSurvival
         {
             if (player == null || ForestRound.Active == null) return;
             if (!ForestRound.Active.IsPlaying || (ForestRound.Active.Expedition!=null && ForestRound.Active.Expedition.Writing)) { dragging = -1; return; }
+            bool mobile = GameplayInput.Mobile;
+            if (mobile && !player.InventoryOpen && Event.current.type != EventType.Repaint) return;
             Styles();
             scale = Mathf.Max(.1f, Mathf.Min(Screen.width / 1280f, Screen.height / 720f));
             width = Screen.width / scale; height = Screen.height / scale;
@@ -67,19 +69,26 @@ namespace ForestSurvival
                 if (player.InventoryOpen && player.CanAct) DrawInventory();
                 else
                 {
-                    dragging = -1; DrawHud();
-                    if (player.CanAct && Cursor.lockState == CursorLockMode.Locked) DrawWorldLabels();
+                    dragging = -1;
+                    if (mobile) DrawMobileHud(); else DrawHud();
+                    if (player.CanAct && GameplayInput.Captured) DrawWorldLabels();
                 }
                 if (Time.unscaledTime < player.notificationUntil)
                 {
                     // Clear of the equipment cluster, reticle, and boss health bar.
-                    Rect toast = new Rect(width / 2 - 220, height - 230, 440, 64);
+                    Rect toast = mobile ? new Rect(width / 2 - 180, height - 188, 360, 37)
+                        : new Rect(width / 2 - 220, height - 230, 440, 64);
                     Fill(toast, BloodwoodUI.Ink);
-                    Fill(new Rect(toast.x + 30, toast.y, toast.width - 60, 1), Brass);
-                    Label(new Rect(toast.x + 16, toast.y + 7, toast.width - 32, 50), player.notification, centerSmall);
+                    if (mobile) Label(toast, player.notification, centerSmall);
+                    else
+                    {
+                        Fill(new Rect(toast.x + 30, toast.y, toast.width - 60, 1), Brass);
+                        Label(new Rect(toast.x + 16, toast.y + 7, toast.width - 32, 50), player.notification, centerSmall);
+                    }
                 }
             }
             finally { GUI.matrix = previous; }
+            if (mobile && player.CanAct && !player.InventoryOpen) GameplayInput.Draw(player);
         }
         void DrawEdgeFlash(Color color)
         {
@@ -94,6 +103,61 @@ namespace ForestSurvival
             Color old=GUI.color;GUI.color=color;GUI.DrawTexture(new Rect(0,0,width,height),edgeVignette);GUI.color=old;
         }
         void OnDestroy(){if(edgeVignette!=null)Destroy(edgeVignette);}
+
+        void DrawMobileHud()
+        {
+            Rect safe = Screen.safeArea;
+            float x = safe.xMin / scale + 20f;
+            float y = (Screen.height - safe.yMax) / scale + 18f;
+            float rightEdge = safe.xMax / scale - 20f;
+            FloorStatus(out string phase, out string objective);
+            Label(new Rect(x, y, 185, 22), GameLanguage.Choose("HP ", "Máu ") + Mathf.CeilToInt(player.health), small);
+            BloodwoodUI.Bar(new Rect(x, y + 25, 172, 8), player.health / 100, Red);
+            BloodwoodUI.Bar(new Rect(x, y + 38, 172, 5), player.stamina.Fraction, player.stamina.Exhausted ? Amber : BloodwoodUI.Stamina);
+            if (player.GunEquipped)
+                Label(new Rect(x, y + 48, 200, 26), player.WeaponName + "  " + player.Magazine + " / " + player.ammo, text);
+            else if (player.KnifeEquipped) Label(new Rect(x, y + 48, 180, 26), player.WeaponName, text);
+            if (player.Reloading || player.GunDrawing || player.Healing)
+            {
+                float progress = player.Reloading ? player.ReloadProgress : player.GunDrawing ? player.GunDrawProgress : player.HealingProgress;
+                BloodwoodUI.Bar(new Rect(x, y + 80, 160, 4), progress, Amber);
+            }
+            Label(new Rect(width / 2 - 160, y, 320, 22), phase, centered);
+            Label(new Rect(width / 2 - 212, y + 26, 424, 34), objective, centerSmall, Muted);
+            Rect map = new Rect(rightEdge - 116, y + 62, 116, 116);
+            BloodwoodUI.Frame(new Rect(map.x - 3, map.y - 3, map.width + 6, map.height + 6));
+            player.Map.Draw(map);
+            DrawBoss(ForestRound.Active, true);
+        }
+
+        void FloorStatus(out string phase, out string objective)
+        {
+            ForestRound round = ForestRound.Active;
+            FirstNightDirector night = round.NightDirector;
+            switch (night.CurrentPhase)
+            {
+                case FirstNightDirector.Phase.Day:
+                    int seconds = Mathf.CeilToInt(round.SecondsLeft);
+                    phase = GameLanguage.Choose("Prepare", "Chuẩn bị") + $"  {seconds / 60:00}:{seconds % 60:00}";
+                    objective = GameLanguage.Choose("Collect supplies at the wreck", "Tìm tiếp tế ở xác máy bay");
+                    break;
+                case FirstNightDirector.Phase.Waves:
+                    phase = GameLanguage.Choose("Wave ", "Đợt ") + night.WaveNumber + " / " + night.WaveCount;
+                    objective = night.AliveCount + GameLanguage.Choose(" hostiles", " quái còn lại");
+                    break;
+                case FirstNightDirector.Phase.Boss:
+                    phase = GameLanguage.Text(night.IsSpiderBoss ? "SPIDER BOSS" : "ANTLERED BOSS");
+                    objective = GameLanguage.Choose("Defeat the boss", "Hạ boss");
+                    break;
+                default:
+                    phase = GameLanguage.Choose("Dawn", "Bình minh");
+                    objective = "";
+                    break;
+            }
+            if (round.Expedition != null && (round.Expedition.Inside || round.Expedition.RestoredRelays > 0 || night.CurrentPhase == FirstNightDirector.Phase.Dawn))
+                objective = round.Expedition.MobileObjective;
+        }
+
         void DrawHud()
         {
             ForestRound round = ForestRound.Active;
@@ -112,6 +176,14 @@ namespace ForestSurvival
             Label(new Rect(width / 2 - 140, 53, 280, 26), phase, centered);
             BloodwoodUI.Line(new Vector2(width / 2 - 78, 85), new Vector2(width / 2 + 78, 85), Brass);
             BloodwoodUI.Diamond(new Vector2(width / 2, 85), 5, Brass);
+            DrawBoss(round, false);
+            Label(new Rect(width - 272, height - 77, 238, 25), "[Tab] Inventory   [Esc] Pause", right, Muted);
+            Label(new Rect(width - 272, height - 51, 238, 25), "[V] Camera   [C] Crouch", right, Muted);
+        }
+
+        void DrawBoss(ForestRound round, bool mobile)
+        {
+            FirstNightDirector night = round.NightDirector;
             var practice=round.GetComponent<BossPracticeArena>();
             var spiderPractice=round.GetComponent<SpiderBossArena>();
             bool showBoss=spiderPractice!=null?spiderPractice.showBossHud:practice==null || practice.showBossHud;
@@ -124,7 +196,7 @@ namespace ForestSurvival
                 BloodwoodUI.Bar(new Rect(x, y, 460, 12), night.Boss.HealthFraction, Red);
                 Label(new Rect(x, y + 24, 460, 28), night.Boss.SkillLabel, centerSmall, Amber);
             }
-            if (showBoss && night.BannerRemaining > 0)
+            if (showBoss && night.BannerRemaining > 0 && !mobile)
             {
                 float alpha = Mathf.Min(1, night.BannerRemaining);
                 Color color = Ivory; color.a = alpha;
@@ -133,8 +205,6 @@ namespace ForestSurvival
                 BloodwoodUI.Line(new Vector2(banner.x + 60, banner.y), new Vector2(banner.xMax - 60, banner.y), new Color(Brass.r, Brass.g, Brass.b, alpha));
                 Label(banner, night.Banner, centered, color);
             }
-            Label(new Rect(width - 272, height - 77, 238, 25), "[Tab] Inventory   [Esc] Pause", right, Muted);
-            Label(new Rect(width - 272, height - 51, 238, 25), "[V] Camera   [C] Crouch", right, Muted);
         }
         void DrawVitals()
         {
@@ -218,6 +288,31 @@ namespace ForestSurvival
         }
         void DrawWorldLabels()
         {
+            if (!GameplayInput.Mobile) DrawLootLabels();
+            float gap = player.IsAiming ? 3 : 7;
+            Color crosshair = Time.time < player.HitMarkerUntil ? Red : Ivory;
+            Fill(new Rect(width / 2 - gap - 5, height / 2 - .5f, 5, 1), crosshair);
+            Fill(new Rect(width / 2 + gap, height / 2 - .5f, 5, 1), crosshair);
+            Fill(new Rect(width / 2 - .5f, height / 2 - gap - 5, 1, 5), crosshair);
+            Fill(new Rect(width / 2 - .5f, height / 2 + gap, 1, 5), crosshair);
+            Fill(new Rect(width / 2 - 1, height / 2 - 1, 2, 2), crosshair);
+            string action = player.prompt;
+            if (GameplayInput.Mobile)
+            {
+                string expeditionAction = ForestRound.Active.Expedition?.InteractionPrompt();
+                if (!string.IsNullOrEmpty(expeditionAction)) action = expeditionAction;
+                action = action?.Replace("[E] ", "");
+            }
+            if (!string.IsNullOrEmpty(action))
+            {
+                Rect prompt = GameplayInput.Mobile ? new Rect(width / 2 - 200, height / 2 + 33, 400, 34)
+                    : new Rect(width / 2 - 230, height / 2 + 33, 460, 36);
+                Fill(prompt, BloodwoodUI.Ink); Label(prompt, action, centerSmall);
+            }
+        }
+
+        void DrawLootLabels()
+        {
             worldLabelRects.Clear();
             // Selected pickup has priority. Nearby labels must not overlap each other
             // or the objective panel, especially with longer Vietnamese item names.
@@ -239,18 +334,6 @@ namespace ForestSurvival
                 if (iconSpace > 0) BloodwoodUI.SalvageIcon(new Rect(rect.x + 6, rect.y + 4, 34, 34), loot.kind);
                 Label(new Rect(rect.x + 10 + iconSpace, rect.y + 3, rect.width - 20 - iconSpace, 19), loot.ItemName, small, player.selectedLoot == loot ? Ivory : Muted);
                 Label(new Rect(rect.x + 10 + iconSpace, rect.y + 23, rect.width - 20 - iconSpace, 19), player.selectedLoot == loot ? "[E] PICK UP   x" + loot.Amount : Mathf.CeilToInt(distance) + " m", tiny, Muted);
-            }
-            float gap = player.IsAiming ? 3 : 7;
-            Color crosshair = Time.time < player.HitMarkerUntil ? Red : Ivory;
-            Fill(new Rect(width / 2 - gap - 5, height / 2 - .5f, 5, 1), crosshair);
-            Fill(new Rect(width / 2 + gap, height / 2 - .5f, 5, 1), crosshair);
-            Fill(new Rect(width / 2 - .5f, height / 2 - gap - 5, 1, 5), crosshair);
-            Fill(new Rect(width / 2 - .5f, height / 2 + gap, 1, 5), crosshair);
-            Fill(new Rect(width / 2 - 1, height / 2 - 1, 2, 2), crosshair);
-            if (!string.IsNullOrEmpty(player.prompt))
-            {
-                Rect prompt = new Rect(width / 2 - 230, height / 2 + 33, 460, 36);
-                Fill(prompt, BloodwoodUI.Ink); Label(prompt, player.prompt, centerSmall);
             }
         }
         Rect SlotRect(float x, float y, int i) => new Rect(x + (i % 4) * 136, y + (i / 4) * 108, 124, 96);

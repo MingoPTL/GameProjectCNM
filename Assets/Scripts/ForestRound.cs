@@ -37,7 +37,7 @@ namespace ForestSurvival
         Material[] lootColors;
         public string PhaseLabel => NightDirector == null || NightDirector.CurrentPhase == FirstNightDirector.Phase.Day ? "PREPARE" : NightDirector.CurrentPhase == FirstNightDirector.Phase.Boss ? (NightDirector.IsSpiderBoss ? "SPIDER BOSS" : "ANTLERED BOSS") : NightDirector.IsNight ? "COMBAT" : "DAWN";
         public float SecondsLeft => NightDirector != null && NightDirector.CurrentPhase == FirstNightDirector.Phase.Day ? Mathf.Max(0, daySeconds - NightDirector.PhaseTime) : 0;
-        public bool SimulationRunning => !(Expedition!=null && Expedition.Writing) && IsPlaying && !finished && player.health > 0 && !player.InventoryOpen && Cursor.lockState == CursorLockMode.Locked;
+        public bool SimulationRunning => !(Expedition!=null && Expedition.Writing) && IsPlaying && !finished && player.health > 0 && !player.InventoryOpen && GameplayInput.Captured;
         void Awake()
         {
             Active = this;
@@ -146,6 +146,14 @@ namespace ForestSurvival
             Camera camera = new GameObject("Player camera").AddComponent<Camera>();
             camera.transform.SetParent(transform); camera.tag = "MainCamera"; camera.nearClipPlane = .03f;
             camera.clearFlags = CameraClearFlags.SolidColor; camera.fieldOfView = 70;
+            if (GameplayInput.Mobile)
+            {
+                camera.renderingPath = RenderingPath.Forward;
+                camera.farClipPlane = 125f;
+                camera.allowHDR = false;
+                camera.allowMSAA = false;
+                SketchfabForestScene.ConfigureMobileVisibility(camera);
+            }
             camera.gameObject.AddComponent<AudioListener>(); player.view = camera;
             Light lamp = new GameObject("Flashlight beam").AddComponent<Light>();
             lamp.transform.SetParent(camera.transform, false); lamp.type = LightType.Spot;

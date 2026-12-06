@@ -24,8 +24,8 @@ namespace ForestSurvival
         public float ReloadProgress => Reloading ? 1 - reloadRemaining / ReloadDuration : 0;
         public bool InventoryOpen { get; private set; }
         public bool CanAct => health > 0 && ForestRound.Active != null && !ForestRound.Active.finished;
-        public bool IsAiming => CanAct && ForestRound.Active != null && ForestRound.Active.IsPlaying && !InventoryOpen && Cursor.lockState == CursorLockMode.Locked
-            && GunEquipped && !GunDrawing && !Healing && !Reloading && Input.GetMouseButton(1);
+        public bool IsAiming => CanAct && ForestRound.Active != null && ForestRound.Active.IsPlaying && !InventoryOpen && GameplayInput.Captured
+            && GunEquipped && !GunDrawing && !Healing && !Reloading && GameplayInput.Aim;
         public bool hasGun;
         public bool hasRifle;
         public bool hasKnife;
@@ -239,36 +239,37 @@ namespace ForestSurvival
         {
             if (!CanAct) { deflect.Cancel(); InventoryOpen = false; sounds.StopGameplay(); aimBlend = 0; view.fieldOfView = 70; return; }
             if (!ForestRound.Active.IsPlaying || (ForestRound.Active.Expedition!=null && ForestRound.Active.Expedition.Writing)) { deflect.Cancel(); return; }
-            if (Input.GetKeyDown(KeyCode.Tab)) { SetInventory(!InventoryOpen); return; }
-            sounds.SetPaused(InventoryOpen || Cursor.lockState != CursorLockMode.Locked);
-            if (InventoryOpen || Cursor.lockState != CursorLockMode.Locked) { deflect.Cancel(); return; }
+            if (GameplayInput.Down(KeyCode.Tab)) { SetInventory(!InventoryOpen); return; }
+            sounds.SetPaused(InventoryOpen || !GameplayInput.Captured);
+            if (InventoryOpen || !GameplayInput.Captured) { deflect.Cancel(); return; }
             stamina.Tick(Time.deltaTime);
             TickActions(Time.deltaTime);
             stunRemaining = Mathf.Max(0, stunRemaining - Time.deltaTime);
             groundShakeRemaining = Mathf.Max(0, groundShakeRemaining - Time.deltaTime);
             if (crouchPose != null) crouchPose.Restore();
-            if (Input.GetKeyDown(KeyCode.C)) SetCrouching(!IsCrouching);
+            if (GameplayInput.Down(KeyCode.C)) SetCrouching(!IsCrouching);
             CrouchAmount = Mathf.MoveTowards(CrouchAmount, IsCrouching ? 1 : 0, Time.deltaTime * 7);
-            if (!Input.GetMouseButton(0)) blockFireUntilRelease = false;
-            if (Input.GetKeyDown(KeyCode.Alpha1)) SelectWeapon(true, true, animateDraw: true);
-            if (Input.GetKeyDown(KeyCode.Alpha2)) SelectWeapon(false, true, animateDraw: true);
-            if (Input.GetKeyDown(KeyCode.Alpha3)) SelectKnife();
-            if (Input.GetKeyDown(KeyCode.V))
+            if (!GameplayInput.Fire) blockFireUntilRelease = false;
+            if (GameplayInput.Down(KeyCode.Alpha1)) SelectWeapon(true, true, animateDraw: true);
+            if (GameplayInput.Down(KeyCode.Alpha2)) SelectWeapon(false, true, animateDraw: true);
+            if (GameplayInput.Down(KeyCode.Alpha3)) SelectKnife();
+            if (GameplayInput.Down(KeyCode.V))
             {
                 firstPerson = !firstPerson;
                 orbitYaw = orbitPitch = 0;
             }
+            Vector2 look = GameplayInput.Look;
             float sensitivity = (IsAiming ? 1.05f : 2f) * GamePreferences.Sensitivity;
-            bool freeLook = !firstPerson && !GunEquipped && !KnifeEquipped && !Punching && Input.GetMouseButton(1);
+            bool freeLook = !firstPerson && !GunEquipped && !KnifeEquipped && !Punching && GameplayInput.Aim;
             if (freeLook)
             {
-                orbitYaw = Mathf.DeltaAngle(0, orbitYaw + Input.GetAxis("Mouse X") * sensitivity);
-                orbitPitch = Mathf.Clamp(pitch + orbitPitch - Input.GetAxis("Mouse Y") * sensitivity, -65f, 75f) - pitch;
+                orbitYaw = Mathf.DeltaAngle(0, orbitYaw + look.x * sensitivity);
+                orbitPitch = Mathf.Clamp(pitch + orbitPitch - look.y * sensitivity, -65f, 75f) - pitch;
             }
             else
             {
-                yaw += Input.GetAxis("Mouse X") * sensitivity;
-                pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * sensitivity, -65f, 75f);
+                yaw += look.x * sensitivity;
+                pitch = Mathf.Clamp(pitch - look.y * sensitivity, -65f, 75f);
                 // Return behind the player without rotating the character to the orbit angle.
                 float returnBlend = 1 - Mathf.Exp(-12f * Time.deltaTime);
                 orbitYaw = Mathf.LerpAngle(orbitYaw, 0, returnBlend);
@@ -276,12 +277,13 @@ namespace ForestSurvival
                 if (GunEquipped) orbitYaw = orbitPitch = 0;
             }
             transform.rotation = Quaternion.Euler(0, yaw, 0);
-            Vector3 move = transform.forward * ((Input.GetKey(KeyCode.W) ? 1 : 0) - (Input.GetKey(KeyCode.S) ? 1 : 0));
-            move += transform.right * ((Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.A) ? 1 : 0));
+            Vector2 inputMove = GameplayInput.Move;
+            Vector3 move = transform.forward * inputMove.y + transform.right * inputMove.x;
+
             if (motor.isGrounded)
             {
                 vertical = -2f;
-                if (!IsStunned && !IsCrouching && Input.GetKeyDown(KeyCode.Space) && stamina.TrySpend(stamina.jumpCost))
+                if (!IsStunned && !IsCrouching && GameplayInput.Down(KeyCode.Space) && stamina.TrySpend(stamina.jumpCost))
                 {
                     vertical = 6f;
                     if (sounds != null) sounds.Jump();
@@ -289,10 +291,10 @@ namespace ForestSurvival
             }
             vertical -= 18f * Time.deltaTime;
             bool sprinting = !IsStunned && !Healing && !IsCrouching && !IsAiming && move.sqrMagnitude > .01f
-                && Input.GetKey(KeyCode.LeftShift) && stamina.TrySprint(Time.deltaTime);
+                && GameplayInput.Held(KeyCode.LeftShift) && stamina.TrySprint(Time.deltaTime);
             float speed = IsCrouching ? 1.8f : IsAiming ? 2.4f : sprinting ? 7f : 4f;
             if (IsStunned) speed = 0;
-            motor.Move((move.normalized * speed + Vector3.up * vertical) * Time.deltaTime + ConsumeKnockbackStep(Time.deltaTime));
+            motor.Move(((GameplayInput.Mobile ? move : move.normalized) * speed + Vector3.up * vertical) * Time.deltaTime + ConsumeKnockbackStep(Time.deltaTime));
 
             Vector3 actualMotion = motor.velocity; actualMotion.y = 0;
             if (!IsStunned && motor.isGrounded && move.sqrMagnitude > .01f && actualMotion.sqrMagnitude > .04f)
@@ -312,7 +314,7 @@ namespace ForestSurvival
 
             impactShake = Mathf.MoveTowards(impactShake, 0, Time.deltaTime * 3.5f);
             SetBodyVisible(!firstPerson);
-            if (Input.GetKeyDown(KeyCode.F) && hasLight && battery > 0)
+            if (GameplayInput.Down(KeyCode.F) && hasLight && battery > 0)
             {
                 flashlight.enabled = !flashlight.enabled;
                 sounds.Switch(flashlight.enabled);
@@ -325,16 +327,16 @@ namespace ForestSurvival
                 if (battery <= 0) flashlight.enabled = false;
             }
             if (IsStunned) return;
-            if (Input.GetMouseButtonDown(0))
+            if (GameplayInput.FireDown)
             {
                 if (KnifeEquipped) SkipKnifeDraw();
                 else if (!GunEquipped) BeginPunch();
             }
-            if (KnifeEquipped && Input.GetMouseButtonDown(1)) BeginKnifeDeflect();
-            if (Input.GetKeyDown(KeyCode.Q)) UseFood();
-            if (Input.GetKeyDown(KeyCode.B)) UseBattery();
+            if (KnifeEquipped && GameplayInput.AimDown) BeginKnifeDeflect();
+            if (GameplayInput.Down(KeyCode.Q)) UseFood();
+            if (GameplayInput.Down(KeyCode.B)) UseBattery();
             TickReload(Time.deltaTime);
-            if (Input.GetKeyDown(KeyCode.R) && !KnifeEquipped) BeginReload();
+            if (GameplayInput.Down(KeyCode.R) && !KnifeEquipped) BeginReload();
         }
 
         public void TickReload(float dt)
@@ -401,7 +403,7 @@ namespace ForestSurvival
 
         void LateUpdate()
         {
-            if (!CanAct || !ForestRound.Active.IsPlaying || InventoryOpen || Cursor.lockState != CursorLockMode.Locked) return;
+            if (!CanAct || !ForestRound.Active.IsPlaying || InventoryOpen || !GameplayInput.Captured) return;
             Quaternion rotation = Quaternion.Euler(Mathf.Clamp(pitch + orbitPitch, -65f, 75f), yaw + orbitYaw, 0);
             Vector3 eye = transform.position + Vector3.up * (1.65f - .6f * CrouchAmount);
             aimBlend = Mathf.MoveTowards(aimBlend, IsAiming ? 1 : 0, Time.deltaTime * 7);
@@ -443,7 +445,7 @@ namespace ForestSurvival
                 {
                     prompt = target.Prompt;
                     cabinSelected = true;
-                    if (Input.GetKeyDown(KeyCode.E)) { target.Interact(this); prompt = ""; return; }
+                    if (GameplayInput.Down(KeyCode.E)) { target.Interact(this); prompt = ""; return; }
                 }
             }
             float nearest = 2.8f;
@@ -459,9 +461,9 @@ namespace ForestSurvival
             if (selectedLoot != null)
             {
                 prompt = "[E] " + selectedLoot.Label;
-                if (Input.GetKeyDown(KeyCode.E)) { selectedLoot.Collect(this); selectedLoot = null; prompt = ""; }
+                if (GameplayInput.Down(KeyCode.E)) { selectedLoot.Collect(this); selectedLoot = null; prompt = ""; }
             }
-            if (!blockFireUntilRelease && Input.GetMouseButton(0))
+            if (!blockFireUntilRelease && GameplayInput.Fire)
             {
                 if (Healing) return;
                 if (KnifeEquipped)
@@ -690,7 +692,7 @@ namespace ForestSurvival
             deflect.Cancel();
             InventoryOpen = false; blockFireUntilRelease = true;
             prompt = ""; selectedLoot = null;
-            Cursor.lockState = paused ? CursorLockMode.None : CursorLockMode.Locked;
+            Cursor.lockState = paused || GameplayInput.Mobile ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = paused;
             if (sounds != null) sounds.SetPaused(paused);
             aimBlend = 0; view.fieldOfView = 70;
@@ -701,7 +703,7 @@ namespace ForestSurvival
             InventoryOpen = open && CanAct; blockFireUntilRelease = true;
             if (InventoryOpen) deflect.Cancel();
             prompt = ""; selectedLoot = null;
-            Cursor.lockState = InventoryOpen ? CursorLockMode.None : CursorLockMode.Locked;
+            Cursor.lockState = InventoryOpen || GameplayInput.Mobile ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = InventoryOpen;
             sounds.SetPaused(InventoryOpen);
             if (InventoryOpen) { aimBlend = 0; view.fieldOfView = 70; }

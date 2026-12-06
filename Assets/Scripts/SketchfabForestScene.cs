@@ -7,6 +7,8 @@ namespace ForestSurvival
     // Repeat the complete authored scene, including its original road UVs.
     public sealed class SketchfabForestScene
     {
+        const int FoliageChunkCount = 4;
+        const string MobileFoliageLayer = "Mobile Forest Foliage";
         public bool Available { get; private set; }
         public MeshCollider Ground { get; private set; }
         readonly List<Material> materials = new List<Material>();
@@ -25,22 +27,27 @@ namespace ForestSurvival
             foreach (var vertex in ground.sharedMesh.vertices) bounds.Encapsulate(groundMatrix.MultiplyPoint3x4(vertex));
             float scale = size / (3 * Mathf.Min(bounds.size.x, bounds.size.z));
             float width = bounds.size.x * scale, depth = bounds.size.z * scale;
-            var foliage = Material("ForestSurvival/Foliage", "VegetationAtlas");
-            foliage.SetTexture("_AlphaTex", Texture2D.whiteTexture);
+            bool mobile = GameplayInput.Mobile;
+            var foliage = Material(mobile ? Resources.Load<Shader>("ForestRoad/MobileForestFoliage") : Shader.Find("ForestSurvival/Foliage"), "VegetationAtlas");
+            if (!mobile) foliage.SetTexture("_AlphaTex", Texture2D.whiteTexture);
             foliage.SetFloat("_Cutoff", .35f);
-            var bark = Material("Standard", "Bark");
-            var soil = Material("ForestSurvival/SceneGround", "SceneGround");
-            soil.SetTexture("_BumpMap", Resources.Load<Texture2D>("ForestRoad/Textures/SceneGroundNormal"));
-            soil.EnableKeyword("_NORMALMAP");
-            var detail = Resources.Load<Material>("Nature/Ground");
-            if (detail != null && detail.GetTexture("_BumpMap") != null)
+            var bark = Material(Shader.Find("Standard"), "Bark");
+            var soil = Material(Resources.Load<Shader>(mobile ? "ForestRoad/MobileForestGround" : "ForestRoad/ForestSceneGround"), "SceneGround");
+            if (!mobile)
             {
-                soil.SetTexture("_DetailAlbedoMap", detail.mainTexture);
-                soil.SetTexture("_DetailNormalMap", detail.GetTexture("_BumpMap"));
-                soil.SetTextureScale("_DetailAlbedoMap", new Vector2(32, 32));
-                soil.SetFloat("_DetailNormalMapScale", .5f);
-                soil.EnableKeyword("_DETAIL_MULX2");
+                soil.SetTexture("_BumpMap", Resources.Load<Texture2D>("ForestRoad/Textures/SceneGroundNormal"));
+                soil.EnableKeyword("_NORMALMAP");
+                var detail = Resources.Load<Material>("Nature/Ground");
+                if (detail != null && detail.GetTexture("_BumpMap") != null)
+                {
+                    soil.SetTexture("_DetailAlbedoMap", detail.mainTexture);
+                    soil.SetTexture("_DetailNormalMap", detail.GetTexture("_BumpMap"));
+                    soil.SetTextureScale("_DetailAlbedoMap", new Vector2(32, 32));
+                    soil.SetFloat("_DetailNormalMapScale", .5f);
+                    soil.EnableKeyword("_DETAIL_MULX2");
+                }
             }
+            var foliageChunks = new Dictionary<Mesh, List<Mesh>>();
             foreach (var filter in filters)
             {
                 // Each named mesh contains only one semantic material, independent of FBX slot order.
@@ -48,6 +55,8 @@ namespace ForestSurvival
                 renderer.sharedMaterial = filter.name == "Ground" ? soil : filter.name.StartsWith("Bark") ? bark : foliage;
                 if (filter.name == "Ground") renderer.enabled = false;
                 if (filter.name.StartsWith("Bark")) filter.gameObject.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
+                if (mobile && filter.name.StartsWith("Foliage") && !foliageChunks.ContainsKey(filter.sharedMesh))
+                    foliageChunks.Add(filter.sharedMesh, BuildFoliageChunks(filter.sharedMesh, meshes));
             }
             var tiles = new List<CombineInstance>();
             for (int z = -1; z <= 1; z++) for (int x = -1; x <= 1; x++)
@@ -63,6 +72,8 @@ namespace ForestSurvival
                     {
                         bool cleared = filter.name.EndsWith("Clear");
                         filter.gameObject.SetActive(cleared == (x == 0 && z == 0));
+                        if (filter.gameObject.activeSelf && filter.sharedMesh != null && foliageChunks.TryGetValue(filter.sharedMesh, out var chunks))
+                            AttachFoliageChunks(filter, foliage, chunks);
                     }
                     if (filter.name == "Ground")
                     {
@@ -88,6 +99,13 @@ namespace ForestSurvival
                         }
                         mesh.RecalculateNormals(); mesh.RecalculateBounds(); meshes.Add(mesh);
                         tiles.Add(new CombineInstance { mesh = mesh, transform = Matrix4x4.identity });
+                        if (mobile)
+                        {
+                            var surface = new GameObject("Forest tile ground");
+                            surface.transform.SetParent(parent, false);
+                            surface.AddComponent<MeshFilter>().sharedMesh = mesh;
+                            surface.AddComponent<MeshRenderer>().sharedMaterial = soil;
+                        }
                     }
                 }
             }
@@ -95,20 +113,106 @@ namespace ForestSurvival
             if (Application.isPlaying) Object.Destroy(prototype); else Object.DestroyImmediate(prototype);
             var combined = new Mesh { name = "Original forest tiled ground", indexFormat = IndexFormat.UInt32 };
             combined.CombineMeshes(tiles.ToArray(), true, true); meshes.Add(combined);
-            combined.RecalculateTangents();
+            if (!mobile) combined.RecalculateTangents();
             var floor = new GameObject("Original forest ground collider"); floor.transform.SetParent(parent, false);
-            floor.AddComponent<MeshFilter>().sharedMesh = combined;
-            floor.AddComponent<MeshRenderer>().sharedMaterial = soil;
+            if (!mobile)
+            {
+                floor.AddComponent<MeshFilter>().sharedMesh = combined;
+                floor.AddComponent<MeshRenderer>().sharedMaterial = soil;
+            }
             Ground = floor.AddComponent<MeshCollider>(); Ground.sharedMesh = combined;
             Physics.SyncTransforms();
             Available = true;
         }
 
-        Material Material(string shader, string texture)
+        public static void ConfigureMobileVisibility(Camera camera)
         {
-            var material = new Material(Shader.Find(shader));
+            int layer = LayerMask.NameToLayer(MobileFoliageLayer);
+            if (layer < 0) return;
+            var ranges = camera.layerCullDistances;
+            ranges[layer] = 64f;
+            camera.layerCullDistances = ranges;
+            camera.layerCullSpherical = true;
+        }
+
+        static void AttachFoliageChunks(MeshFilter source, Material foliage, List<Mesh> chunks)
+        {
+            if (chunks.Count == 0) return;
+            int layer = LayerMask.NameToLayer(MobileFoliageLayer);
+            foreach (Mesh mesh in chunks)
+            {
+                var chunk = new GameObject(mesh.name);
+                if (layer >= 0) chunk.layer = layer;
+                chunk.transform.SetParent(source.transform, false);
+                chunk.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var renderer = chunk.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = foliage;
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+            }
+            source.sharedMesh = null;
+            source.GetComponent<MeshRenderer>().enabled = false;
+        }
+
+        static List<Mesh> BuildFoliageChunks(Mesh source, List<Mesh> owned)
+        {
+            var result = new List<Mesh>();
+            Vector3[] vertices = source.vertices;
+            Vector3[] normals = source.normals;
+            Vector2[] uv = source.uv;
+            if (uv.Length != vertices.Length || normals.Length != vertices.Length) return result;
+            int[] triangles = source.triangles;
+            var groups = new List<int>[FoliageChunkCount * FoliageChunkCount];
+            Bounds bounds = source.bounds;
+            for (int i = 0; i < triangles.Length; i += 3)
+            {
+                Vector3 center = (vertices[triangles[i]] + vertices[triangles[i + 1]] + vertices[triangles[i + 2]]) / 3f;
+                int column = Mathf.Min(FoliageChunkCount - 1, (int)(Mathf.InverseLerp(bounds.min.x, bounds.max.x, center.x) * FoliageChunkCount));
+                int row = Mathf.Min(FoliageChunkCount - 1, (int)(Mathf.InverseLerp(bounds.min.z, bounds.max.z, center.z) * FoliageChunkCount));
+                int cell = column + row * FoliageChunkCount;
+                var group = groups[cell] ?? (groups[cell] = new List<int>());
+                group.Add(triangles[i]);
+                group.Add(triangles[i + 1]);
+                group.Add(triangles[i + 2]);
+            }
+            for (int cell = 0; cell < groups.Length; cell++)
+            {
+                var group = groups[cell];
+                if (group == null) continue;
+                var remap = new Dictionary<int, int>();
+                var positions = new List<Vector3>();
+                var directions = new List<Vector3>();
+                var coords = new List<Vector2>();
+                var indices = new List<int>(group.Count);
+                foreach (int index in group)
+                {
+                    if (!remap.TryGetValue(index, out int mapped))
+                    {
+                        mapped = positions.Count;
+                        remap.Add(index, mapped);
+                        positions.Add(vertices[index]);
+                        directions.Add(normals[index]);
+                        coords.Add(uv[index]);
+                    }
+                    indices.Add(mapped);
+                }
+                var mesh = new Mesh { name = $"Foliage chunk {cell}", indexFormat = positions.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+                mesh.SetVertices(positions);
+                mesh.SetNormals(directions);
+                mesh.SetUVs(0, coords);
+                mesh.SetTriangles(indices, 0);
+                owned.Add(mesh);
+                result.Add(mesh);
+            }
+            return result;
+        }
+
+        Material Material(Shader shader, string texture)
+        {
+            var material = new Material(shader);
             material.mainTexture = Resources.Load<Texture2D>("ForestRoad/Textures/" + texture);
-            material.SetFloat("_Glossiness", .05f); material.enableInstancing = true;
+            if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", .05f);
+            material.enableInstancing = true;
             materials.Add(material); return material;
         }
 

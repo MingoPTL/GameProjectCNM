@@ -18,10 +18,14 @@ Shader "ForestSurvival/SceneGround"
         struct Input { float2 uv_MainTex; float3 worldPos; };
         void surf(Input IN, inout SurfaceOutputStandard o)
         {
+            #if defined(SHADER_API_MOBILE)
+            o.Albedo = tex2D(_MainTex, IN.uv_MainTex).rgb;
+            #else
             float2 detailUV = IN.worldPos.xz / 3.0;
             half3 detail = tex2D(_DetailAlbedoMap, detailUV).rgb;
             o.Albedo = tex2D(_MainTex, IN.uv_MainTex).rgb * lerp(half3(1,1,1), detail * 2, .35);
             o.Normal = BlendNormals(UnpackScaleNormal(tex2D(_BumpMap, IN.uv_MainTex), .35), UnpackScaleNormal(tex2D(_DetailNormalMap, detailUV), .45));
+            #endif
             o.Smoothness = .04;
             o.Alpha = 1;
         }

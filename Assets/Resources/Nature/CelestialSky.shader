@@ -59,6 +59,10 @@ Shader "ForestSurvival/CelestialSky"
                 float sun = 1-smoothstep(.025, .028, sunDistance);
                 float moon = 1-smoothstep(.021, .024, moonDistance);
                 float visible = smoothstep(-.015, .02, ray.y);
+                #if defined(SHADER_API_MOBILE)
+                color = lerp(color, float3(1,.94,.7), sun * (1-_Night) * visible);
+                color = lerp(color, float3(.76,.82,.94), moon * _Night * visible);
+                #else
                 float sunset = (1-_Night) * (1-smoothstep(.05,.45,_SunDirection.y));
                 color += float3(.38,.12,.025) * sunset * exp(-sunDistance*3);
                 color += float3(1,.65,.23) * exp(-sunDistance*28) * .5 * (1-_Night) * visible;
@@ -77,6 +81,7 @@ Shader "ForestSurvival/CelestialSky"
                 cloudColor=lerp(cloudColor,float3(.065,.085,.14)+shade*.025,_Night);
                 cloudColor+=float3(.15,.065,.02)*sunset;
                 color=lerp(color,cloudColor,clouds*.78);
+                #endif
                 return fixed4(color,1);
             }
             ENDCG

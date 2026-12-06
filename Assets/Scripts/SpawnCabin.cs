@@ -377,7 +377,7 @@ namespace ForestSurvival
         public void Interact(CabinInteractable.Target target, Survivor player)
         {
             if(useAircraftWreck)return;
-            if (!player.CanAct || !ForestRound.Active.IsPlaying || player.InventoryOpen || Cursor.lockState != CursorLockMode.Locked)
+            if (!player.CanAct || !ForestRound.Active.IsPlaying || player.InventoryOpen || !GameplayInput.Captured)
                 return;
 
             switch (target)

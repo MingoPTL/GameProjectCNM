@@ -13,7 +13,9 @@ namespace ForestSurvival
         const int Port = 27817, Width = 640, Height = 360;
         const byte Version = 1;
         public bool Open;
+        public bool PlayingAsGuest => connected && !host;
         string address = "127.0.0.1", status = "";
+        TouchScreenKeyboard addressKeyboard;
         TcpListener listener;
         TcpClient socket;
         ForestRound round;
@@ -25,7 +27,7 @@ namespace ForestSurvival
         bool host, connected, busy, oldBackground;
         float yaw, pitch, fall, nextShot, lastInput;
         Vector2 movement;
-        bool trigger;
+        bool trigger, guestShotPending;
         int generation;
         byte bossPercent = 255, state;
         static string L(string en,string vi) => GameLanguage.Choose(en,vi);
@@ -38,8 +40,14 @@ namespace ForestSurvival
             GUILayout.BeginArea(new Rect(width/2-215,height/2-130,430,260),GUI.skin.box);
             GUILayout.Label("BLOODWOOD   /   LAN CO-OP");
             GUILayout.Label(L("Host IPv4 address","Địa chỉ IPv4 của máy chủ"));
-            address=GUILayout.TextField(address,45);
             GUI.enabled=!busy;
+            if (GameplayInput.Mobile)
+            {
+                if (GUILayout.Button(address, GUILayout.Height(34)) && addressKeyboard == null)
+                    addressKeyboard = TouchScreenKeyboard.Open(address, TouchScreenKeyboardType.NumbersAndPunctuation,
+                        autocorrection: false, multiline: false, secure: false, alert: false, textPlaceholder: "", characterLimit: 45);
+            }
+            else address = GUILayout.TextField(address, 45);
             if(GUILayout.Button(L("Host game","Tạo phòng"),GUILayout.Height(40))) Host();
             if(GUILayout.Button(L("Join game","Vào phòng"),GUILayout.Height(40))) Join();
             GUI.enabled=true;
@@ -100,13 +108,16 @@ namespace ForestSurvival
                 await connect;
                 if(ticket!=generation)return;
                 Configure();connected=true;status="";
-                Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;
+                if (!GameplayInput.Mobile) { Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false; }
                 pixels=new Texture2D(Width,Height,TextureFormat.RGB24,false);
                 var stream=socket.GetStream();
                 while(ticket==generation) {
-                    var packet=new byte[]{Version,(byte)(1+(Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0)),
-                        (byte)(1+(Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0)),(byte)(Mathf.Repeat(yaw,360)*255/360),
-                        (byte)((pitch+85)*255/170),(byte)(Input.GetMouseButton(0)?1:0)};
+                    Vector2 move = GameplayInput.Move;
+                    bool fire = GameplayInput.Fire || guestShotPending;
+                    guestShotPending = false;
+                    var packet=new byte[]{Version,(byte)(1+Mathf.RoundToInt(move.x)),
+                        (byte)(1+Mathf.RoundToInt(move.y)),(byte)(Mathf.Repeat(yaw,360)*255/360),
+                        (byte)((pitch+85)*255/170),(byte)(fire?1:0)};
                     await stream.WriteAsync(packet,0,packet.Length);
                     var header=new byte[6];await Read(stream,header);
                     int length=BitConverter.ToInt32(header,0);
@@ -165,11 +176,19 @@ namespace ForestSurvival
 
         void Update()
         {
+            if (addressKeyboard != null)
+            {
+                if (addressKeyboard.status == TouchScreenKeyboard.Status.Done) address = addressKeyboard.text;
+                if (addressKeyboard.status != TouchScreenKeyboard.Status.Visible) addressKeyboard = null;
+            }
             if(!connected)return;
             if(!host) {
-                if(Input.GetKeyDown(KeyCode.Escape)){Close();return;}
-                yaw+=Input.GetAxis("Mouse X")*2.6f;
-                pitch=Mathf.Clamp(pitch-Input.GetAxis("Mouse Y")*2.6f,-85,85);return;
+                if(GameplayInput.Down(KeyCode.Escape)){Close();return;}
+                if (GameplayInput.Mobile && GameplayInput.FireDown) guestShotPending = true;
+                Vector2 look = GameplayInput.Look;
+                yaw += look.x * 2.6f;
+                pitch = Mathf.Clamp(pitch - look.y * 2.6f, -85, 85);
+                return;
             }
             state=(byte)(round.Expedition!=null && round.Expedition.Rescued?2:round.finished || round.player.health<=0?3:round.SimulationRunning?0:1);
             var director=round.NightDirector;
@@ -205,7 +224,11 @@ namespace ForestSurvival
             GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),pixels,ScaleMode.ScaleToFit);
             GUI.Label(new Rect(Screen.width/2-4,Screen.height/2-10,20,24),"+");
             string label=state==1?"PAUSED":state==2?"EMMA RESCUED":state==3?"RUN ENDED":"SUPPORT";
-            GUI.Box(new Rect(10,10,320,42),label+"   |   WASD   •   LMB   •   Esc"+(bossPercent<=100?"   |   Boss "+bossPercent+"%":""));
+            string controls = GameplayInput.Mobile ? "" : "   |   WASD   •   LMB   •   Esc";
+            Rect safe = Screen.safeArea;
+            GUI.Box(new Rect(safe.xMin + 10, Screen.height - safe.yMax + 10, 320, 42),
+                label + controls + (bossPercent<=100?"   |   Boss "+bossPercent+"%":""));
+            if (GameplayInput.Mobile) GameplayInput.Draw(null);
         }
         void Failed(int ticket,Exception e)
         {
@@ -217,6 +240,8 @@ namespace ForestSurvival
         }
         void Close()
         {
+            if (addressKeyboard != null) { addressKeyboard.active = false; addressKeyboard = null; }
+            guestShotPending = false;
             generation++;socket?.Close();socket=null;listener?.Stop();listener=null;
             if(support!=null)Destroy(support.gameObject);
             if(hostStandIn!=null)Destroy(hostStandIn);
