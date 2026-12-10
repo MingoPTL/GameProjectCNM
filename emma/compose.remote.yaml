@@ -1,0 +1,10 @@
+services:
+  emma:
+    build: .
+    environment:
+      OLLAMA_URL: ${OLLAMA_URL:?Set the private Tailscale URL for Ollama}
+      EMMA_MODEL: ${EMMA_MODEL:-qwen2.5:7b}
+      EMMA_SERVICE_TOKEN: ${EMMA_SERVICE_TOKEN:?Set a shared secret for Render and Emma}
+    ports:
+      - "127.0.0.1:8017:8017"
+    restart: unless-stopped
