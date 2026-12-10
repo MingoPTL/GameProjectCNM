@@ -30,6 +30,7 @@ class Room:
     feed_key: str = ""
     aio_key: str = field(default="", repr=False)
     frame: bytes = b""
+    guest_frame: bytes = b""
     controls: bytes = b""
     guest_seen: float = 0.0
     lines: deque = field(default_factory=lambda: deque(maxlen=60))
@@ -102,6 +103,7 @@ async def join(code: str):
         raise HTTPException(409, "Room full")
     room.guest = secrets.token_urlsafe(32)
     room.guest_seen = time.monotonic()
+    room.guest_frame = b""
     return {"code": code, "token": room.guest}
 
 
@@ -146,6 +148,10 @@ async def controls(code: str, request: Request):
     if room.controls:
         data = data[:6] + bytes([data[6] | room.controls[6], data[7] | room.controls[7]]) + (data[8:] if data[8] else room.controls[8:])
     room.controls = data
+    # The browser keeps displaying its last image when the host has no new frame.
+    if room.frame == room.guest_frame:
+        return Response(status_code=204)
+    room.guest_frame = room.frame
     return Response(content=room.frame, media_type="application/octet-stream")
 
 
