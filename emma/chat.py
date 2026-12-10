@@ -1,6 +1,7 @@
 """Emma's generative radio. Unity owns game state; the LLM only writes dialogue."""
 import asyncio
 import json
+import math
 import os
 import secrets
 from typing import Literal
@@ -124,6 +125,18 @@ def messages(call: ChatCall) -> list[dict]:
             + [{"role": "user", "content": current}])
 
 
+def token_likelihood(logprobs):
+    if not isinstance(logprobs, list) or not logprobs:
+        return None
+    values = []
+    for token in logprobs:
+        logprob = token.get("logprob") if isinstance(token, dict) else None
+        if type(logprob) not in (float, int) or not math.isfinite(logprob) or logprob > 0:
+            return None
+        values.append(logprob)
+    return round(math.exp(sum(values) / len(values)), 4)
+
+
 @app.get("/chat/health")
 async def chat_health():
     try:
@@ -145,18 +158,24 @@ async def chat(call: ChatCall):
     if generation_lock.locked():
         raise HTTPException(429, "Radio busy; retry shortly")
     async with generation_lock:
-        payload = {"model": MODEL, "messages": messages(call), "stream": False,
+        payload = {"model": MODEL, "messages": messages(call), "stream": False, "logprobs": True,
                    "format": Dialogue.model_json_schema(), "keep_alive": "10m",
                    "options": {"temperature": 0.2, "num_ctx": 4096, "num_predict": 480}}
         try:
             async with httpx.AsyncClient(timeout=150, trust_env=False) as client:
                 response = await client.post(OLLAMA + "/api/chat", json=payload)
+                if response.status_code in (400, 422) and "logprobs" in response.text.lower():
+                    legacy_payload = {name: value for name, value in payload.items() if name != "logprobs"}
+                    response = await client.post(OLLAMA + "/api/chat", json=legacy_payload)
                 response.raise_for_status()
             data = response.json()
             if data.get("done_reason") == "length":
                 raise ValueError("Truncated generation")
             reply = Dialogue.model_validate_json(data["message"]["content"])
-            return {**reply.model_dump(), "model": MODEL, "mode": "generated"}
+            duration = data.get("total_duration")
+            return {**reply.model_dump(), "model": data.get("model") or MODEL, "mode": "generated",
+                    "token_likelihood": token_likelihood(data.get("logprobs")), "tokens": data.get("eval_count"),
+                    "duration_ms": round(duration / 1_000_000) if type(duration) is int and duration >= 0 else None}
         except httpx.TimeoutException as exc:
             raise HTTPException(504, "Emma response timed out") from exc
         except (httpx.HTTPError, ValueError, KeyError) as exc:

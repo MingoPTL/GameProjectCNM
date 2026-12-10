@@ -1,11 +1,15 @@
 """Single-worker room relay. Only this app and the Web build face players."""
 import asyncio
+import json
+import logging
 import os
 import secrets
 import re
 import time
 from collections import deque
+from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from typing import Literal
 
 import httpx
@@ -15,7 +19,29 @@ from fastapi.staticfiles import StaticFiles
 import mimetypes
 from pydantic import BaseModel, Field
 
-app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    queue = app.state.telemetry = asyncio.Queue(maxsize=256)
+    sender = asyncio.create_task(deliver_events(queue))
+    cleanup = asyncio.create_task(sweep_rooms())
+    try:
+        yield
+    finally:
+        cleanup.cancel()
+        with suppress(asyncio.CancelledError):
+            await cleanup
+        with suppress(asyncio.TimeoutError):
+            await asyncio.wait_for(queue.join(), timeout=3)
+        sender.cancel()
+        with suppress(asyncio.CancelledError):
+            await sender
+        del app.state.telemetry
+
+
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 origins = os.getenv("GAME_ORIGINS", "").split(",")
 app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in origins if o.strip()],
                    allow_methods=["POST", "GET", "DELETE"], allow_headers=["Authorization", "Content-Type"])
@@ -25,6 +51,8 @@ app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in origins if 
 class Room:
     host: str = field(default_factory=lambda: secrets.token_urlsafe(32))
     guest: str = ""
+    host_name: str = "Host"
+    guest_name: str = ""
     frame: bytes = b""
     guest_frame: bytes = b""
     controls: bytes = b""
@@ -38,14 +66,88 @@ class Room:
 rooms: dict[str, Room] = {}
 
 
+def adafruit_destination():
+    user = os.getenv("ADAFRUIT_IO_USERNAME", "").strip()
+    feed = os.getenv("ADAFRUIT_FINISH_FEED", "b17-finish").strip()
+    key = os.getenv("ADAFRUIT_IO_KEY", "").strip()
+    if key and re.fullmatch(r"[A-Za-z0-9_-]+", user) and re.fullmatch(r"[A-Za-z0-9_.-]+", feed):
+        return f"https://io.adafruit.com/api/v2/{user}/feeds/{feed}/data", key
+
+
+async def post_value(client, destination, value):
+    url, key = destination
+    response = await client.post(url, headers={"X-AIO-Key": key}, json={"value": value})
+    response.raise_for_status()
+
+
+def emit_event(event, code, **fields):
+    queue = getattr(app.state, "telemetry", None)
+    if queue is not None and adafruit_destination():
+        record = {"event": event, "room": code, "at_utc": datetime.now(timezone.utc).isoformat(timespec="milliseconds"), **fields}
+        try:
+            queue.put_nowait(json.dumps(record, ensure_ascii=False, separators=(",", ":")))
+        except asyncio.QueueFull:
+            logger.warning("Adafruit activity queue is full; skipped %s", event)
+
+
+async def deliver_events(queue):
+    async with httpx.AsyncClient(timeout=10) as client:
+        while True:
+            value = await queue.get()
+            try:
+                destination = adafruit_destination()
+                if destination:
+                    try:
+                        await post_value(client, destination, value)
+                    except httpx.HTTPStatusError as exc:
+                        if exc.response.status_code != 429:
+                            raise
+                        retry_after = exc.response.headers.get("Retry-After", "")
+                        delay = 30
+                        if re.fullmatch(r"[0-9]{1,3}", retry_after):
+                            delay = max(1, min(60, int(retry_after)))
+                        await asyncio.sleep(delay)
+                        await post_value(client, destination, value)
+            except httpx.HTTPError as exc:
+                logger.warning("Adafruit activity write failed (%s)", type(exc).__name__)
+            finally:
+                queue.task_done()
+
+
+def remove_guest(code, room, reason):
+    if room.guest:
+        emit_event("player_left", code, role="guest", name=room.guest_name, host=room.host_name, reason=reason)
+        room.guest = room.guest_name = ""
+        room.controls = b""
+
+
+def close_room(code, room, reason):
+    remove_guest(code, room, "room_closed")
+    emit_event("room_closed", code, role="host", name=room.host_name, reason=reason)
+    del rooms[code]
+
+
+def expire_members(code, room, now):
+    if now - room.active > 300:
+        close_room(code, room, "timeout")
+        return True
+    if room.guest and now - room.guest_seen > 45:
+        remove_guest(code, room, "timeout")
+    return False
+
+
+async def sweep_rooms():
+    while True:
+        await asyncio.sleep(5)
+        now = time.monotonic()
+        for code, room in list(rooms.items()):
+            expire_members(code, room, now)
+
+
 def room_for(code):
     room = rooms.get(code)
-    if not room or time.monotonic() - room.active > 300:
-        rooms.pop(code, None)
+    if not room or expire_members(code, room, time.monotonic()):
         raise HTTPException(404, "Room closed")
-    if room.guest and time.monotonic() - room.guest_seen > 45:
-        room.guest = ""
-        room.controls = b""
     return room
 
 
@@ -62,26 +164,38 @@ def member(code, request, role=None):
     return room
 
 
+class PlayerName(BaseModel):
+    nickname: str = Field(default="", max_length=24)
+
+
+def display_name(profile, default):
+    name = " ".join(profile.nickname.split()) if profile else ""
+    return name or default
+
+
 @app.post("/rooms")
-async def create():
-    for code in list(rooms):
-        if time.monotonic() - rooms[code].active > 300:
-            del rooms[code]
+async def create(profile: PlayerName | None = None):
+    now = time.monotonic()
+    for code, room in list(rooms.items()):
+        expire_members(code, room, now)
     if len(rooms) >= 64:
         raise HTTPException(503, "Room capacity reached")
     code = secrets.token_hex(5).upper()
-    room = rooms[code] = Room()
+    room = rooms[code] = Room(host_name=display_name(profile, "Host"))
+    emit_event("room_created", code, role="host", name=room.host_name)
     return {"code": code, "token": room.host}
 
 
 @app.post("/rooms/{code}/join")
-async def join(code: str):
+async def join(code: str, profile: PlayerName | None = None):
     room = room_for(code)
     if room.guest:
         raise HTTPException(409, "Room full")
     room.guest = secrets.token_urlsafe(32)
+    room.guest_name = display_name(profile, "Đồng đội")
     room.guest_seen = time.monotonic()
     room.guest_frame = b""
+    emit_event("player_joined", code, role="guest", name=room.guest_name, host=room.host_name)
     return {"code": code, "token": room.guest}
 
 
@@ -89,10 +203,9 @@ async def join(code: str):
 async def leave(code: str, request: Request):
     room = member(code, request)
     if request.headers["authorization"] == "Bearer " + room.host:
-        del rooms[code]
+        close_room(code, room, "left")
     else:
-        room.guest = ""
-        room.controls = b""
+        remove_guest(code, room, "left")
     return Response(status_code=204)
 
 
@@ -141,7 +254,6 @@ async def radio(code: str, request: Request):
 @app.post("/rooms/{code}/chat")
 async def chat(code: str, request: Request):
     room = member(code, request, "host")
-    import json
     try:
         payload = json.loads(await packet(request, 64000))
         question = payload["question"].strip()
@@ -162,6 +274,10 @@ async def chat(code: str, request: Request):
             result.raise_for_status()
         reply = result.json()
         room.lines.append(dict(player=False, en=reply["en"], vi=reply["vi"]))
+        if reply.get("mode") == "generated":
+            emit_event("emma_reply", code, model=reply.get("model"), mode="generated",
+                       token_likelihood=reply.get("token_likelihood"), tokens=reply.get("tokens"),
+                       duration_ms=reply.get("duration_ms"))
         return reply
     except (httpx.HTTPError, ValueError, KeyError):
         room.lines.append(dict(player=False, en="Radio unavailable.", vi="Bộ đàm mất tín hiệu."))
@@ -184,23 +300,21 @@ async def ending(code: str, event: Ending, request: Request):
         return {"sent": True}
     if room.ending:
         raise HTTPException(409)
-    user = os.getenv("ADAFRUIT_IO_USERNAME", "").strip()
-    feed = os.getenv("ADAFRUIT_FINISH_FEED", "b17-finish").strip()
-    key = os.getenv("ADAFRUIT_IO_KEY", "").strip()
-    if not key or not re.fullmatch(r"[A-Za-z0-9_-]+", user) or not re.fullmatch(r"[A-Za-z0-9_.-]+", feed):
+    destination = adafruit_destination()
+    if destination is None:
         raise HTTPException(503, "Configure Adafruit IO")
     room.ending = "pending"
     try:
         value = f"{code} | {'demo | ' if event.demo else ''}{event.kind} | {event.seconds}s | {event.hp} HP"
         async with httpx.AsyncClient(timeout=10) as client:
-            res = await client.post(f"https://io.adafruit.com/api/v2/{user}/feeds/{feed}/data",
-                                    headers={"X-AIO-Key": key}, json={"value": value})
-            res.raise_for_status()
+            await post_value(client, destination, value)
         room.ending = "sent"
         return {"sent": True}
     except httpx.HTTPError:
-        room.ending = ""
         raise HTTPException(502, "Adafruit IO unavailable")
+    finally:
+        if room.ending == "pending":
+            room.ending = ""
 
 
 class WebBuildFiles(StaticFiles):
