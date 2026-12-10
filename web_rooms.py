@@ -170,8 +170,11 @@ async def chat(code: str, request: Request):
     room.chatting = True
     room.lines.append(dict(player=True, en=question, vi=question))
     try:
+        token = os.getenv("EMMA_SERVICE_TOKEN")
+        headers = {"Authorization": "Bearer " + token} if token else {}
+        endpoint = os.getenv("EMMA_SERVICE", "http://127.0.0.1:8017").rstrip("/")
         async with httpx.AsyncClient(timeout=155) as client:
-            result = await client.post(os.getenv("EMMA_SERVICE", "http://127.0.0.1:8017") + "/chat", json=payload)
+            result = await client.post(endpoint + "/chat", json=payload, headers=headers)
             result.raise_for_status()
         reply = result.json()
         room.lines.append(dict(player=False, en=reply["en"], vi=reply["vi"]))
