@@ -3,7 +3,6 @@ import asyncio
 import os
 import secrets
 import re
-from urllib.parse import urlsplit
 import time
 from collections import deque
 from dataclasses import dataclass, field
@@ -26,9 +25,6 @@ app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in origins if 
 class Room:
     host: str = field(default_factory=lambda: secrets.token_urlsafe(32))
     guest: str = ""
-    feed_user: str = ""
-    feed_key: str = ""
-    aio_key: str = field(default="", repr=False)
     frame: bytes = b""
     guest_frame: bytes = b""
     controls: bytes = b""
@@ -66,33 +62,15 @@ def member(code, request, role=None):
     return room
 
 
-class Destination(BaseModel):
-    feed_url: str = Field(min_length=1, max_length=512)
-    write_key: str = Field(default="", max_length=128)
-
-
 @app.post("/rooms")
-async def create(config: Destination):
-    try:
-        url = urlsplit(config.feed_url.strip())
-        match = re.fullmatch(r"/([A-Za-z0-9_-]+)/feeds/([a-zA-Z0-9_.-]+)/?", url.path)
-        if url.scheme != "https" or url.netloc != "io.adafruit.com" or not match or url.query or url.fragment:
-            raise ValueError()
-    except ValueError:
-        raise HTTPException(422, "Use https://io.adafruit.com/username/feeds/feed-key")
-    user, feed = match.groups()
-    key = config.write_key.strip()
-    if not key and user == os.getenv("ADAFRUIT_IO_USERNAME") and feed == os.getenv("ADAFRUIT_FINISH_FEED", "b17-finish"):
-        key = os.getenv("ADAFRUIT_IO_KEY", "")
-    if not key:
-        raise HTTPException(422, "Enter the Adafruit IO write key for this feed")
+async def create():
     for code in list(rooms):
         if time.monotonic() - rooms[code].active > 300:
             del rooms[code]
     if len(rooms) >= 64:
         raise HTTPException(503, "Room capacity reached")
     code = secrets.token_hex(5).upper()
-    room = rooms[code] = Room(feed_user=user, feed_key=feed, aio_key=key)
+    room = rooms[code] = Room()
     return {"code": code, "token": room.host}
 
 
@@ -206,12 +184,13 @@ async def ending(code: str, event: Ending, request: Request):
         return {"sent": True}
     if room.ending:
         raise HTTPException(409)
-    user, key = room.feed_user, room.aio_key
-    if not user or not key:
+    user = os.getenv("ADAFRUIT_IO_USERNAME", "").strip()
+    feed = os.getenv("ADAFRUIT_FINISH_FEED", "b17-finish").strip()
+    key = os.getenv("ADAFRUIT_IO_KEY", "").strip()
+    if not key or not re.fullmatch(r"[A-Za-z0-9_-]+", user) or not re.fullmatch(r"[A-Za-z0-9_.-]+", feed):
         raise HTTPException(503, "Configure Adafruit IO")
     room.ending = "pending"
     try:
-        feed = room.feed_key
         value = f"{code} | {'demo | ' if event.demo else ''}{event.kind} | {event.seconds}s | {event.hp} HP"
         async with httpx.AsyncClient(timeout=10) as client:
             res = await client.post(f"https://io.adafruit.com/api/v2/{user}/feeds/{feed}/data",
