@@ -25,6 +25,7 @@ namespace ForestSurvival
         public bool finished;
         public GameMenu Menu { get; private set; }
         public bool IsPlaying => Menu != null && Menu.IsPlaying;
+        Camera menuCamera;
         Light sun;
         CelestialSky sky;
         float nightSkyTime;
@@ -41,6 +42,39 @@ namespace ForestSurvival
         void Awake()
         {
             Active = this;
+            bool deferWorld = Application.platform == RuntimePlatform.Android && crashSiteOpening;
+            if (deferWorld)
+            {
+                menuCamera = new GameObject("Mobile menu camera").AddComponent<Camera>();
+                menuCamera.transform.SetParent(transform, false);
+                menuCamera.clearFlags = CameraClearFlags.SolidColor;
+                menuCamera.backgroundColor = Color.black;
+                menuCamera.cullingMask = 0;
+                menuCamera.allowHDR = false;
+                menuCamera.allowMSAA = false;
+            }
+            else BuildRound();
+            Menu = gameObject.AddComponent<GameMenu>();
+            if (!deferWorld) AddExpedition();
+        }
+
+        public void PrepareWorld()
+        {
+            if (player != null) return;
+            BuildRound();
+            AddExpedition();
+            if (menuCamera != null) menuCamera.enabled = false;
+        }
+
+        public void ShowRemoteView(bool active)
+        {
+            if (menuCamera == null || player == null) return;
+            menuCamera.enabled = active;
+            player.view.enabled = !active;
+        }
+
+        void BuildRound()
+        {
             // Keep procedural placement reproducible without changing other systems' random state.
             Random.State previous = Random.state;
             Random.InitState(1206);
@@ -53,7 +87,10 @@ namespace ForestSurvival
             sky = gameObject.AddComponent<CelestialSky>(); sky.Initialize(player.view, sun);
             if (crashSiteOpening) lightingBlend=.9f;
             UpdateLighting();
-            Menu = gameObject.AddComponent<GameMenu>();
+        }
+
+        void AddExpedition()
+        {
             if(crashSiteOpening) { Expedition = gameObject.AddComponent<EmmaLabExpedition>(); gameObject.AddComponent<MissionControl>(); }
         }
 

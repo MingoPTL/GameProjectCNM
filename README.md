@@ -1,6 +1,8 @@
 # Bloodwood Survival — Đêm đầu tiên
 
-**[Tải hai APK và xem cách chơi qua Wi-Fi, USB, PC hoặc thử AR](Distribution/Android/README.md)**
+**[Tải Bloodwood Survival 1.0.8 cho Android (APK, 348 MB)](https://github.com/MingoPTL/GameProjectCNM/releases/download/android-1.0.8/Bloodwood-Survival.apk)**
+
+Bản đầy đủ dành cho điện thoại ARM64 chạy Android 7.0 trở lên, gồm chơi đơn, Camera AR B-17 và LAN co-op hai người. Khi chơi LAN, hãy cập nhật cả hai máy để đồng đội có đủ HUD và nút điều khiển. [Hướng dẫn cài đặt, chơi qua Wi-Fi hoặc USB và tải các APK chuyên dụng](Distribution/Android/README.md).
 
 **[Hướng dẫn chơi nhiệm vụ cứu Emma và chạy Docker](B17_LAB_GUIDE.md)**
 
@@ -248,13 +250,13 @@ Ngày 26/10: đã kiểm tra cào 1,7x cho cả hai tay, trúng 24 HP trong tầ
 
 Unity và bridge cần chạy dưới cùng tài khoản Windows. Nếu dashboard trống, xem lỗi ở cửa sổ bridge và kiểm tra hàng đợi tại `%LOCALAPPDATA%\Bloodwood\MissionControl`. [Hướng dẫn demo và xử lý sự cố](B17_LAB_GUIDE.md).
 
-## LAN co-op trên Windows
+## LAN co-op trên Windows và Android
 
-Hai người dùng cùng phiên bản game trên cùng Wi-Fi hoặc Ethernet. Ở màn hình chính, cả hai chọn **LAN CO-OP**. Máy chủ nhấn **Host game**. Trên máy khách nhập địa chỉ IPv4 của card Wi-Fi/Ethernet của host (xem bằng `ipconfig`) rồi nhấn **Join game**. Khi Windows hỏi về firewall, cho phép game trên mạng Private. Phòng nhận một đồng đội qua TCP 27817. Giá trị 127.0.0.1 dành cho thử trên một máy.
+Kết nối hai máy vào cùng Wi-Fi hoặc điểm phát sóng rồi mở **LAN CO-OP**. Một máy chọn **Tạo phòng**, máy còn lại chọn phòng vừa xuất hiện. Nếu danh sách trống, nhập IPv4 hiển thị trên máy chủ rồi chọn **Vào bằng IP**. Phòng nhận một đồng đội. Game dùng UDP 27817 để tìm phòng và TCP 27817 khi vào trận. Khi Windows hỏi về tường lửa, cho phép game trên mạng riêng mà bạn tin cậy.
 
 Khi kết nối thành công, host bắt đầu lượt chơi tại xác máy bay. Host điều khiển Bale và tương tác với các trạm, cửa và Emma. Khách điều khiển lính hỗ trợ bằng WASD, ngắm bằng chuột, giữ chuột trái để bắn và dùng Esc để rời. Host tính chuyển động, raycast và sát thương của lính hỗ trợ trên chính quái trong trận. Khi host tạm dừng, cả hai cùng dừng. Khi host chuyển xuống căn cứ ngầm, lính hỗ trợ theo sang. Kết thúc nhiệm vụ hoặc Bale gục ngã sẽ hiện trạng thái trên màn hình khách.
 
-Bản LAN đầu tiên truyền hình từ camera riêng của đồng đội (640 × 360, JPEG) và nhận thao tác qua cùng kết nối. Máy chủ chịu tải render thêm một camera. Đồng đội dùng súng hỗ trợ riêng; kho đồ, máu, tương tác nhiệm vụ và mục tiêu AI của quái thuộc về Bale. Nếu khách rời giữa trận, host chờ kết nối lại qua cùng địa chỉ IP và cổng. Phần AR Android vẫn có scene và quy trình build riêng.
+Bản game cập nhật truyền hình 640 × 360 từ camera của đồng đội và gửi thao tác độc lập với hình. Máy chủ ưu tiên khung hình mới khi mạng chậm. Đồng đội dùng súng hỗ trợ riêng, có thể ngắm, nạp đạn, chạy, nhảy và bật đèn. Bale quản lý kho đồ, máu và tương tác nhiệm vụ, đồng thời là mục tiêu AI của quái. Nếu kết nối bị ngắt giữa trận, game thử vào lại cùng phòng.
 
 ## Android và kết nối USB
 

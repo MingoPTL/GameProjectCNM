@@ -28,6 +28,8 @@ namespace ForestSurvival.Editor
             string previousVersion = PlayerSettings.bundleVersion;
             int previousVersionCode = PlayerSettings.Android.bundleVersionCode;
             UIOrientation previousOrientation = PlayerSettings.defaultInterfaceOrientation;
+            var previousEntry = PlayerSettings.Android.applicationEntry;
+            bool previousFramePacing = PlayerSettings.Android.optimizedFramePacing;
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(Output));
@@ -35,9 +37,11 @@ namespace ForestSurvival.Editor
                 PlayerSettings.Android.forceInternetPermission = true;
                 PlayerSettings.productName = "Bloodwood Survival";
                 PlayerSettings.SetApplicationIdentifier(android, "com.bloodwoodsurvival.mobile");
-                PlayerSettings.bundleVersion = "1.0.3";
-                PlayerSettings.Android.bundleVersionCode = 5;
+                PlayerSettings.bundleVersion = "1.0.8";
+                PlayerSettings.Android.bundleVersionCode = 10;
                 PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+                PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.Activity;
+                PlayerSettings.Android.optimizedFramePacing = false;
                 if (restoreXr)
                 {
                     xr.InitManagerOnStart = false;
@@ -60,6 +64,8 @@ namespace ForestSurvival.Editor
                 PlayerSettings.bundleVersion = previousVersion;
                 PlayerSettings.Android.bundleVersionCode = previousVersionCode;
                 PlayerSettings.defaultInterfaceOrientation = previousOrientation;
+                PlayerSettings.Android.applicationEntry = previousEntry;
+                PlayerSettings.Android.optimizedFramePacing = previousFramePacing;
                 if (restoreXr)
                 {
                     xr.InitManagerOnStart = true;

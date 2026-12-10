@@ -52,17 +52,22 @@ namespace ForestSurvival
             else
             {
                 Show(Page.Title);
-                Vector3 cameraPosition = round.player.transform.position + new Vector3(8, 5, -9);
-                round.player.view.transform.SetPositionAndRotation(cameraPosition,
-                    Quaternion.LookRotation(round.player.transform.position + new Vector3(0, 2, 16) - cameraPosition));
+                if (round.player == null) Debug.Log("Mobile title ready");
+                if (round.player != null)
+                {
+                    Vector3 cameraPosition = round.player.transform.position + new Vector3(8, 5, -9);
+                    round.player.view.transform.SetPositionAndRotation(cameraPosition,
+                        Quaternion.LookRotation(round.player.transform.position + new Vector3(0, 2, 16) - cameraPosition));
+                }
             }
         }
 
         void Update()
         {
             bool guestsPlay = lan != null && lan.PlayingAsGuest;
-            GameplayInput.Sample(guestsPlay || (IsPlaying && !round.player.InventoryOpen &&
-                (round.Expedition == null || !round.Expedition.Writing)), guestsPlay ? null : round.player);
+            if (guestsPlay) GameplayInput.Sample(lan.GuestControlsActive, null, lan.UsingLiveControls);
+            else GameplayInput.Sample(IsPlaying && !round.player.InventoryOpen &&
+                (round.Expedition == null || !round.Expedition.Writing), round.player);
             if (guestsPlay) return;
             if (page == Page.Intro || page == Page.Ending) return; // Intro owns Escape hold, camera and input.
             if (IsPlaying && round.Expedition != null && round.Expedition.Rescued)
@@ -130,15 +135,25 @@ namespace ForestSurvival
                 animatedTitleBackground = null;
             }
             Time.timeScale = IsPlaying ? 1 : 0;
-            round.player.SetMenuPaused(!IsPlaying);
+            if (round.player != null) round.player.SetMenuPaused(!IsPlaying);
         }
 
-        public void Resume() { Show(Page.Playing); round.GetComponent<MissionControl>()?.Begin(); }
+        public void Resume()
+        {
+            round.PrepareWorld();
+            Show(Page.Playing);
+            round.GetComponent<MissionControl>()?.Begin();
+        }
 
         public bool TryBeginEndingPreview()
         {
-            if (page != Page.Title || round.Expedition == null || !round.Expedition.TryEnterEndingCheckpoint())
-                return false;
+            if (page != Page.Title) return false;
+            if (round.player == null && round.crashSiteOpening)
+            {
+                round.PrepareWorld();
+                round.Expedition?.Build();
+            }
+            if (round.Expedition == null || !round.Expedition.TryEnterEndingCheckpoint()) return false;
             Resume();
             return true;
         }
@@ -146,6 +161,7 @@ namespace ForestSurvival
         public void BeginIntro()
         {
             if (page != Page.Title) return;
+            round.PrepareWorld();
             Show(Page.Intro);
             if (intro == null) intro = gameObject.AddComponent<BloodwoodIntro>();
             intro.Play(round, Resume);
@@ -155,7 +171,7 @@ namespace ForestSurvival
         {
             if (page != Page.Title && page != Page.Pause) return;
             skinsParent = page;
-            string current = round.player.GetComponent<PlayerAppearance>().CurrentId;
+            string current = CurrentSkin;
             skinIndex = 0;
             for (int i = 0; i < CharacterSkins.All.Count; i++) if (CharacterSkins.All[i].Id == current) skinIndex = i;
             skinMessage = "";
@@ -172,9 +188,13 @@ namespace ForestSurvival
         {
             if (page != Page.Skins) return false;
             var choice = CharacterSkins.Find(id);
-            if (!round.player.GetComponent<PlayerAppearance>().Apply(choice)) return false;
+            if (round.player != null && !round.player.GetComponent<PlayerAppearance>().Apply(choice)) return false;
             CharacterSkins.Save(choice); skinMessage = "Appearance saved."; return true;
         }
+
+        string CurrentSkin => round.player != null
+            ? round.player.GetComponent<PlayerAppearance>().CurrentId
+            : CharacterSkins.Selected.Id;
 
         void OpenSettings()
         {
@@ -313,10 +333,10 @@ namespace ForestSurvival
             if (!hasCamera && TitleLink(new Rect(x + 102, top + 553, 310, 44), "QUIT")) Quit();
             if (TitleLink(new Rect(x + 102, top + 594, 340, 29), "LAN CO-OP")) {
                 if(lan==null)lan=gameObject.AddComponent<LanCoop>();
-                lan.Open=true; return;
+                lan.OpenLobby(); return;
             }
             Fill(new Rect(x + 103, top + 618, 260, 1), new Color(.45f, .40f, .32f, .45f));
-            if (round.Expedition != null && round.Expedition.Ready &&
+            if ((round.Expedition?.Ready == true || (round.player == null && round.crashSiteOpening)) &&
                 TitleLink(new Rect(x + 102, top + 624, 340, 44), GameLanguage.Choose("PREVIEW ENDING", "XEM THỬ ĐOẠN KẾT")))
             {
                 TryBeginEndingPreview();
@@ -358,7 +378,7 @@ namespace ForestSurvival
             var choice = CharacterSkins.All[skinIndex];
             Label(new Rect(x + 36, y + 166, 370, 68), choice.Name, title, ivory);
             Label(new Rect(x + 36, y + 246, 370, 104), choice.Description, text, muted);
-            bool equipped = round.player.GetComponent<PlayerAppearance>().CurrentId == choice.Id;
+            bool equipped = CurrentSkin == choice.Id;
             Label(new Rect(x + 36, y + 359, 370, 30), equipped ? "EQUIPPED" : "NOT EQUIPPED", small, ivory);
             Label(new Rect(x + 36, y + 391, 370, 38), "Saved locally. Appearance does not change your combat stats.", small, muted);
             if (!string.IsNullOrEmpty(skinMessage)) Label(new Rect(x + 36, y + 437, 370, 26), skinMessage, small, ivory);

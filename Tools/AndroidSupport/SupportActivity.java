@@ -8,13 +8,20 @@ import android.view.*;
 import android.widget.*;
 import java.io.*;
 import java.net.*;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
 
 public final class SupportActivity extends Activity {
+    private static final int PORT = 27817;
+    private static final byte[] FIND = "BLOODWOOD_LAN_FIND_1".getBytes(StandardCharsets.US_ASCII);
+    private static final byte[] ROOM = "BLOODWOOD_LAN_ROOM_1".getBytes(StandardCharsets.US_ASCII);
     private Socket connection;
+    private DatagramSocket discovery;
     private int session;
     private EditText address;
     private TextView status;
-    private Button join;
+    private Button join, find;
     private Field field;
     private int dx, dz;
     private float yaw, pitch;
@@ -33,28 +40,102 @@ public final class SupportActivity extends Activity {
         LinearLayout page=new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL); page.setGravity(Gravity.CENTER);
         page.setBackgroundColor(0xff101b1f);
-        TextView title=new TextView(this); title.setText("BLOODWOOD   /   LAN SUPPORT"); title.setTextSize(24);
+        TextView title=new TextView(this); title.setText("BLOODWOOD LAN CO-OP"); title.setTextSize(24);title.setGravity(Gravity.CENTER);
         title.setTextColor(0xffe3d2aa); page.addView(title);
+        find=new Button(this);find.setText("Find rooms on Wi-Fi");page.addView(find,dp(320),dp(48));
+        find.setOnClickListener(v->findRooms());
         address=new EditText(this); address.setSingleLine(true); address.setHint("Windows host IPv4");
-        address.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
+        address.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         address.setText(getPreferences(0).getString("host",""));
         page.addView(address,dp(320),dp(48));
         join=new Button(this);join.setText("Join game");page.addView(join,dp(320),dp(48));
         status=new TextView(this);status.setText(message);page.addView(status);
         join.setOnClickListener(v->connect()); setContentView(page);
     }
+
+    private void findRooms() {
+        if (discovery != null || connection != null) return;
+        final DatagramSocket socket;
+        try { socket = new DatagramSocket(); }
+        catch (SocketException error) { status.setText("Could not search. Join using the host IP."); return; }
+        discovery = socket;
+        find.setEnabled(false);
+        status.setText("Searching on Wi-Fi…");
+        new Thread(() -> {
+            LinkedHashSet<String> rooms = new LinkedHashSet<>();
+            try (DatagramSocket search = socket) {
+                search.setBroadcast(true);
+                search.setSoTimeout(350);
+                LinkedHashSet<InetAddress> broadcasts = new LinkedHashSet<>();
+                broadcasts.add(InetAddress.getByName("255.255.255.255"));
+                java.util.Enumeration<NetworkInterface> adapters = NetworkInterface.getNetworkInterfaces();
+                while (adapters != null && adapters.hasMoreElements()) {
+                    for (InterfaceAddress local : adapters.nextElement().getInterfaceAddresses()) {
+                        if (local.getBroadcast() != null) broadcasts.add(local.getBroadcast());
+                    }
+                }
+                long start = android.os.SystemClock.elapsedRealtime();
+                long nextSend = start;
+                byte[] buffer = new byte[64];
+                DatagramPacket reply = new DatagramPacket(buffer, buffer.length);
+                while (android.os.SystemClock.elapsedRealtime() - start < 2000) {
+                    long now = android.os.SystemClock.elapsedRealtime();
+                    if (now >= nextSend) {
+                        nextSend = now + 800;
+                        for (InetAddress broadcast : broadcasts) {
+                            try { search.send(new DatagramPacket(FIND, FIND.length, broadcast, PORT)); }
+                            catch (IOException ignored) { /* Try the other Wi-Fi interface addresses. */ }
+                        }
+                    }
+                    try {
+                        reply.setLength(buffer.length);
+                        search.receive(reply);
+                        if (reply.getPort() == PORT && reply.getLength() == ROOM.length &&
+                                Arrays.equals(ROOM, Arrays.copyOf(buffer, reply.getLength())))
+                            rooms.add(reply.getAddress().getHostAddress());
+                    } catch (SocketTimeoutException ignored) { /* Allow another broadcast. */ }
+                }
+            } catch (IOException ignored) { /* The IP field remains available. */ }
+            runOnUiThread(() -> showRooms(socket, rooms));
+        }, "Bloodwood room search").start();
+    }
+
+    private void showRooms(DatagramSocket search, LinkedHashSet<String> rooms) {
+        if (discovery != search) return;
+        discovery = null;
+        find.setEnabled(true);
+        if (rooms.isEmpty()) {
+            status.setText("No rooms found. Check Wi-Fi or join using the host IP.");
+            return;
+        }
+        status.setText("");
+        String[] choices = rooms.toArray(new String[0]);
+        new android.app.AlertDialog.Builder(this).setTitle("Join a LAN room")
+                .setItems(choices, (dialog, selected) -> {
+                    address.setText(choices[selected]);
+                    connect();
+                }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void stopDiscovery() {
+        if (discovery == null) return;
+        discovery.close();
+        discovery = null;
+        find.setEnabled(true);
+    }
+
     private void connect() {
         String ip=address.getText().toString().trim();
         if(!android.util.Patterns.IP_ADDRESS.matcher(ip).matches() || ip.contains(":")) {
             status.setText("Enter the IPv4 address shown by ipconfig on the host.");return;
         }
-        join.setEnabled(false);status.setText("Connecting to "+ip+"...");
-        getPreferences(0).edit().putString("host",ip).apply();
+        stopDiscovery();
+        join.setEnabled(false);find.setEnabled(false);status.setText("Connecting to "+ip+"...");
         final int ticket=++session;
         final Socket peer=new Socket();connection=peer;
         new Thread(()->{
             try(Socket socket=peer) {
-                socket.connect(new InetSocketAddress(ip,27817),7000);socket.setTcpNoDelay(true);socket.setSoTimeout(15000);
+                socket.connect(new InetSocketAddress(ip,PORT),7000);socket.setTcpNoDelay(true);socket.setSoTimeout(12000);
                 DataInputStream input=new DataInputStream(socket.getInputStream());
                 OutputStream output=socket.getOutputStream();
                 while(!socket.isClosed()) {
@@ -69,7 +150,10 @@ public final class SupportActivity extends Activity {
                     if(frame==null)throw new IOException("Incomplete camera frame");
                     runOnUiThread(()->{
                         if(ticket!=session){frame.recycle();return;}
-                        if(field==null){field=new Field(this);setContentView(field);}
+                        if(field==null){
+                            getPreferences(0).edit().putString("host",ip).apply();
+                            field=new Field(this);setContentView(field);
+                        }
                         field.frame=frame;field.phase=phase;field.hp=hp;field.invalidate();
                     });
                     Thread.sleep(60);
@@ -86,7 +170,7 @@ public final class SupportActivity extends Activity {
         synchronized(this){dx=dz=0;fire=tapPending=false;yaw=pitch=0;}
     }
     @Override public void onBackPressed(){if(connection!=null){disconnect();lobby("");}else super.onBackPressed();}
-    @Override protected void onStop(){super.onStop();if(connection!=null){disconnect();lobby("Session closed. Join again to reconnect.");}}
+    @Override protected void onStop(){super.onStop();stopDiscovery();if(connection!=null){disconnect();lobby("Session closed. Join again to reconnect.");}}
 
     private class Field extends View {
         final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);

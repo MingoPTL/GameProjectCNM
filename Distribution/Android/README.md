@@ -2,11 +2,11 @@
 
 ## Bloodwood Survival cho Android
 
-**Bloodwood Survival** dùng cho Android 7.0 trở lên trên máy ARM64.
+**[Tải Bloodwood Survival 1.0.8 (APK, 348 MB)](https://github.com/MingoPTL/GameProjectCNM/releases/download/android-1.0.8/Bloodwood-Survival.apk)**. Mở tệp vừa tải trên điện thoại ARM64 chạy Android 7.0 trở lên để cài. Bản này có mã phiên bản 10. SHA-256 của APK là `2b8ae980f63a0216023a2d90b006e62ad3b729f13b452be5628ea5a21197c4b1`.
 
 - **Chơi mới** mở game trên điện thoại. Chạm **Bỏ qua intro** để vào thẳng màn chơi. Dùng joystick trái để di chuyển, vuốt vùng trống để xoay camera và chạm **Chạy** hoặc **Ngắm** để bật hay tắt. Mục **Thêm** chứa súng, dao, túi đồ, đèn, hồi máu, pin, cúi, đổi góc nhìn và radio.
 - **Camera AR B-17** mở camera sau để quét [thẻ AprilTag B-17](../../Assets/AR/B17CameraMarker.png). Hiển thị thẻ trên màn hình khác hoặc in ra, cấp quyền Camera khi được hỏi. Chọn **Về menu** để quay lại game.
-- **LAN CO-OP** cho phép một máy tạo phòng và một máy vào phòng. Kết nối cả hai vào cùng mạng Wi-Fi. Trên máy thứ nhất chọn **Tạo phòng**. Trên máy thứ hai nhập IPv4 của máy tạo phòng rồi chọn **Vào phòng**. Máy tạo phòng chạy trận đấu, máy vào phòng điều khiển nhân vật hỗ trợ qua hình ảnh truyền trực tiếp. Có thể dùng hai máy Android hoặc phối hợp với bản PC.
+- **LAN CO-OP** trong Bloodwood Survival cho phép một máy tạo phòng và một máy vào phòng. Kết nối cả hai vào cùng Wi-Fi hoặc điểm phát sóng. Trên máy thứ nhất chọn **Tạo phòng**. Trên máy thứ hai mở game và chọn phòng trong danh sách. Nếu phòng chưa hiện, dùng IPv4 hiển thị trên máy chủ rồi chọn **Vào bằng IP**. Để có HUD và đủ nút điều khiển của đồng đội, cập nhật cả máy chủ lẫn máy khách lên bản mới. Có thể dùng hai máy Android hoặc phối hợp với bản PC.
 
 Cách build lại trong Unity 6000.0.63f1 là chuyển Build Profile sang Android, đặt **Active Input Handling** thành **Input Manager (Old)** trong Player Settings của bản build, rồi chọn **Forest Survival → Build Bloodwood Android APK**. Unity lưu APK tại `Builds/Android/Bloodwood-Survival.apk`.
 
@@ -16,7 +16,7 @@ Cách build lại trong Unity 6000.0.63f1 là chuyển Build Profile sang Androi
 |---|---|---|
 | Chơi cùng Bale bằng điện thoại qua Wi-Fi hoặc USB | [Bloodwood LAN Support](Bloodwood-LAN-Support.apk) | Có |
 | Xem mô hình phòng thí nghiệm B-17 qua camera | [Bloodwood Camera AR](Bloodwood-B17-Camera-AR.apk) và [ảnh thẻ](../../Assets/AR/B17CameraMarker.png) | Chỉ cần một màn hình khác hoặc thẻ in |
-| Chơi với hai PC | Cả hai dùng cùng phiên bản nhánh Quan | Có |
+| Chơi với hai PC | Cả hai dùng cùng phiên bản nhánh main | Có |
 
 Trên GitHub, mở tệp APK rồi chọn **Download raw file**. Nếu đã pull, lấy trực tiếp trong `Distribution/Android`. Hai ứng dụng cài độc lập. LAN Support là màn hình và bộ điều khiển cho đồng đội. PC mô phỏng trận đấu và gửi hình JPEG 640 × 360 từ camera riêng. Mỗi phòng có một Bale và một đồng đội. Không cần Unity Relay, tài khoản, Docker hay Adafruit để kết nối phòng.
 
@@ -27,29 +27,34 @@ Trên GitHub, mở tệp APK rồi chọn **Download raw file**. Nếu đã pull
 **Máy chủ Windows.** Lưu thay đổi đang làm trước khi đổi nhánh. Trong thư mục dự án chạy
 
 ```powershell
-git switch Quan
-git pull --ff-only origin Quan
+git switch main
+git pull --ff-only origin main
 ```
 
 1. Trong Unity Hub mở thư mục chứa Assets bằng Unity **6000.0.63f1**. Chọn nền tảng Windows trong Build Profiles. Chờ Unity nhập tài nguyên và biên dịch.
 2. Mở `Assets/Scenes/ForestPrototype.unity`, nhấn **Play**. Nếu đã có bản Windows cùng phiên bản, mở game trực tiếp.
-3. Ở menu chính chọn **LAN CO-OP → Host game / Tạo phòng**. Chờ thông báo cổng TCP 27817. Giữ game mở. Khi khách vào, lượt chơi bắt đầu ở xác máy bay.
+3. Ở menu chính chọn **LAN CO-OP → Host game / Tạo phòng**. Chờ dòng **Đang chờ đồng đội** và giữ game mở. Khi khách vào, lượt chơi bắt đầu ở xác máy bay.
 4. Chọn một trong hai cách dưới đây. Wi-Fi tiện khi chơi bình thường. USB phù hợp khi mạng trường chặn kết nối giữa các thiết bị.
 
 ## 2. Cách A — Wi-Fi hoặc mạng LAN
 
-1. Kết nối điện thoại và PC vào cùng mạng nội bộ tin cậy. PC có thể cắm Ethernet vào cùng router. Không cần cáp USB hay USB debugging.
+1. Kết nối các máy vào cùng mạng nội bộ tin cậy. Có thể dùng điểm phát sóng của điện thoại. PC có thể cắm Ethernet vào cùng router. Không cần cáp USB hay USB debugging. Phòng có hai chỗ. Điện thoại có thể chỉ phát Wi-Fi để hai PC chơi.
 2. Chạy `ipconfig` trên PC. Đọc IPv4 của Wi-Fi hoặc Ethernet đang dùng. Bỏ qua địa chỉ của Docker, WSL và VPN.
-3. Mở **Bloodwood LAN Support**, nhập riêng IPv4 của PC, ví dụ `192.168.100.193`. Không thêm http, cổng hoặc khoảng trắng. Nhấn **JOIN GAME**. IP có thể đổi mỗi lần kết nối mạng.
-4. Nếu khách cũng dùng Windows, mở cùng bản game, chọn **LAN CO-OP**, nhập IP như trên rồi **Join game**. Dùng WASD, chuột để nhìn, chuột trái để bắn và Esc để rời.
+3. Mở **Bloodwood LAN Co-op** bản 1.1, chọn **Find rooms on Wi-Fi** rồi chọn phòng của PC. Bản LAN Support 1.0 hoặc mạng chặn tự tìm phòng vẫn có thể vào bằng IPv4 của PC, ví dụ `192.168.100.193`. Nhập riêng địa chỉ rồi chọn **Join game**.
+4. Nếu khách dùng bản Bloodwood Survival đầy đủ trên Windows hoặc Android, chọn **LAN CO-OP** rồi chọn phòng trong danh sách, hoặc chọn **Vào bằng IP**. Dùng WASD, chuột để nhìn, chuột trái để bắn và Esc để rời trên Windows. Trên Android dùng joystick, vùng vuốt camera, nút bắn và nút ở góc trên bên phải để rời.
 5. Thử đi và xoay góc nhìn. Rời ứng dụng rồi mở lại và Join lần nữa trong khi chủ phòng vẫn đang chơi.
 
 ### Nếu hết thời gian chờ trên Wi-Fi
 
+- Nếu danh sách phòng trống nhưng vào bằng IP được, mạng hoặc tường lửa đang chặn gói tìm phòng qua UDP 27817. Kết nối vào trận dùng TCP 27817.
 - Khi phòng đang chờ khách, chạy `Get-NetTCPConnection -LocalPort 27817 -State Listen` trên PC. Nếu trống, kiểm tra đã bấm Host và chưa có khách khác. Khi đã kết nối, kiểm tra trạng thái Established thay cho Listen.
 - Tránh Wi-Fi khách có chế độ cách ly thiết bị. Kiểm tra lại IP, VPN và mạng đang dùng. Chỉ đặt mạng gia đình tin cậy thành Private. Với mạng công cộng, ưu tiên USB.
 - Giữ Windows Firewall bật. Trên mạng riêng, mở `wf.msc` → **Inbound Rules**. Kiểm tra quy tắc áp dụng cho đúng Unity.exe hoặc file game Windows đang chạy. Quy tắc **Block** trùng ứng dụng và hồ sơ mạng sẽ thắng **Allow**. Nếu máy do trường quản lý, hỏi quản trị viên hoặc dùng USB.
-- Trên máy cá nhân, nếu cần, tạo **New Rule → Custom**, chọn đúng chương trình, TCP, local port 27817. Trong **Scope**, giới hạn Remote IP ở IPv4 của điện thoại, chọn **Allow** và chỉ áp dụng **Private**. Đặt tên dễ nhận biết để gỡ sau buổi demo. Nếu vẫn có Block trên Private, kiểm tra phạm vi quy tắc trước khi chỉnh. Không mở cổng router ra Internet. Phòng dành cho mạng tin cậy, không có mật khẩu.
+- Trên máy cá nhân, nếu cần, tạo quy tắc **Allow** cho đúng chương trình và cổng cục bộ TCP 27817, chỉ áp dụng **Private**. Thêm UDP 27817 nếu muốn khách tự tìm phòng. Trong **Scope**, chọn **Local subnet** để các máy cùng mạng vào được mà không cần khai báo từng IP. Phòng dành cho mạng tin cậy và đủ chỗ cho một đồng đội.
+
+### Demo radio Emma
+
+Để dùng radio Emma với Ollama, PC đang chạy dịch vụ Emma nên tạo phòng. Chạy `start-emma.bat` nếu dùng Ollama cài trực tiếp, hoặc dùng cấu hình Docker của dự án. Cả hai cách đều cung cấp radio qua `127.0.0.1:8017` trên máy chủ. Máy khách chỉ cần vào cùng mạng và tham gia phòng.
 
 ## 3. Cách B — USB qua ADB
 
@@ -96,3 +101,5 @@ Mở [thẻ AprilTag B-17](../../Assets/AR/B17CameraMarker.png) trên màn hình
 ```powershell
 .\Tools\AndroidSupport\build.ps1 -Sdk 'D:\Android\SDK' -Jdk 'D:\Android\OpenJDK'
 ```
+
+Thêm `-SideBySide` để tạo `Builds/Android/Bloodwood-LAN-Coop.apk` với mã ứng dụng riêng. Bản này cài cạnh LAN Support 1.0 khi hai APK dùng khóa ký khác nhau.

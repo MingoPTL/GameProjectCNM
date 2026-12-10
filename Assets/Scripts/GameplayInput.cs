@@ -51,16 +51,9 @@ namespace ForestSurvival
             Application.targetFrameRate = 30;
             QualitySettings.shadows = ShadowQuality.Disable;
             QualitySettings.antiAliasing = 0;
-            int shortEdge = Mathf.Min(Screen.width, Screen.height);
-            if (shortEdge > 480)
-            {
-                float renderScale = 480f / shortEdge;
-                Screen.SetResolution(Mathf.RoundToInt(Screen.width * renderScale), Mathf.RoundToInt(Screen.height * renderScale),
-                    FullScreenMode.FullScreenWindow);
-            }
         }
 
-        public static void Sample(bool active, Survivor player)
+        public static void Sample(bool active, Survivor player, bool supportControls = false)
         {
             if (!Mobile) return;
             held.Clear();
@@ -76,8 +69,8 @@ namespace ForestSurvival
                 return;
             }
 
-            Layout();
-            if (player == null || !player.GunEquipped) aimToggled = false;
+            Layout(supportControls);
+            if (!supportControls && (player == null || !player.GunEquipped)) aimToggled = false;
             for (int i = 0; i < Input.touchCount; i++)
             {
                 Touch touch = Input.GetTouch(i);
@@ -91,7 +84,7 @@ namespace ForestSurvival
                 Vector2 point = new Vector2(touch.position.x, Screen.height - touch.position.y);
                 if (touch.phase == TouchPhase.Began)
                 {
-                    int action = FindButton(point, player);
+                    int action = FindButton(point, player, supportControls);
                     if (action == MoreButton)
                     {
                         showExtras = !showExtras;
@@ -102,7 +95,7 @@ namespace ForestSurvival
                         runToggled = !runToggled;
                         continue;
                     }
-                    if (action == AimButton && player.GunEquipped) aimToggled = !aimToggled;
+                    if (action == AimButton && (supportControls || player?.GunEquipped == true)) aimToggled = !aimToggled;
                     if (action >= FirstExtra && action < PauseButton)
                     {
                         showExtras = false;
@@ -132,22 +125,26 @@ namespace ForestSurvival
             }
         }
 
-        static bool Visible(int index, Survivor player)
+        static bool Visible(int index, Survivor player, bool supportControls)
         {
-            if (player == null) return index == FireButton || index == PauseButton;
+            if (player == null)
+                return index == FireButton || index == PauseButton || supportControls &&
+                    (index == AimButton || index == JumpButton || index == ReloadButton || index == RunButton || index == LightButton);
             if (index == AimButton) return player.GunEquipped || player.KnifeEquipped;
             if (index == ReloadButton) return player.GunEquipped;
             return index < FirstExtra || index >= PauseButton || showExtras;
         }
 
-        static int FindButton(Vector2 point, Survivor player)
+        static int FindButton(Vector2 point, Survivor player, bool supportControls)
         {
             for (int i = 0; i < buttons.Length; i++)
-                if (Visible(i, player) && buttons[i].Contains(point)) return i;
+                if (Visible(i, player, supportControls) && buttons[i].Contains(point)) return i;
             return IgnoredTouch;
         }
 
-        static void Layout()
+        const int LightButton = FirstExtra + 3;
+
+        static void Layout(bool supportControls = false)
         {
             Rect safe = Screen.safeArea;
             unit = Mathf.Min(safe.width / 900f, safe.height / 540f);
@@ -168,12 +165,13 @@ namespace ForestSurvival
                 buttons[i] = new Rect(extrasPanel.x + (8 + (index % 4) * 86) * unit,
                     extrasPanel.y + (8 + (index / 4) * 52) * unit, 80 * unit, 44 * unit);
             }
+            if (supportControls) buttons[LightButton] = new Rect(right - 183 * unit, bottom - 124 * unit, 66 * unit, 52 * unit);
         }
 
-        public static void Draw(Survivor player)
+        public static void Draw(Survivor player, bool supportControls = false, bool supportLightOn = false)
         {
             if (Event.current.type != EventType.Repaint) return;
-            Layout();
+            Layout(supportControls);
             if (buttonStyle == null)
             {
                 buttonStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
@@ -183,13 +181,13 @@ namespace ForestSurvival
             if (showExtras && player != null) BloodwoodUI.Fill(extrasPanel, new Color(.038f, .038f, .04f, .9f));
             for (int i = 0; i < buttons.Length; i++)
             {
-                if (!Visible(i, player)) continue;
-                bool active = held.Contains(Actions[i]) || i == AimButton && aimToggled || i == MoreButton && showExtras || i == RunButton && runToggled;
+                if (!Visible(i, player, supportControls)) continue;
+                bool active = held.Contains(Actions[i]) || i == AimButton && aimToggled || i == MoreButton && showExtras ||
+                    i == RunButton && runToggled || supportControls && i == LightButton && supportLightOn;
                 Color background = active ? new Color(.45f, .22f, .12f, .85f) : new Color(.06f, .06f, .07f, i == FireButton ? .66f : .46f);
                 BloodwoodUI.Fill(buttons[i], background);
                 BloodwoodUI.Fill(new Rect(buttons[i].x, buttons[i].yMax - 1, buttons[i].width, 1), new Color(.8f, .7f, .55f, .55f));
-                string label = i == AimButton && player.KnifeEquipped ? GameLanguage.Choose("Parry", "Đỡ")
-                    : i == PauseButton && player == null ? GameLanguage.Choose("Exit", "Rời") : labels[i];
+                string label = i == AimButton && player != null && player.KnifeEquipped ? GameLanguage.Choose("Parry", "Đỡ") : labels[i];
                 GUI.Label(buttons[i], label, buttonStyle);
             }
             Vector2 center = moveHeld ? moveOrigin : new Vector2(moveArea.center.x, moveArea.center.y);
