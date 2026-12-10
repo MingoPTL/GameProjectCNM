@@ -9,4 +9,4 @@ RUN cat game/Build/Web.data.gz.part-* > game/Build/Web.data.gz \
     && rm game/Build/Web.data.gz.part-*
 ENV GAME_WEB_DIR=/srv/game
 USER 65534
-CMD ["sh", "-ec", ": \"${EMMA_SERVICE:?Set EMMA_SERVICE to the private cloud Emma service URL}\"; exec uvicorn web_rooms:app --host 0.0.0.0 --port \"${PORT:-10000}\" --workers 1 --no-access-log"]
+CMD ["sh", "-ec", "exec uvicorn web_rooms:app --host 0.0.0.0 --port \"${PORT:-10000}\" --workers 1 --no-access-log"]
