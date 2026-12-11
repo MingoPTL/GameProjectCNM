@@ -21,6 +21,14 @@ from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
 
+ROOM_EVENT_LABELS = {
+    "room_created": "Tạo phòng",
+    "player_joined": "Vào phòng",
+    "player_left": "Rời phòng",
+    "room_closed": "Đóng phòng",
+}
+ROOM_EXIT_REASONS = {"left": "chủ động", "timeout": "mất kết nối", "room_closed": "phòng đã đóng"}
+
 
 @asynccontextmanager
 async def lifespan(app):
@@ -90,29 +98,56 @@ def emit_event(event, code, **fields):
     if queue is not None and adafruit_destination():
         record = {"event": event, "room": code, "at_utc": datetime.now(timezone.utc).isoformat(timespec="milliseconds"), **fields}
         try:
-            queue.put_nowait(json.dumps(record, ensure_ascii=False, separators=(",", ":")))
+            queue.put_nowait(record)
         except asyncio.QueueFull:
             logger.warning("Adafruit activity queue is full; skipped %s", event)
+
+
+def dashboard_value(record):
+    event = record["event"]
+    if event in ROOM_EVENT_LABELS:
+        name = record.get("name", "")
+        reason = ROOM_EXIT_REASONS.get(record.get("reason"))
+        value = f'{ROOM_EVENT_LABELS[event]} · {name} · Phòng {record["room"]}'
+        if reason:
+            value += f" ({reason})"
+        return "bloodwood-room-log", value
+
+    score = record.get("token_likelihood")
+    if event == "emma_reply" and type(score) in (int, float) and 0 <= score <= 1:
+        return "bloodwood-emma-likelihood", score
+
+
+async def send_event_value(client, destination, value):
+    try:
+        await post_value(client, destination, value)
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code != 429:
+            raise
+        retry_after = exc.response.headers.get("Retry-After", "")
+        delay = 30
+        if re.fullmatch(r"[0-9]{1,3}", retry_after):
+            delay = max(1, min(60, int(retry_after)))
+        await asyncio.sleep(delay)
+        await post_value(client, destination, value)
 
 
 async def deliver_events(queue):
     async with httpx.AsyncClient(timeout=10) as client:
         while True:
-            value = await queue.get()
+            record = await queue.get()
             try:
                 destination = adafruit_destination()
-                if destination:
-                    try:
-                        await post_value(client, destination, value)
-                    except httpx.HTTPStatusError as exc:
-                        if exc.response.status_code != 429:
-                            raise
-                        retry_after = exc.response.headers.get("Retry-After", "")
-                        delay = 30
-                        if re.fullmatch(r"[0-9]{1,3}", retry_after):
-                            delay = max(1, min(60, int(retry_after)))
-                        await asyncio.sleep(delay)
-                        await post_value(client, destination, value)
+                if not destination:
+                    continue
+                value = json.dumps(record, ensure_ascii=False, separators=(",", ":"))
+                await send_event_value(client, destination, value)
+                url, key = destination
+                feed_url, _, source_feed = url.removesuffix("/data").rpartition("/")
+                mirror = dashboard_value(record) if source_feed == "forestsuvirval" else None
+                if mirror:
+                    feed, value = mirror
+                    await send_event_value(client, (f"{feed_url}/{feed}/data", key), value)
             except httpx.HTTPError as exc:
                 logger.warning("Adafruit activity write failed (%s)", type(exc).__name__)
             finally:
