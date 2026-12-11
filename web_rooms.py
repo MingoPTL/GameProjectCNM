@@ -50,6 +50,11 @@ app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in origins if 
 @dataclass
 class Room:
     host: str = field(default_factory=lambda: secrets.token_urlsafe(32))
+    emma_key: str = field(default_factory=lambda: secrets.token_urlsafe(24), repr=False)
+    emma_seen: float = -1000
+    emma_job: dict | None = None
+    emma_reply: asyncio.Future | None = None
+    emma_ready: asyncio.Event = field(default_factory=asyncio.Event)
     guest: str = ""
     host_name: str = "Host"
     guest_name: str = ""
@@ -124,6 +129,9 @@ def remove_guest(code, room, reason):
 def close_room(code, room, reason):
     remove_guest(code, room, "room_closed")
     emit_event("room_closed", code, role="host", name=room.host_name, reason=reason)
+    if room.emma_reply is not None and not room.emma_reply.done():
+        room.emma_reply.set_result(None)
+    room.emma_ready.set()
     del rooms[code]
 
 
@@ -183,7 +191,7 @@ async def create(profile: PlayerName | None = None):
     code = secrets.token_hex(5).upper()
     room = rooms[code] = Room(host_name=display_name(profile, "Host"))
     emit_event("room_created", code, role="host", name=room.host_name)
-    return {"code": code, "token": room.host}
+    return {"code": code, "token": room.host, "emma_code": code + "." + room.emma_key}
 
 
 @app.post("/rooms/{code}/join")
@@ -251,6 +259,57 @@ async def radio(code: str, request: Request):
     return {"lines": list(member(code, request).lines)}
 
 
+def emma_agent(code, request):
+    room = room_for(code)
+    expected = "Bearer " + room.emma_key
+    if not secrets.compare_digest(request.headers.get("authorization", "").encode(), expected.encode()):
+        raise HTTPException(403, "Invalid Emma code")
+    room.emma_seen = time.monotonic()
+    return room
+
+
+@app.get("/rooms/{code}/emma/job")
+async def emma_job(code: str, request: Request):
+    room = emma_agent(code, request)
+    try:
+        await asyncio.wait_for(room.emma_ready.wait(), timeout=15)
+    except asyncio.TimeoutError:
+        return Response(status_code=204)
+    return room.emma_job if room.emma_job else Response(status_code=204)
+
+
+@app.post("/rooms/{code}/emma/job/{job_id}")
+async def emma_result(code: str, job_id: str, request: Request):
+    room = emma_agent(code, request)
+    reply = room.emma_reply
+    if not room.emma_job or room.emma_job["id"] != job_id or reply is None or reply.done():
+        return Response(status_code=204)
+    try:
+        result = json.loads(await packet(request, 12000))
+        if result is not None and (not isinstance(result, dict) or
+                any(not isinstance(result.get(key), str) or not 1 <= len(result[key]) <= 1200 for key in ("en", "vi"))):
+            raise ValueError()
+    except ValueError:
+        raise HTTPException(422, "Invalid Emma reply")
+    if not reply.done():
+        reply.set_result(result)
+    return Response(status_code=204)
+
+
+async def ask_room_emma(room, payload):
+    room.emma_job = {"id": secrets.token_hex(10), "payload": payload}
+    room.emma_reply = asyncio.get_running_loop().create_future()
+    room.emma_ready.set()
+    try:
+        reply = await asyncio.wait_for(room.emma_reply, timeout=150)
+        if reply is None:
+            raise ValueError("Local Emma unavailable")
+        return reply
+    finally:
+        room.emma_ready.clear()
+        room.emma_job = room.emma_reply = None
+
+
 @app.post("/rooms/{code}/chat")
 async def chat(code: str, request: Request):
     room = member(code, request, "host")
@@ -266,20 +325,25 @@ async def chat(code: str, request: Request):
     room.chatting = True
     room.lines.append(dict(player=True, en=question, vi=question))
     try:
-        token = os.getenv("EMMA_SERVICE_TOKEN")
-        headers = {"Authorization": "Bearer " + token} if token else {}
-        endpoint = os.getenv("EMMA_SERVICE", "http://127.0.0.1:8017").rstrip("/")
-        async with httpx.AsyncClient(timeout=155) as client:
-            result = await client.post(endpoint + "/chat", json=payload, headers=headers)
-            result.raise_for_status()
-        reply = result.json()
+        if time.monotonic() - room.emma_seen < 25:
+            reply = await ask_room_emma(room, payload)
+        elif os.getenv("EMMA_ROOM_AGENT_REQUIRED") == "1":
+            raise ValueError("Pair the host's Emma first")
+        else:
+            token = os.getenv("EMMA_SERVICE_TOKEN")
+            headers = {"Authorization": "Bearer " + token} if token else {}
+            endpoint = os.getenv("EMMA_SERVICE", "http://127.0.0.1:8017").rstrip("/")
+            async with httpx.AsyncClient(timeout=155) as client:
+                result = await client.post(endpoint + "/chat", json=payload, headers=headers)
+                result.raise_for_status()
+            reply = result.json()
         room.lines.append(dict(player=False, en=reply["en"], vi=reply["vi"]))
         if reply.get("mode") == "generated":
             emit_event("emma_reply", code, model=reply.get("model"), mode="generated",
                        token_likelihood=reply.get("token_likelihood"), tokens=reply.get("tokens"),
                        duration_ms=reply.get("duration_ms"))
         return reply
-    except (httpx.HTTPError, ValueError, KeyError):
+    except (httpx.HTTPError, ValueError, KeyError, asyncio.TimeoutError):
         room.lines.append(dict(player=False, en="Radio unavailable.", vi="Bộ đàm mất tín hiệu."))
         raise HTTPException(503, "Emma unavailable")
     finally:
