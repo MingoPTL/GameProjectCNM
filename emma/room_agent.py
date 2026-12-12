@@ -9,6 +9,20 @@ from urllib.parse import urlsplit
 import httpx
 
 
+def model_status(emma):
+    try:
+        response = emma.get("/chat/health", timeout=5)
+        response.raise_for_status()
+        info = response.json()
+        if isinstance(info, dict):
+            name = info.get("model")
+            return {"ready": info.get("ready") is True,
+                    "model": name[:64] if isinstance(name, str) else ""}
+    except (httpx.HTTPError, ValueError):
+        pass
+    return {"ready": False}
+
+
 def main():
     server = input("Render game URL: ").strip().rstrip("/")
     url = urlsplit(server)
@@ -28,12 +42,14 @@ def main():
             httpx.Client(base_url="http://127.0.0.1:8017", headers=local_headers, timeout=145, trust_env=False) as emma:
         while True:
             try:
-                work = remote.get(queue)
+                health = model_status(emma)
+                work = remote.get(queue, params=health)
                 if work.status_code in (403, 404):
                     raise SystemExit("Room closed or pairing code invalid.")
                 work.raise_for_status()
                 if not connected:
-                    print("Emma paired. Ask a question from the game.", flush=True)
+                    print("Emma paired. Model ready." if health["ready"] else
+                          "Emma paired. Waiting for the local model.", flush=True)
                     connected = True
                 if work.status_code == 204:
                     continue
